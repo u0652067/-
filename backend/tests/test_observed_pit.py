@@ -6,6 +6,8 @@ import json
 import logging
 import os
 import re
+import subprocess
+import sys
 from datetime import date, datetime, time
 
 import pytest
@@ -17,7 +19,7 @@ from fastapi.testclient import TestClient
 
 from aqt import capability as capability_module
 from aqt.api.main import app
-from aqt.capability import AuditOnly, capability, guarded, research_guard
+from aqt.capability import AuditOnly, AuditRecord, audit_only, capability, guarded, research_guard
 from aqt.data import fundamentals, observed, pipeline, quality, universe
 from aqt.data import repository as repo
 from aqt.data.integrity import run_integrity_check
@@ -454,3 +456,43 @@ def test_research_code_does_not_import_audit_modules():
     files = [os.path.join(r, f) for root in roots for r, _, fs in os.walk(root) for f in fs if f.endswith(".py")]
     files += [os.path.join(BACKEND, "aqt", "data", f) for f in ("universe.py", "fundamentals.py", "tradability.py")]
     assert [p for p in files if audit.search(open(p, encoding="utf-8").read())] == []
+
+
+def test_audit_function_is_refused_inside_research_even_without_sql():
+    @audit_only
+    def read_ledger():
+        return {"ok": True}
+    assert read_ledger() == {"ok": True} and isinstance(read_ledger(), AuditRecord)
+    with research_guard(), pytest.raises(observed.DatasetNotAllowed, match="PIT revision-time risk"):
+        read_ledger()
+
+
+@pytest.mark.parametrize("wrap", [lambda r: r, lambda r: {"a": r}, lambda r: [r], lambda r: (1, {"x": [r]})],
+                         ids=["plain", "in_dict", "in_list", "nested"])
+def test_audit_record_cannot_be_handed_to_a_research_entry(wrap):
+    rec = AuditRecord(total_net=1)
+    with pytest.raises(observed.DatasetNotAllowed, match="PIT revision-time risk"):
+        guarded(lambda x: x)(wrap(rec))
+
+
+def test_audit_record_inside_strategy_params_is_refused(engine, market):
+    cfg = BacktestConfig(start=market.dates[0], end=market.dates[3])
+    strategy = MaTrendMomentum(params={"hint": AuditRecord(total_net=1)})
+    with session_scope(engine) as s, pytest.raises(observed.DatasetNotAllowed, match="PIT revision-time risk"):
+        Backtester(s, strategy, cfg).run()
+
+
+def test_new_security_ids_follow_code_order_whatever_the_input_order(engine, market):
+    """Regression: a set made ids depend on PYTHONHASHSEED, so fresh databases numbered stocks differently."""
+    items = [("7777", "b", "TWSE"), ("7775", "a", "TWSE"), ("7776", "c", "TPEX")]
+    with session_scope(engine) as s:
+        ids = repo.ensure_securities(s, items)
+        assert ids[("7775", "TWSE")] < ids[("7776", "TPEX")] < ids[("7777", "TWSE")]
+
+
+def test_security_ids_do_not_depend_on_the_hash_seed():
+    code = ("from aqt.data import repository as r\n"
+            "print(sorted({(c, n, m) for c, n, m in [('2330','a','TWSE'),('1234','b','TWSE'),('6488','c','TPEX')]}))")
+    out = {subprocess.run([sys.executable, "-c", code], env={**os.environ, "PYTHONHASHSEED": seed}, cwd=BACKEND,
+                          capture_output=True, text=True, check=True).stdout for seed in ("0", "1", "15", "39")}
+    assert len(out) == 1
