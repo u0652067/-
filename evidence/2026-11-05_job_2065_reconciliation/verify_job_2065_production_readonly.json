@@ -1,5 +1,9 @@
 {
+ "rows_compared": 8838,
+ "rows_matching": 8838,
+ "rows_sha256": "890b9b68803813978da5f7d1bdce5886860cc4ca9b7536d975fb807cb0e573b8",
  "method": "Read-only transaction. For each of the 8 daily datasets: take the payload this job stored, check its sha256, parse it with the production parser and compare every record field with the stored row. Report rows in the payload but not stored, stored but not in the payload, and duplicates on either side. List what the job wrote by raw_payload_id, then check indicators, quality issues and later runs. Reproduce: python -m aqt.cli reconcile-job --job-id <id> --out <file>",
+ "method_version": "2026-11-05.2",
  "written_scope": {
   "payload_ids": [
    15730,
@@ -29,7 +33,7 @@
  "job_result_in_job_runs": {},
  "data_date": "2026-11-02",
  "started_at": "2026-11-02 22:15:00.198818+08:00",
- "verified_at": "2026-11-05 08:36:57.615037+00:00",
+ "verified_at": "2026-11-05 09:12:15.152331+00:00",
  "same_day_jobs": [
   {
    "id": 2063,
@@ -49,6 +53,24 @@
    "dataset": "twse_quotes",
    "ok": true,
    "raw_payload_id": 15731,
+   "source": "twse",
+   "url": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20261102&type=ALLBUT0999&response=json",
+   "request_params": {
+    "date": "20261102",
+    "type": "ALLBUT0999",
+    "response": "json"
+   },
+   "gz_bytes": 69569,
+   "fields_compared": [
+    "change",
+    "close",
+    "high",
+    "low",
+    "open",
+    "transactions",
+    "turnover",
+    "volume"
+   ],
    "fetched_at": "2026-11-02 22:15:05.237592+08:00",
    "http_status": 200,
    "parse_status": "OK",
@@ -69,6 +91,24 @@
    "dataset": "tpex_quotes",
    "ok": true,
    "raw_payload_id": 15732,
+   "source": "tpex",
+   "url": "https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026%2F11%2F02&type=EW&response=json",
+   "request_params": {
+    "date": "2026/11/02",
+    "type": "EW",
+    "response": "json"
+   },
+   "gz_bytes": 48782,
+   "fields_compared": [
+    "change",
+    "close",
+    "high",
+    "low",
+    "open",
+    "transactions",
+    "turnover",
+    "volume"
+   ],
    "fetched_at": "2026-11-02 22:15:08.430783+08:00",
    "http_status": 200,
    "parse_status": "OK",
@@ -89,6 +129,27 @@
    "dataset": "twse_institutional",
    "ok": true,
    "raw_payload_id": 15733,
+   "source": "twse",
+   "url": "https://www.twse.com.tw/rwd/zh/fund/T86?date=20261102&selectType=ALLBUT0999&response=json",
+   "request_params": {
+    "date": "20261102",
+    "response": "json",
+    "selectType": "ALLBUT0999"
+   },
+   "gz_bytes": 51685,
+   "fields_compared": [
+    "dealer_hedge_net",
+    "dealer_net",
+    "dealer_self_net",
+    "foreign_buy",
+    "foreign_dealer_net",
+    "foreign_net",
+    "foreign_sell",
+    "total_net",
+    "trust_buy",
+    "trust_net",
+    "trust_sell"
+   ],
    "fetched_at": "2026-11-02 22:15:10.225719+08:00",
    "http_status": 200,
    "parse_status": "OK",
@@ -109,6 +170,28 @@
    "dataset": "tpex_institutional",
    "ok": true,
    "raw_payload_id": 15736,
+   "source": "tpex",
+   "url": "https://www.tpex.org.tw/www/zh-tw/insti/dailyTrade?type=Daily&sect=EW&date=2026%2F11%2F02&response=json",
+   "request_params": {
+    "date": "2026/11/02",
+    "sect": "EW",
+    "type": "Daily",
+    "response": "json"
+   },
+   "gz_bytes": 29614,
+   "fields_compared": [
+    "dealer_hedge_net",
+    "dealer_net",
+    "dealer_self_net",
+    "foreign_buy",
+    "foreign_dealer_net",
+    "foreign_net",
+    "foreign_sell",
+    "total_net",
+    "trust_buy",
+    "trust_net",
+    "trust_sell"
+   ],
    "fetched_at": "2026-11-02 22:15:22.777939+08:00",
    "http_status": 200,
    "parse_status": "OK",
@@ -129,6 +212,29 @@
    "dataset": "twse_margin",
    "ok": true,
    "raw_payload_id": 15734,
+   "source": "twse",
+   "url": "https://www.twse.com.tw/rwd/zh/marginTrading/MI_MARGN?date=20261102&selectType=ALL&response=json",
+   "request_params": {
+    "date": "20261102",
+    "response": "json",
+    "selectType": "ALL"
+   },
+   "gz_bytes": 38316,
+   "fields_compared": [
+    "margin_balance",
+    "margin_balance_prev",
+    "margin_buy",
+    "margin_limit",
+    "margin_redeem",
+    "margin_sell",
+    "offset",
+    "short_balance",
+    "short_balance_prev",
+    "short_cover",
+    "short_limit",
+    "short_redeem",
+    "short_sell"
+   ],
    "fetched_at": "2026-11-02 22:15:15.225213+08:00",
    "http_status": 200,
    "parse_status": "OK",
@@ -149,6 +255,28 @@
    "dataset": "tpex_margin",
    "ok": true,
    "raw_payload_id": 15737,
+   "source": "tpex",
+   "url": "https://www.tpex.org.tw/www/zh-tw/margin/balance?date=2026%2F11%2F02&response=json",
+   "request_params": {
+    "date": "2026/11/02",
+    "response": "json"
+   },
+   "gz_bytes": 28988,
+   "fields_compared": [
+    "margin_balance",
+    "margin_balance_prev",
+    "margin_buy",
+    "margin_limit",
+    "margin_redeem",
+    "margin_sell",
+    "offset",
+    "short_balance",
+    "short_balance_prev",
+    "short_cover",
+    "short_limit",
+    "short_redeem",
+    "short_sell"
+   ],
    "fetched_at": "2026-11-02 22:15:26.602285+08:00",
    "http_status": 200,
    "parse_status": "OK",
@@ -169,6 +297,19 @@
    "dataset": "twse_valuation",
    "ok": true,
    "raw_payload_id": 15735,
+   "source": "twse",
+   "url": "https://www.twse.com.tw/rwd/zh/afterTrading/BWIBBU_d?date=20261102&selectType=ALL&response=json",
+   "request_params": {
+    "date": "20261102",
+    "response": "json",
+    "selectType": "ALL"
+   },
+   "gz_bytes": 21264,
+   "fields_compared": [
+    "dividend_yield",
+    "pb_ratio",
+    "pe_ratio"
+   ],
    "fetched_at": "2026-11-02 22:15:20.241093+08:00",
    "http_status": 200,
    "parse_status": "OK",
@@ -189,6 +330,18 @@
    "dataset": "tpex_valuation",
    "ok": true,
    "raw_payload_id": 15738,
+   "source": "tpex",
+   "url": "https://www.tpex.org.tw/www/zh-tw/afterTrading/peQryDate?date=2026%2F11%2F02&response=json",
+   "request_params": {
+    "date": "2026/11/02",
+    "response": "json"
+   },
+   "gz_bytes": 18453,
+   "fields_compared": [
+    "dividend_yield",
+    "pb_ratio",
+    "pe_ratio"
+   ],
    "fetched_at": "2026-11-02 22:15:30.799472+08:00",
    "http_status": 200,
    "parse_status": "OK",
