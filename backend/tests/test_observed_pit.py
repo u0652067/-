@@ -13,13 +13,13 @@ from datetime import date, datetime, time
 import pytest
 from alembic.migration import MigrationContext
 from alembic.operations import Operations
-from sqlalchemy import text
+from sqlalchemy import func, select, text
 
 from fastapi.testclient import TestClient
 
 from aqt import capability as capability_module
 from aqt.api.main import app
-from aqt.capability import AuditOnly, AuditRecord, audit_only, capability, guarded, research_guard
+from aqt.capability import AuditList, AuditOnly, AuditRecord, audit_only, capability, guarded, research_guard
 from aqt.data import fundamentals, observed, pipeline, quality, universe
 from aqt.data import repository as repo
 from aqt.data.integrity import run_integrity_check
@@ -27,7 +27,7 @@ from aqt.data.records import InstitutionalRecord, MarginRecord, ValuationRecord
 from aqt.data.pit import at_tpe
 from aqt.data.sources import twse
 from aqt.db import session_scope
-from aqt.models import InstitutionalTrade, Security
+from aqt.models import InstitutionalTrade, MarginTrade, Security, Valuation
 from aqt.research import dry_run, evaluation
 from aqt.research.dataview import DataView
 from aqt.research.engine import Backtester, BacktestConfig, run_backtest
@@ -158,8 +158,12 @@ _REC = {"i": InstitutionalRecord("x", "x", date(2024, 1, 2)), "m": MarginRecord(
         "v": ValuationRecord("x", "x", date(2024, 1, 2), None, None, None)}
 
 
+_MODELS = {"institutional_trades": InstitutionalTrade, "margin_trades": MarginTrade, "valuations": Valuation}
+
+
 def _probe(session, table):
-    return session.execute(text(f"SELECT count(*) FROM {table}")).scalar()
+    """A read written with SQLAlchemy constructs, as research code has to write it."""
+    return session.execute(select(func.count()).select_from(_MODELS[table])).scalar()
 
 
 def _refused(fn, table):
@@ -261,7 +265,7 @@ def test_any_query_without_a_capability_refuses(engine, market, table):
     with session_scope(engine) as s:
         _refused(lambda: _probe(s, table), table)
     with engine.connect() as c:
-        _refused(lambda: c.execute(text(f'SELECT * FROM "{table}" LIMIT 1')), table)
+        _refused(lambda: c.execute(select(_MODELS[table].__table__).limit(1)), table)
 
 
 @pytest.mark.parametrize("table", TABLES)
@@ -296,13 +300,19 @@ def test_repository_direct_write_refuses(engine, market, table, call):
         _refused(lambda: call(s), table)
 
 
-def test_quality_direct_call_refuses(engine, market):
+def test_quality_check_is_an_audit_service(engine, market):
+    """Allowed as a service, returns a marked list, and is refused inside research."""
     with session_scope(engine) as s:
-        _refused(lambda: quality.check_institutional(s, market.dates[0]), "institutional_trades")
+        out = quality.check_institutional(s, market.dates[0])
+        assert isinstance(out, AuditList)
+        with research_guard(), pytest.raises(observed.DatasetNotAllowed, match="PIT revision-time risk"):
+            quality.check_institutional(s, market.dates[0])
 
 
-def test_integrity_direct_call_refuses(engine, market, tmp_path):
-    with pytest.raises(observed.DatasetNotAllowed, match="PIT revision-time risk"):
+def test_integrity_check_is_an_audit_service(engine, market, tmp_path):
+    out = run_integrity_check(engine, market.dates[0], market.dates[3], str(tmp_path), sha_sample=1)
+    assert isinstance(out, AuditRecord) and out["window"]
+    with research_guard(), pytest.raises(observed.DatasetNotAllowed, match="PIT revision-time risk"):
         run_integrity_check(engine, market.dates[0], market.dates[3], str(tmp_path), sha_sample=1)
 
 
@@ -396,10 +406,9 @@ def test_audit_only_may_read_for_verification(engine, market, table):
 
 
 def test_audit_only_entries_work_through_the_context(engine, market, tmp_path):
-    with capability("AUDIT_ONLY"), session_scope(engine) as s:
+    with session_scope(engine) as s:
         assert quality.check_institutional(s, market.dates[0]) is not None
-    with capability("AUDIT_ONLY"):
-        assert run_integrity_check(engine, market.dates[0], market.dates[3], str(tmp_path), sha_sample=1)["window"]
+    assert run_integrity_check(engine, market.dates[0], market.dates[3], str(tmp_path), sha_sample=1)["window"]
 
 
 def test_audit_only_cannot_be_used_inside_research(engine, market):
@@ -513,3 +522,281 @@ def test_security_ids_do_not_depend_on_the_hash_seed(engine):
         outs[seed] = json.loads(r.stdout.strip().splitlines()[-1])
     assert all(v == outs["0"] for v in outs.values()), outs  # a sequence survives a rollback: compare the order only
     assert outs["0"] == sorted(outs["0"])  # ids follow code order
+
+
+# ------------------------------------------------------------------ the guard identifies datasets by table objects
+from sqlalchemy import Column, Integer, MetaData, Table, column, exists, literal_column, table as light_table, union_all  # noqa: E402
+from sqlalchemy.orm import aliased  # noqa: E402
+from sqlalchemy.schema import CreateTable  # noqa: E402
+
+from aqt.capability import Dataset, assert_summary, classify  # noqa: E402
+from aqt.models import DailyPrice  # noqa: E402
+
+_FORMS = {
+    "orm_select": lambda m, t: select(m),
+    "orm_count": lambda m, t: select(func.count()).select_from(m),
+    "orm_column_with_condition": lambda m, t: select(m.security_id).where(m.security_id > 0).limit(1),
+    "orm_aliased": lambda m, t: select(aliased(m)),
+    "core_table": lambda m, t: select(m.__table__),
+    "core_alias": lambda m, t: select(m.__table__.alias("renamed")),
+    "subquery": lambda m, t: select(select(m.__table__).subquery()),
+    "cte": lambda m, t: select(select(m.__table__).cte("c")),
+    "join": lambda m, t: select(DailyPrice.security_id).join(m.__table__, m.__table__.c.security_id == DailyPrice.security_id),
+    "scalar_subquery": lambda m, t: select(DailyPrice.security_id, select(func.count()).select_from(m).scalar_subquery()),
+    "exists": lambda m, t: select(Security.id).where(exists().where(m.__table__.c.security_id == Security.id)),
+    "union": lambda m, t: union_all(select(m.security_id), select(DailyPrice.security_id)),
+    "lightweight_table": lambda m, t: select(column("security_id")).select_from(light_table(t)),
+    "upper_case_name": lambda m, t: select(column("security_id")).select_from(light_table(t.upper())),
+    "schema_qualified": lambda m, t: select(column("security_id")).select_from(light_table(t, schema="public")),
+    "delete": lambda m, t: m.__table__.delete().where(m.security_id < 0),
+    "update": lambda m, t: m.__table__.update().where(m.security_id < 0).values(security_id=m.security_id),
+}
+
+
+@pytest.mark.parametrize("table", TABLES)
+@pytest.mark.parametrize("form", sorted(_FORMS))
+def test_restricted_dataset_is_found_however_the_statement_is_written(engine, market, table, form):
+    stmt = _FORMS[form](_MODELS[table], table)
+    assert Dataset(table).value in classify(stmt)[0]
+    with session_scope(engine) as s, research_guard():
+        _refused(lambda: s.execute(stmt), table)
+    with session_scope(engine) as s:  # outside research and without a capability
+        _refused(lambda: s.execute(stmt), table)
+
+
+@pytest.mark.parametrize("table", TABLES)
+def test_reflected_table_is_found(engine, market, table):
+    reflected = Table(table, MetaData(), autoload_with=engine)
+    with session_scope(engine) as s, research_guard():
+        _refused(lambda: s.execute(select(reflected)), table)
+
+
+_RAW = [
+    "SELECT * FROM margin_trades", "SELECT   *\n\tFROM\n   MARGIN_TRADES", "select * from public.margin_trades",
+    "select * from \"margin_trades\" as m", "/* margin_trades */ select 1", "select * from (select * from valuations) x",
+    "select * from margin_trades where 1=1 -- comment", "select 1", "select * from daily_prices",
+    "select * from " + "margin" + "_" + "trades", "WITH c AS (SELECT * FROM institutional_trades) SELECT * FROM c",
+]
+
+
+@pytest.mark.parametrize("sql", _RAW)
+def test_raw_sql_inside_research_fails_closed_whatever_it_says(engine, market, sql):
+    """Nothing is searched for in the text: any statement that is not a classifiable construct is refused."""
+    with session_scope(engine) as s, research_guard():
+        with pytest.raises(observed.DatasetNotAllowed, match="PIT revision-time risk"):
+            s.execute(text(sql))
+        with pytest.raises(observed.DatasetNotAllowed, match="PIT revision-time risk"):
+            s.connection().exec_driver_sql(sql)
+
+
+def test_other_raw_fragments_inside_research_fail_closed(engine, market):
+    with session_scope(engine) as s, research_guard():
+        for stmt in (select(Security.id).where(text("1=1")),
+                     select(literal_column("(select count(*) from margin_trades)")),
+                     select(Security.id).select_from(text("margin_trades")),
+                     CreateTable(Table("zz_probe", MetaData(), Column("a", Integer)))):
+            with pytest.raises(observed.DatasetNotAllowed, match="PIT revision-time risk"):
+                s.execute(stmt)
+
+
+def test_the_guard_does_not_read_sql_text_at_all(engine, market):
+    """Names in values, labels and comments are not table objects: allowed. A table object is found with no name in sight."""
+    with session_scope(engine) as s, research_guard():
+        s.execute(select(Security.id.label("margin_trades")).where(Security.code == "valuations")).all()
+        s.execute(select(DailyPrice.close).where(DailyPrice.security_id == 1).limit(1)).all()
+        assert s.execute(select(func.count()).select_from(Security)).scalar() > 0
+    renamed = MarginTrade.__table__.alias("totally_innocent_name")
+    with session_scope(engine) as s, research_guard():
+        _refused(lambda: s.execute(select(renamed)), "margin_trades")
+
+
+def test_raw_sql_outside_research_is_not_classified__the_documented_residual_gap(engine, market):
+    """Honest limit: outside a research entry, raw text() is not classified. Static tests limit which modules may name
+    the tables, and research entries refuse raw SQL, but a person or module outside both is trusted."""
+    with session_scope(engine) as s:
+        assert s.execute(text("SELECT count(*) FROM margin_trades")).scalar() >= 0
+
+
+def test_unknown_capability_name_still_grants_nothing():
+    with pytest.raises(KeyError), capability("RESEARCH"):
+        pass
+
+
+# ------------------------------------------------------------------ audit boundary
+def test_audit_service_returns_summaries_only():
+    import pandas as pd
+
+    @audit_only
+    def ok():
+        return {"rows": 3, "hash": "ab", "when": datetime(2026, 1, 1), "flags": [True, None], "nested": {"a": [1.5]}}
+    assert isinstance(ok(), AuditRecord)
+    for bad in (lambda: pd.DataFrame({"a": [1]}), lambda: [pd.Series([1])], lambda: {"q": (x for x in [1])},
+                lambda: {"handle": print}, lambda: {"s": object()}):
+        @audit_only
+        def leak(bad=bad):
+            return bad()
+        with pytest.raises(TypeError, match="summaries only"):
+            leak()
+
+
+def test_audit_service_cannot_return_rows_sessions_or_query_handles(engine, market):
+    with session_scope(engine) as s:
+        @audit_only
+        def rows():
+            return list(s.execute(select(InstitutionalTrade).limit(2)).all())
+
+        @audit_only
+        def orm_objects():
+            return s.scalars(select(InstitutionalTrade).limit(2)).all()
+
+        @audit_only
+        def result_handle():
+            return s.execute(select(InstitutionalTrade))
+
+        @audit_only
+        def session_handle():
+            return {"s": s}
+
+        @audit_only
+        def query_object():
+            return {"q": select(InstitutionalTrade)}
+        for fn in (rows, orm_objects, result_handle, session_handle, query_object):
+            with pytest.raises(TypeError, match="summaries only"):
+                fn()
+
+
+def test_audit_list_cannot_be_handed_to_research():
+    for wrap in (lambda r: r, lambda r: {"a": r}, lambda r: [r], lambda r: (1, {"x": [r]})):
+        with pytest.raises(observed.DatasetNotAllowed, match="PIT revision-time risk"):
+            guarded(lambda x: x)(wrap(AuditList([1])))
+
+
+def test_only_the_controlled_services_open_restricted_datasets():
+    """Who may hold which capability is fixed here; a new place has to be added on purpose and reviewed."""
+    allowed = {"INGEST": {"data/pipeline.py"}, "DISPLAY": {"api/main.py"}, "OPERATIONS_METADATA": {"api/main.py"},
+               "MIGRATION": set(), "AUDIT_ONLY": set()}
+    audit_users = {"data/quality.py", "data/integrity.py", "data/reconcile.py", "table_audit.py"}  # last two: PR #9, #7
+    found: dict[str, set] = {}
+    users = set()
+    for r, _, fs in os.walk(os.path.join(BACKEND, "aqt")):
+        for f in fs:
+            p = os.path.join(r, f)
+            rel = os.path.relpath(p, os.path.join(BACKEND, "aqt")).replace(os.sep, "/")
+            if not f.endswith(".py") or rel == "capability.py":
+                continue
+            src = open(p, encoding="utf-8").read()
+            for name in re.findall(r'capability\("([A-Z_]+)"\)', src):
+                found.setdefault(name, set()).add(rel)
+            if re.search(r"^@audit_only", src, re.M):
+                users.add(rel)
+    assert {k: v for k, v in found.items()} == {k: v for k, v in allowed.items() if v}
+    assert users <= audit_users and "data/quality.py" in users and "data/integrity.py" in users
+    env = open(os.path.join(BACKEND, "alembic", "env.py"), encoding="utf-8").read()
+    assert 'capability("MIGRATION")' in env
+
+
+def test_assert_summary_accepts_what_the_services_really_return(engine, market, tmp_path):
+    out = run_integrity_check(engine, market.dates[0], market.dates[3], str(tmp_path), sha_sample=1)
+    assert_summary(out)
+
+
+# ------------------------------------------------------------------ the fingerprint did not change with the rewrite
+_LEGACY = {
+    "daily_prices": ("trade_date", "security_id, trade_date",
+                     "concat_ws('|', security_id, trade_date, open, high, low, close, change, volume, turnover, "
+                     "transactions, prev_close, limit_up, limit_down, adj_factor, is_suspended, available_at)"),
+    "corporate_actions": ("ex_date", "security_id, ex_date, action_type",
+                          "concat_ws('|', id, security_id, ex_date, action_type, prev_close, ref_price, cash_dividend, "
+                          "stock_dividend_ratio, available_at)"),
+    "trading_restrictions": ("start_date", "security_id, restriction_type, start_date, source",
+                             "concat_ws('|', security_id, restriction_type, start_date, end_date, announced_date, "
+                             "source, available_at)"),
+    "data_quality_issues": ("trade_date", "id",
+                            "concat_ws('|', id, check_name, severity, security_id, trade_date, classification, "
+                            "blocks_backtest, known_at, effective_at, detection_method)"),
+    "market_indices": ("trade_date", "index_code, trade_date",
+                       "concat_ws('|', index_code, trade_date, close, available_at)"),
+}
+
+
+def _legacy_fingerprint(session, start, end):
+    """The raw-SQL version from before the guard, kept only to prove the new one produces the same hashes."""
+    from datetime import timedelta
+    lo = start - timedelta(days=400)
+    manifest = {}
+    for tbl, (dcol, order, row) in _LEGACY.items():
+        rows = session.execute(text(
+            f"SELECT to_char({dcol}, 'YYYY-MM') AS m, count(*) AS n, "
+            f"encode(sha256(convert_to(string_agg({row}, E'\\n' ORDER BY {order}), 'UTF8')), 'hex') AS h "
+            f"FROM {tbl} WHERE {dcol} BETWEEN :lo AND :hi GROUP BY 1 ORDER BY 1"), {"lo": lo, "hi": end}).all()
+        manifest[tbl] = {m: f"{n}:{h}" for m, n, h in rows}
+    rows = session.execute(text(
+        "SELECT count(*), encode(sha256(convert_to(coalesce(string_agg(concat_ws('|', security_id, restriction_type, "
+        "start_date, end_date, announced_date, source, available_at), E'\\n' ORDER BY security_id, restriction_type, "
+        "start_date, source), ''), 'UTF8')), 'hex') FROM trading_restrictions "
+        "WHERE start_date < :lo AND (end_date IS NULL OR end_date >= :lo)"), {"lo": lo}).one()
+    manifest["trading_restrictions_overlapping"] = {"before": f"{rows[0]}:{rows[1]}"}
+    sec = session.execute(text(
+        "SELECT count(*), encode(sha256(convert_to(string_agg(concat_ws('|', id, code, market, security_type, "
+        "status, listed_date, delisted_date), E'\\n' ORDER BY id), 'UTF8')), 'hex') FROM securities")).one()
+    manifest["securities"] = {"all": f"{sec[0]}:{sec[1]}"}
+    return manifest
+
+
+def test_core_fingerprint_equals_the_raw_sql_version(engine, market):
+    from datetime import timedelta
+
+    from aqt.models import CorporateAction, DataQualityIssue, MarketIndex, TradingRestriction
+    from aqt.models.base import utcnow
+    from aqt.research.fingerprint import data_fingerprint
+    d = market.dates[1]
+    with session_scope(engine) as s:  # every table of the manifest holds something, so each hash is really compared
+        sid = s.execute(select(func.min(DailyPrice.security_id))).scalar()
+        s.add_all([
+            TradingRestriction(security_id=sid, restriction_type="DISPOSITION", start_date=d, end_date=d + timedelta(days=9),
+                               announced_date=d, source="t", available_at=at_tpe(d, time(18, 0))),
+            TradingRestriction(security_id=sid, restriction_type="DISPOSITION", start_date=d - timedelta(days=500),
+                               end_date=None, source="t2", available_at=at_tpe(d, time(18, 0))),
+            DataQualityIssue(check_name="x", severity="WARN", dataset="d", security_id=sid, trade_date=d, detail={},
+                             known_at=at_tpe(d, time(17, 45)), effective_at=at_tpe(d, time(17, 45))),
+            MarketIndex(index_code="TEST", trade_date=d, name="t", close=1.5, source="t", available_at=at_tpe(d, time(18, 0))),
+            CorporateAction(security_id=sid, ex_date=d, action_type="DIVIDEND", prev_close=10, ref_price=9, cash_dividend=1, source="t",
+                            available_at=at_tpe(d, time(18, 0)))])
+    with session_scope(engine) as s:
+        new = data_fingerprint(s, market.dates[0], market.dates[3])["manifest"]
+        old = _legacy_fingerprint(s, market.dates[0], market.dates[3])
+    assert new == old
+    assert all(new[k] for k in ('daily_prices', 'corporate_actions', 'trading_restrictions', 'data_quality_issues', 'market_indices'))
+    assert new['trading_restrictions_overlapping']['before'].startswith('1:')
+
+
+def test_fingerprint_runs_inside_research_without_raw_sql(engine, market):
+    from aqt.research.fingerprint import data_fingerprint
+    with session_scope(engine) as s, research_guard():
+        assert data_fingerprint(s, market.dates[0], market.dates[3])["sha256"]
+
+
+# ------------------------------------------------------------------ reproducible dependency baseline
+def _lock():
+    out = {}
+    for line in open(os.path.join(BACKEND, "requirements.lock"), encoding="utf-8").read().splitlines():
+        if line.strip() and not line.startswith("#"):
+            assert re.fullmatch(r"[A-Za-z0-9_.\-]+==[A-Za-z0-9_.!+\-]+", line), f"not an exact pin: {line}"
+            name, version = line.split("==")
+            out[re.sub(r"[-_.]+", "-", name).lower()] = version
+    return out
+
+
+def test_lockfile_matches_the_environment_the_tests_run_in():
+    from importlib import metadata
+    lock = _lock()
+    installed = {re.sub(r"[-_.]+", "-", d.metadata["Name"]).lower(): d.version for d in metadata.distributions()}
+    base = {"pip", "setuptools", "wheel"}  # part of the pinned base image, not of the lock
+    assert {k: v for k, v in installed.items() if k not in base} == lock
+
+
+def test_dockerfile_pins_the_base_image_and_installs_with_the_lock():
+    docker = open(os.path.join(BACKEND, "Dockerfile"), encoding="utf-8").read()
+    assert re.search(r"^FROM python:3\.12-slim@sha256:[0-9a-f]{64}$", docker, re.M)
+    assert "-c requirements.lock" in docker and "COPY pyproject.toml requirements.lock" in docker
+    assert sys.version_info[:2] == (3, 12)

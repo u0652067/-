@@ -18,6 +18,7 @@ from datetime import date, datetime, timezone
 from sqlalchemy import text
 from sqlalchemy.engine import Engine
 
+from aqt.capability import audit_only
 from aqt.config import get_settings
 from aqt.data.backfill import latest_published_revenue_month, status as backfill_status
 from aqt.jobs.runtime import set_state
@@ -33,6 +34,7 @@ def _rows(c, sql: str, **kw) -> list[dict]:
     return [dict(r._mapping) for r in c.execute(text(sql), kw)]
 
 
+@audit_only
 def run_integrity_check(engine: Engine, start: date = date(2019, 1, 1), end: date | None = None,
                         out_dir: str | None = None, sha_sample: int = 200) -> dict:
     end = end or date.today()

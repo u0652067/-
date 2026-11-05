@@ -1,7 +1,7 @@
 """Read-only data-center API (PHASE 1). Trading / settings endpoints arrive in PHASE 3/5."""
 from datetime import date, datetime, timedelta, timezone
 
-from fastapi import Depends, FastAPI, HTTPException, Query
+from fastapi import Depends, FastAPI, HTTPException, Query, Response
 from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
@@ -160,7 +160,7 @@ def indicators(code: str, market: str | None = None, start: date | None = None, 
 
 
 @app.get("/api/stocks/{code}/institutional")
-def institutional(code: str, market: str | None = None, days: int = 60, purpose: str | None = None,
+def institutional(code: str, response: Response, market: str | None = None, days: int = 60, purpose: str | None = None,
                   s: Session = Depends(db)):
     if purpose != "display":  # refused by default: not a research input
         raise HTTPException(403, refusal("institutional_trades"))
@@ -168,6 +168,7 @@ def institutional(code: str, market: str | None = None, days: int = 60, purpose:
     with capability("DISPLAY"):
         rows = s.scalars(select(InstitutionalTrade).where(InstitutionalTrade.security_id == sec.id)
                          .order_by(InstitutionalTrade.trade_date.desc()).limit(days)).all()
+    response.headers["X-PIT-Not-For-Research"] = "true"
     return {"code": sec.code, "pit_warning": "display only, not for research: " + refusal("institutional_trades"),
             "data": [dict(date=r.trade_date, foreign_net=r.foreign_net, trust_net=r.trust_net,
                                             dealer_net=r.dealer_net, total_net=r.total_net) for r in rows]}

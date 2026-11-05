@@ -13,10 +13,11 @@ import json
 from datetime import date, datetime, timedelta
 
 import pandas as pd
-from sqlalchemy import text
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from aqt.capability import RESTRICTED_TABLES, DatasetNotAllowed, guarded, refusal, research_guard  # noqa: F401
+from aqt.models import RawPayload, Security
 
 _TAGS = {"TWSE": "twse_institutional", "TPEX": "tpex_institutional"}
 COLUMNS = ["sid", "d", "foreign_net", "trust_net", "dealer_net", "total_net", "observed_at", "raw_payload_id"]
@@ -33,21 +34,22 @@ def institutional_as_observed(session: Session, security_ids: list[int], as_of: 
     since = as_of - timedelta(days=lookback_days * 2 + 10)
     rows = []
     for market, tag in _TAGS.items():
-        codes = {c: sid for sid, c in session.execute(text(
-            "SELECT id, code FROM securities WHERE market=:m AND id = ANY(:i)"), {"m": market, "i": security_ids})}
+        codes = {c: sid for sid, c in session.execute(select(Security.id, Security.code).where(
+            Security.market == market, Security.id.in_(security_ids)))}
         if not codes:
             continue
-        raws = session.execute(text(
-            "SELECT DISTINCT ON (data_date) id, data_date, fetched_at, content_gz FROM raw_payloads "
-            "WHERE dataset=:t AND data_date > :a AND data_date <= :b AND fetched_at <= :f "
-            "AND http_status = 200 AND parse_status = 'OK' ORDER BY data_date, fetched_at DESC, id DESC"),
-            {"t": tag, "a": since, "b": as_of, "f": decision_at}).mappings().all()
+        raws = session.execute(
+            select(RawPayload.id, RawPayload.data_date, RawPayload.fetched_at, RawPayload.content_gz)
+            .where(RawPayload.dataset == tag, RawPayload.data_date > since, RawPayload.data_date <= as_of,
+                   RawPayload.fetched_at <= decision_at, RawPayload.http_status == 200, RawPayload.parse_status == "OK")
+            .distinct(RawPayload.data_date)
+            .order_by(RawPayload.data_date, RawPayload.fetched_at.desc(), RawPayload.id.desc())).all()
         parse = DAILY[(market, "institutional")][2]
         for raw in raws:
-            for r in parse(json.loads(gzip.decompress(raw["content_gz"])), raw["data_date"]).records:
+            for r in parse(json.loads(gzip.decompress(raw.content_gz)), raw.data_date).records:
                 if r.code in codes:
-                    rows.append((codes[r.code], raw["data_date"], r.foreign_net, r.trust_net, r.dealer_net, r.total_net,
-                                 raw["fetched_at"], raw["id"]))
+                    rows.append((codes[r.code], raw.data_date, r.foreign_net, r.trust_net, r.dealer_net, r.total_net,
+                                 raw.fetched_at, raw.id))
     df = pd.DataFrame(rows, columns=COLUMNS)
     if df.empty:
         return df
