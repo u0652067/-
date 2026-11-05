@@ -5,6 +5,7 @@ from fastapi import Depends, FastAPI, HTTPException, Query
 from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
+from aqt.capability import capability, refusal
 from aqt.config import get_settings
 from aqt.db import get_engine, session_scope
 from aqt.models import (
@@ -73,12 +74,14 @@ def coverage(s: Session = Depends(db)):
     def span(model, col):
         lo, hi, n = s.execute(select(func.min(col), func.max(col), func.count()).select_from(model)).one()
         return {"from": lo, "to": hi, "rows": n}
+    with capability("OPERATIONS_METADATA"):  # date range and row count only
+        institutional = span(InstitutionalTrade, InstitutionalTrade.trade_date)
     return {
         "securities": s.scalar(select(func.count()).select_from(Security)),
         "securities_delisted": s.scalar(select(func.count()).select_from(Security).where(Security.status == "DELISTED")),
         "daily_prices": span(DailyPrice, DailyPrice.trade_date),
         "technical_indicators": span(TechnicalIndicator, TechnicalIndicator.trade_date),
-        "institutional_trades": span(InstitutionalTrade, InstitutionalTrade.trade_date),
+        "institutional_trades": institutional,
         "monthly_revenues": span(MonthlyRevenue, MonthlyRevenue.period),
         "market_indices": span(MarketIndex, MarketIndex.trade_date),
     }
@@ -157,9 +160,14 @@ def indicators(code: str, market: str | None = None, start: date | None = None, 
 
 
 @app.get("/api/stocks/{code}/institutional")
-def institutional(code: str, market: str | None = None, days: int = 60, s: Session = Depends(db)):
+def institutional(code: str, market: str | None = None, days: int = 60, purpose: str | None = None,
+                  s: Session = Depends(db)):
+    if purpose != "display":  # refused by default: not a research input
+        raise HTTPException(403, refusal("institutional_trades"))
     sec = _sec(s, code, market)
-    rows = s.scalars(select(InstitutionalTrade).where(InstitutionalTrade.security_id == sec.id)
-                     .order_by(InstitutionalTrade.trade_date.desc()).limit(days)).all()
-    return {"code": sec.code, "data": [dict(date=r.trade_date, foreign_net=r.foreign_net, trust_net=r.trust_net,
+    with capability("DISPLAY"):
+        rows = s.scalars(select(InstitutionalTrade).where(InstitutionalTrade.security_id == sec.id)
+                         .order_by(InstitutionalTrade.trade_date.desc()).limit(days)).all()
+    return {"code": sec.code, "pit_warning": "display only, not for research: " + refusal("institutional_trades"),
+            "data": [dict(date=r.trade_date, foreign_net=r.foreign_net, trust_net=r.trust_net,
                                             dealer_net=r.dealer_net, total_net=r.total_net) for r in rows]}

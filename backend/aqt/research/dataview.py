@@ -15,7 +15,8 @@ import pandas as pd
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from aqt.data.observed import RESTRICTED_TABLES, DatasetNotAllowed, guarded, institutional_as_observed, refusal
+from aqt.capability import RESTRICTED_TABLES, DatasetNotAllowed, guarded, refusal
+from aqt.data.observed import institutional_as_observed
 from aqt.data.pit import DECISION_TIME, TPE
 from aqt.data.universe import Universe, build_universe
 from aqt.models import CorporateAction, DailyPrice, MarketIndex, Security

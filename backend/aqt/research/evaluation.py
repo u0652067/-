@@ -14,7 +14,7 @@ from datetime import datetime, timezone
 
 from sqlalchemy.orm import Session
 
-from aqt.data.observed import guarded
+from aqt.capability import guarded
 from aqt.research import DISCLAIMER
 from aqt.research.engine import BacktestConfig, BacktestResult, PortfolioState, run_backtest
 from aqt.research.metrics import compute_metrics

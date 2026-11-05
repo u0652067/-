@@ -9,7 +9,7 @@ from datetime import datetime
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from aqt.data.observed import guarded
+from aqt.capability import guarded
 from aqt.models import FinancialStatement
 
 

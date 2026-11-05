@@ -5,6 +5,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
+import aqt.capability  # noqa: F401  (installs the query guard on every engine)
 from aqt.config import get_settings
 
 _engine: Engine | None = None

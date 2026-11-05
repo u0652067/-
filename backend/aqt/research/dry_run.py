@@ -11,7 +11,7 @@ import sys
 import time
 from datetime import date, datetime
 
-from aqt.data.observed import guarded
+from aqt.capability import guarded
 from aqt.config import get_settings
 from aqt.data.pit import TPE
 from aqt.db import get_engine, session_scope

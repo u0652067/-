@@ -12,7 +12,15 @@ from alembic.migration import MigrationContext
 from alembic.operations import Operations
 from sqlalchemy import text
 
-from aqt.data import fundamentals, observed, pipeline, universe
+from fastapi.testclient import TestClient
+
+from aqt import capability as capability_module
+from aqt.api.main import app
+from aqt.capability import capability, research_guard
+from aqt.data import fundamentals, observed, pipeline, quality, universe
+from aqt.data import repository as repo
+from aqt.data.integrity import run_integrity_check
+from aqt.data.records import InstitutionalRecord, MarginRecord, ValuationRecord
 from aqt.data.pit import at_tpe
 from aqt.data.sources import twse
 from aqt.db import session_scope
@@ -20,7 +28,7 @@ from aqt.models import InstitutionalTrade, Security
 from aqt.research import dry_run, evaluation
 from aqt.research.dataview import DataView
 from aqt.research.engine import Backtester, BacktestConfig, run_backtest
-from aqt.research.strategies import Strategy
+from aqt.research.strategies import MaTrendMomentum, Strategy
 
 BACKEND = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -51,7 +59,7 @@ def revised(engine, fetcher, synthetic_market):
     second["data"][0][i] = "999,999"
     _insert(engine, first, d, at_tpe(d, time(17, 45)))
     _insert(engine, second, d, at_tpe(d, time(22, 15)))
-    with session_scope(engine) as s:
+    with capability("TEST_HARNESS"), session_scope(engine) as s:
         sid = s.query(Security.id).filter(Security.code == code, Security.market == "TWSE").scalar()
         before = int(twse.parse_institutional(first, d).records[0].total_net)
         s.query(InstitutionalTrade).filter_by(security_id=sid, trade_date=d).update({"total_net": 999999})
@@ -85,8 +93,9 @@ def test_stored_table_would_have_leaked_the_revision(engine, revised):
     """The stored row claims 16:30 and already holds the 22:15 value: this is why it cannot be read."""
     sid, d, _, before = revised
     with session_scope(engine) as s:
-        row = s.query(InstitutionalTrade).filter_by(security_id=sid, trade_date=d).one()
-        assert row.available_at <= at_tpe(d, time(18, 0)) and row.total_net == 999999 != before
+        with capability("TEST_HARNESS"):
+            row = s.query(InstitutionalTrade).filter_by(security_id=sid, trade_date=d).one()
+            assert row.available_at <= at_tpe(d, time(18, 0)) and row.total_net == 999999 != before
         assert _value(s, sid, d, d, at_tpe(d, time(18, 0))) == [before]
 
 
@@ -142,6 +151,8 @@ def test_proposed_migration_applies_and_reverts_without_touching_the_chain(engin
 
 
 TABLES = ("institutional_trades", "margin_trades", "valuations")
+_REC = {"i": InstitutionalRecord("x", "x", date(2024, 1, 2)), "m": MarginRecord("x", "x", date(2024, 1, 2)),
+        "v": ValuationRecord("x", "x", date(2024, 1, 2), None, None, None)}
 
 
 def _probe(session, table):
@@ -240,11 +251,102 @@ def test_no_scanner_exists_yet_outside_the_guard():
     assert hits == []
 
 
-def test_guard_ends_with_the_entry_point_and_does_not_block_operations(engine, market):
+@pytest.mark.parametrize("table", TABLES)
+def test_any_query_without_a_capability_refuses(engine, market, table):
+    """Default deny: this code path was never marked by anything."""
     with session_scope(engine) as s:
-        with observed.research_guard():
-            _refused(lambda: _probe(s, "margin_trades"), "margin_trades")
-        assert _probe(s, "margin_trades") >= 0  # data API, quality checks and ingestion keep working
+        _refused(lambda: _probe(s, table), table)
+    with engine.connect() as c:
+        _refused(lambda: c.execute(text(f'SELECT * FROM "{table}" LIMIT 1')), table)
+
+
+@pytest.mark.parametrize("table", TABLES)
+def test_research_refuses_even_with_a_capability(engine, market, table):
+    with session_scope(engine) as s, capability("INGEST"), research_guard():
+        _refused(lambda: _probe(s, table), table)
+
+
+@pytest.mark.parametrize("name,table", [("DISPLAY", "margin_trades"), ("DISPLAY", "valuations"),
+                                        ("DATA_QUALITY", "margin_trades"), ("OPERATIONS_METADATA", "valuations")])
+def test_a_capability_opens_only_its_own_tables(engine, market, name, table):
+    with session_scope(engine) as s, capability(name):
+        _refused(lambda: _probe(s, table), table)
+
+
+def test_unknown_capability_grants_nothing():
+    with pytest.raises(KeyError), capability("RESEARCH"):
+        pass
+    assert "TEST_HARNESS" not in open(capability_module.__file__, encoding="utf-8").read()
+
+
+@pytest.mark.parametrize("table,call", [
+    ("institutional_trades", lambda s: repo.upsert_institutional(s, [_REC["i"]], "TWSE", "t", None)),
+    ("margin_trades", lambda s: repo.upsert_margin(s, [_REC["m"]], "TWSE", "t", None)),
+    ("valuations", lambda s: repo.upsert_valuations(s, [_REC["v"]], "TWSE", "t", None))],
+    ids=["institutional", "margin", "valuation"])
+def test_repository_direct_write_refuses(engine, market, table, call):
+    with session_scope(engine) as s:
+        code = s.query(Security.code).filter(Security.market == "TWSE").first()[0]
+        for k, v in _REC.items():
+            v.code = code
+        _refused(lambda: call(s), table)
+
+
+def test_quality_direct_call_refuses(engine, market):
+    with session_scope(engine) as s:
+        _refused(lambda: quality.check_institutional(s, market.dates[0]), "institutional_trades")
+
+
+def test_integrity_direct_call_refuses(engine, market, tmp_path):
+    with pytest.raises(observed.DatasetNotAllowed, match="PIT revision-time risk"):
+        run_integrity_check(engine, market.dates[0], market.dates[3], str(tmp_path), sha_sample=1)
+
+
+def test_api_institutional_refuses_by_default_and_labels_display(engine, market):
+    c = TestClient(app)
+    with session_scope(engine) as s:
+        code = s.query(Security.code).filter(Security.market == "TWSE").first()[0]
+    for bad in (f"/api/stocks/{code}/institutional", f"/api/stocks/{code}/institutional?purpose=research"):
+        r = c.get(bad)
+        assert r.status_code == 403 and "PIT revision-time risk" in r.json()["detail"]
+    r = c.get(f"/api/stocks/{code}/institutional?purpose=display")
+    assert r.status_code == 200 and "not for research" in r.json()["pit_warning"]
+
+
+def test_api_coverage_exposes_only_range_and_count(engine, market):
+    body = TestClient(app).get("/api/data/coverage").json()["institutional_trades"]
+    assert set(body) == {"from", "to", "rows"} and body["rows"] > 0
+
+
+def test_operations_keep_working_through_their_capability(engine, market, monkeypatch, tmp_path):
+    monkeypatch.setattr("aqt.db.get_engine", lambda *a, **k: engine)
+    from aqt import cli
+    cli.main(["integrity-check", "--start", str(market.dates[0]), "--end", str(market.dates[3]), "--out", str(tmp_path)])
+    with engine.connect() as c:
+        assert c.execute(text("SELECT count(*) FROM data_quality_issues")).scalar() >= 0
+
+
+def test_pure_technical_backtest_still_runs(engine, market):
+    cfg = BacktestConfig(start=market.dates[0], end=market.dates[3])
+    with session_scope(engine) as s:
+        res = run_backtest(s, MaTrendMomentum(), cfg)
+        assert res.equity_curve and not DataView(s, market.dates[3]).history(
+            [x for (x,) in s.query(Security.id).limit(3)], 3).empty
+
+
+def test_only_the_named_operational_modules_mention_the_tables():
+    """Anything new that touches these tables has to be added here on purpose, with a capability."""
+    allowed = {"api/main.py", "data/pipeline.py", "data/repository.py", "data/quality.py", "data/integrity.py",
+               "data/pit.py", "capability.py"}
+    names = re.compile(r"\b(InstitutionalTrade|MarginTrade|Valuation|institutional_trades|margin_trades|valuations)\b")
+    hits = set()
+    for r, _, fs in os.walk(os.path.join(BACKEND, "aqt")):
+        for f in fs:
+            p = os.path.join(r, f)
+            rel = os.path.relpath(p, os.path.join(BACKEND, "aqt")).replace(os.sep, "/")
+            if f.endswith(".py") and not rel.startswith("models/") and names.search(open(p, encoding="utf-8").read()):
+                hits.add(rel)
+    assert hits - allowed == set()
 
 
 def test_missing_version_never_falls_back_to_current_value_or_rule_time(engine, fetcher, synthetic_market):
@@ -253,7 +355,8 @@ def test_missing_version_never_falls_back_to_current_value_or_rule_time(engine, 
     d = m.dates[0]
     pipeline.run_daily_update(engine, d, fetcher)
     with session_scope(engine) as s:
-        row = s.query(InstitutionalTrade).first()
+        with capability("TEST_HARNESS"):
+            row = s.query(InstitutionalTrade).first()
         assert row.available_at == at_tpe(d, time(16, 30))
         for t in (time(16, 30), time(18, 0), time(23, 59)):
             assert observed.institutional_as_observed(s, [row.security_id], d, at_tpe(d, t)).empty

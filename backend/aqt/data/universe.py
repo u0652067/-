@@ -6,7 +6,7 @@ import pandas as pd
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from aqt.data.observed import guarded
+from aqt.capability import guarded
 from aqt.config import get_settings
 from aqt.data.pit import DECISION_TIME, at_tpe
 from aqt.data.tradability import blocked_securities

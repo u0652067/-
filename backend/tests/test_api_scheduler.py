@@ -45,7 +45,7 @@ def test_api_end_to_end(engine, fetcher, synthetic_market, client):
     assert cov["daily_prices"]["rows"] == 10 * 66
     assert any(src["dataset"] == "twse_quotes" for src in client.get("/api/data/sources").json())
     assert client.get("/api/jobs").json()[0]["job"] == "daily_update"
-    inst = client.get("/api/stocks/2330/institutional").json()
+    inst = client.get("/api/stocks/2330/institutional?purpose=display").json()
     assert inst["data"][0]["total_net"] == 232_000
 
 

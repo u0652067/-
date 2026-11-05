@@ -188,8 +188,10 @@ def main(argv=None) -> None:
                 json.dump(out, fh, ensure_ascii=False, indent=1, default=str)
             out["saved_to"] = path
     elif args.cmd == "integrity-check":
+        from aqt.capability import capability
         from aqt.data.integrity import run_integrity_check
-        out = run_integrity_check(engine, args.start, args.end, args.out)
+        with capability("INTEGRITY"):
+            out = run_integrity_check(engine, args.start, args.end, args.out)
     print(json.dumps(out, ensure_ascii=False, indent=2, default=str))
 
 

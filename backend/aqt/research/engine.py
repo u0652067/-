@@ -33,7 +33,7 @@ from decimal import Decimal
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from aqt.data.observed import guarded
+from aqt.capability import guarded
 from aqt.data.pit import MARKET_OPEN_TIME, TPE, at_tpe
 from aqt.data.tradability import blocked_securities
 from aqt.models import CorporateAction, DailyPrice, MarketIndex, Security
