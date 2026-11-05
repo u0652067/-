@@ -169,9 +169,16 @@ downgrade 不刪回測紀錄列，但留下的列已無法重現、無法驗證�
 
    **沙箱驗證**（完整複本，`sandbox_reconcile_log.txt`）：紀錄前 `technical_ready_through=2026-11-01`，結束於 10-30 的回測可跑，結束於 11-03 的回測被拒絕。紀錄後 `technical_backtest_ready=true`，`job_runs` 第 2065 列完全不變，UPDATE、DELETE 都被觸發器拒絕。
 
-   **目前的 append-only 紀錄**：你禁止套用 migration，所以正式庫不能建 `job_reconciliations`。在這之前，紀錄保存在 git 內只能新增、以雜湊串接的 `evidence/2026-11-05_job_2065_reconciliation/reconciliation_ledger.jsonl`，含原因、方法、結果、時間與操作者。這是資料庫外的暫行紀錄，不會讓 `integrity-check` 放行。
+   **兩件事要分開看**：
 
-   **尚未完成**：正式庫還沒有這筆稽核事件，`job_runs` 與 readiness 也都沒有動，所以截止日含 11-02 以後的檢查在正式庫仍是未就緒，符合「未核對完成維持不可用」。核准 PR #9 與 migration 後，用以下指令寫入，寫入時會重新驗證一次：
+   | 項目 | 狀態 |
+   |---|---|
+   | 暫行檔案證據 | **完成**：唯讀查核、8,838 列逐列比對、雜湊鏈 `reconciliation_ledger.jsonl` |
+   | 正式資料庫 reconciliation | **未完成，未授權**：`job_reconciliations` 不存在，沒有寫入 |
+
+   ledger 只是給審查者的證據，寫入它**不等於** reconciliation 完成，也不會讓任何日期變成可用。ledger 設計、readiness 規則與日期清單見 `PR9_REVIEW_NOTES.md`，`0005a` 見 `MIGRATION_0005A_DESIGN.md`（兩者在 PR #9）。
+
+   **目前的效果**：正式庫還沒有這筆稽核事件，`job_runs` 與 readiness 也都沒有動，所以截止日含 11-02 以後的檢查在正式庫仍是未就緒，符合「未核對完成維持不可用」。核准 PR #9 與 migration 後，用以下指令寫入，寫入時會重新驗證一次：
    ```powershell
    docker compose run --rm --no-deps api python -m aqt.cli reconcile-job --job-id 2065 --record --reason "<理由>" --by "<執行者>"
    ```
