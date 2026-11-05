@@ -6,6 +6,9 @@
 - [x] 查明 2026-11-02 差異（`evidence/2026-11-05_institutional_pit/`）
 - [x] 暫時封鎖：`institutional_trades`、`margin_trades`、`valuations` 不得用於任何研究
 - [x] `institutional_as_observed` 與回歸測試
+- [x] 回測、樣本外、Walk-forward、選股、DataView 入口封鎖（186 passed）
+- [ ] 因子研究入口：整合 PR #8 時要套用 `factors_guard.patch`，本機整合測試已通過
+- [ ] 正式解法：`FUTURE_SOLUTION_DESIGN.md`，只有設計
 - [ ] **風險未關閉**：`institutional_trades` 仍只留最新版，舊版只存在 `raw_payloads`
 - [ ] 歷史法人資料沒有修訂時間，目前不得用於任何研究
 - [ ] 審查、合併與 migration 都未授權
