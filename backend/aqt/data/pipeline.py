@@ -200,7 +200,7 @@ def run_daily_update(engine: Engine, d: date, fetcher: Fetcher | None = None,
                 s.flush()
                 for m in trading_markets:
                     issues += quality.check_prices(s, d, m)
-                with capability("DATA_QUALITY"):
+                with capability("AUDIT_ONLY"):
                     issues += quality.check_institutional(s, d)
                 quality.save_issues(s, issues)
             r["quality"] = quality.summarize(issues)

@@ -3,6 +3,7 @@ import gzip
 import hashlib
 import importlib.util
 import json
+import logging
 import os
 import re
 from datetime import date, datetime, time
@@ -16,7 +17,7 @@ from fastapi.testclient import TestClient
 
 from aqt import capability as capability_module
 from aqt.api.main import app
-from aqt.capability import capability, research_guard
+from aqt.capability import AuditOnly, capability, guarded, research_guard
 from aqt.data import fundamentals, observed, pipeline, quality, universe
 from aqt.data import repository as repo
 from aqt.data.integrity import run_integrity_check
@@ -222,8 +223,9 @@ def test_dataview_refuses_direct_and_indirect_reads(engine, market, monkeypatch,
     with session_scope(engine) as s:
         view = DataView(s, market.dates[3])
         _refused(lambda: view.stored_dataset(table), table)
+        priced = s.execute(text("SELECT min(security_id) FROM daily_prices WHERE close IS NOT NULL")).scalar()
         monkeypatch.setattr(DataView, "_pit_factors", lambda self, *a: _probe(s, table))
-        _refused(lambda: view.history([1], 5), table)
+        _refused(lambda: view.history([priced], 5), table)
 
 
 @pytest.mark.parametrize("entry", [
@@ -267,7 +269,7 @@ def test_research_refuses_even_with_a_capability(engine, market, table):
 
 
 @pytest.mark.parametrize("name,table", [("DISPLAY", "margin_trades"), ("DISPLAY", "valuations"),
-                                        ("DATA_QUALITY", "margin_trades"), ("OPERATIONS_METADATA", "valuations")])
+                                        ("OPERATIONS_METADATA", "margin_trades"), ("OPERATIONS_METADATA", "valuations")])
 def test_a_capability_opens_only_its_own_tables(engine, market, name, table):
     with session_scope(engine) as s, capability(name):
         _refused(lambda: _probe(s, table), table)
@@ -337,7 +339,7 @@ def test_pure_technical_backtest_still_runs(engine, market):
 def test_only_the_named_operational_modules_mention_the_tables():
     """Anything new that touches these tables has to be added here on purpose, with a capability."""
     allowed = {"api/main.py", "data/pipeline.py", "data/repository.py", "data/quality.py", "data/integrity.py",
-               "data/pit.py", "capability.py"}
+               "data/pit.py", "capability.py", "data/reconcile.py", "table_audit.py"}  # last two arrive with PR #7, #9
     names = re.compile(r"\b(InstitutionalTrade|MarginTrade|Valuation|institutional_trades|margin_trades|valuations)\b")
     hits = set()
     for r, _, fs in os.walk(os.path.join(BACKEND, "aqt")):
@@ -381,3 +383,74 @@ def test_unusable_response_is_not_a_version(engine, revised):
                        "AND data_date=:d ORDER BY fetched_at LIMIT 1"), {"f": at_tpe(d, time(20, 0)), "d": d})
     with session_scope(engine) as s:
         assert _value(s, sid, d, d, at_tpe(d, time(21, 0))) == [before]
+
+
+@pytest.mark.parametrize("table", TABLES)
+def test_audit_only_may_read_for_verification(engine, market, table):
+    with session_scope(engine) as s:
+        _refused(lambda: _probe(s, table), table)
+        with capability("AUDIT_ONLY"):
+            assert _probe(s, table) > 0
+
+
+def test_audit_only_entries_work_through_the_context(engine, market, tmp_path):
+    with capability("AUDIT_ONLY"), session_scope(engine) as s:
+        assert quality.check_institutional(s, market.dates[0]) is not None
+    with capability("AUDIT_ONLY"):
+        assert run_integrity_check(engine, market.dates[0], market.dates[3], str(tmp_path), sha_sample=1)["window"]
+
+
+def test_audit_only_cannot_be_used_inside_research(engine, market):
+    with session_scope(engine) as s, capability("AUDIT_ONLY"), research_guard():
+        _refused(lambda: _probe(s, "margin_trades"), "margin_trades")
+
+
+def test_audit_result_cannot_be_opened_in_research():
+    carried = AuditOnly({"total_net": 1})
+    assert carried.for_audit() == {"total_net": 1}
+    with research_guard(), pytest.raises(observed.DatasetNotAllowed, match="PIT revision-time risk"):
+        carried.for_audit()
+
+
+def test_audit_result_cannot_be_passed_to_a_research_entry():
+    carried = AuditOnly([1])
+    for call in (lambda: guarded(lambda x: x)(carried), lambda: guarded(lambda x: x)(x=carried)):
+        with pytest.raises(observed.DatasetNotAllowed, match="PIT revision-time risk"):
+            call()
+
+
+def test_audit_result_cannot_be_read_around_the_wrapper():
+    import pickle
+    carried = AuditOnly([1, 2])
+    assert "hidden" in repr(carried)
+    with pytest.raises(TypeError):
+        list(carried)
+    with pytest.raises(TypeError):
+        carried[0]
+    with pytest.raises(observed.DatasetNotAllowed):
+        pickle.dumps(carried)
+
+
+def test_research_entry_given_an_audit_result_is_refused(engine, market):
+    with session_scope(engine) as s:
+        with pytest.raises(observed.DatasetNotAllowed, match="PIT revision-time risk"):
+            universe.build_universe(AuditOnly(s), market.dates[3])
+
+
+def test_audit_read_is_logged_with_the_risk(caplog):
+    logger = logging.getLogger("aqt.capability")
+    logger.addHandler(caplog.handler)
+    try:
+        with capability("AUDIT_ONLY"):
+            pass
+    finally:
+        logger.removeHandler(caplog.handler)
+    assert "PIT revision-time risk" in caplog.text and "not a research input" in caplog.text
+
+
+def test_research_code_does_not_import_audit_modules():
+    audit = re.compile(r"(from|import)\s+[\w.]*\b(integrity|quality|quality_review|reconcile|table_audit)\b")
+    roots = [os.path.join(BACKEND, "aqt", "research"), os.path.join(BACKEND, "aqt", "indicators")]
+    files = [os.path.join(r, f) for root in roots for r, _, fs in os.walk(root) for f in fs if f.endswith(".py")]
+    files += [os.path.join(BACKEND, "aqt", "data", f) for f in ("universe.py", "fundamentals.py", "tradability.py")]
+    assert [p for p in files if audit.search(open(p, encoding="utf-8").read())] == []

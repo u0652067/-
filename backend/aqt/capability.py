@@ -8,8 +8,14 @@ so code that was never marked is refused too. A statement naming these tables ru
   * the caller holds a capability below that covers the table.
 
 A capability grants an operation, never a research input: inside `research_guard` nothing can unlock these tables.
+
+AUDIT_ONLY is for verification code (quality, integrity, reconcile, table audit), which has to read the raw tables to
+check them. What it reads stays out of research: `AuditOnly` carries such a result, and a research entry point refuses
+it as an argument or when it is opened. A value already taken out of the carrier cannot be tracked, so research code
+also may not import the audit modules (checked by a test).
 """
 import functools
+import logging
 import re
 from contextlib import contextmanager
 from contextvars import ContextVar
@@ -26,14 +32,16 @@ _ALL = frozenset(RESTRICTED_TABLES)
 CAPABILITIES: dict[str, frozenset] = {
     "MIGRATION": _ALL,  # alembic
     "INGEST": _ALL,  # pipeline writing what the source published
-    "INTEGRITY": _ALL,  # row counts and coverage
+    "AUDIT_ONLY": _ALL,  # verification of the data itself: quality, integrity, reconcile, table audit. Never research
     "OPERATIONS_METADATA": frozenset({"institutional_trades"}),  # API date range and row count, no values
-    "DATA_QUALITY": frozenset({"institutional_trades"}),  # the daily sum check
     "DISPLAY": frozenset({"institutional_trades"}),  # API display, labelled not for research
 }
 _RESEARCH: ContextVar[bool] = ContextVar("aqt_research_guard", default=False)
 _HELD: ContextVar[frozenset] = ContextVar("aqt_capability", default=frozenset())
 _SQL = re.compile(r"\b(" + "|".join(RESTRICTED_TABLES) + r")\b")
+
+
+log = logging.getLogger("aqt.capability")
 
 
 class DatasetNotAllowed(RuntimeError):
@@ -59,6 +67,8 @@ def _refuse_restricted(conn, cursor, statement, parameters, context, executemany
 @contextmanager
 def capability(name: str):
     token = _HELD.set(_HELD.get() | CAPABILITIES[name])  # an unknown name is a KeyError: there is no default grant
+    if name == "AUDIT_ONLY":
+        log.warning("AUDIT_ONLY read, not a research input: PIT revision-time risk stays with this data")
     try:
         yield
     finally:
@@ -74,10 +84,44 @@ def research_guard():
         _RESEARCH.reset(token)
 
 
+class AuditOnly:
+    """Opaque result of an audit read. It cannot be iterated, indexed or serialized, only opened outside research."""
+    __slots__ = ("_value",)
+
+    def __init__(self, value):
+        object.__setattr__(self, "_value", value)
+
+    def for_audit(self):
+        if _RESEARCH.get():
+            raise DatasetNotAllowed(AUDIT_REFUSAL)
+        return object.__getattribute__(self, "_value")
+
+    def __reduce__(self):
+        raise DatasetNotAllowed(AUDIT_REFUSAL)
+
+    def __repr__(self):
+        return "AuditOnly(<hidden: not a research input>)"
+
+
+AUDIT_REFUSAL = "AUDIT_ONLY data cannot enter research: PIT revision-time risk (it cannot prove what was known when)."
+
+
+def audit_only(fn):
+    """Marks a verification entry point. Inside a research entry it stays refused."""
+    @functools.wraps(fn)
+    def run(*a, **k):
+        with capability("AUDIT_ONLY"):
+            return fn(*a, **k)
+    run.audit_only = True
+    return run
+
+
 def guarded(fn):
     """Marks a research entry point: no capability works inside it, not even one held by a caller."""
     @functools.wraps(fn)
     def run(*a, **k):
+        if any(isinstance(x, AuditOnly) for x in (*a, *k.values())):
+            raise DatasetNotAllowed(AUDIT_REFUSAL)
         with research_guard():
             return fn(*a, **k)
     run.research_guarded = True
