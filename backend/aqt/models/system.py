@@ -1,7 +1,7 @@
 """Operational tables: job log, errors, notifications, persisted system state."""
 from datetime import datetime
 
-from sqlalchemy import BigInteger, CheckConstraint, DateTime, ForeignKey, Index, String, Text
+from sqlalchemy import BigInteger, CheckConstraint, DateTime, ForeignKey, Index, String, Text, UniqueConstraint
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -28,12 +28,16 @@ class JobReconciliation(Base):
     job_run_id: Mapped[int] = mapped_column(ForeignKey("job_runs.id"), nullable=False)
     outcome: Mapped[str] = mapped_column(String(24), nullable=False)  # DATA_COMPLETE|DATA_INCOMPLETE
     reason: Mapped[str] = mapped_column(Text, nullable=False)
+    method: Mapped[str] = mapped_column(Text, nullable=False)
+    method_version: Mapped[str] = mapped_column(String(32), nullable=False)
+    verified_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     evidence: Mapped[dict] = mapped_column(JSONB, nullable=False)
     evidence_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
     executed_by: Mapped[str] = mapped_column(String(128), nullable=False)
     reconciled_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
     __table_args__ = (CheckConstraint("outcome IN ('DATA_COMPLETE', 'DATA_INCOMPLETE')",
                                       name="ck_job_reconciliations_outcome"),
+                      UniqueConstraint("job_run_id", "evidence_sha256", name="uq_job_reconciliations_job_evidence"),
                       Index("ix_job_reconciliations_job", "job_run_id"))
 
 

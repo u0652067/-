@@ -216,3 +216,62 @@ def test_scope_duplicates_and_omissions_are_reported(engine, stuck):
     ev = reconcile.verify_daily_job(engine, job)
     assert ev["outcome"] == "DATA_INCOMPLETE"
     assert sum(len(d["in_payload_not_stored"]) for d in ev["datasets"]) == 1
+
+
+def test_row_results_cover_every_row_with_hashes(engine, stuck):
+    job, _ = stuck
+    ev = reconcile.verify_daily_job(engine, job)
+    assert ev["rows_compared"] == ev["rows_matching"] == sum(d["payload_records"] for d in ev["datasets"])
+    r = ev["rows"][0]
+    assert r["payload_sha256"] == r["stored_sha256"] and r["match"] and ev["method_version"]
+    assert all(d["url"] and d["gz_bytes"] for d in ev["datasets"])
+
+
+def _ledger(engine, job, path):
+    ev = reconcile.verify_daily_job(engine, job)
+    ev.pop("rows")
+    return reconcile.ledger_append(str(path), ev, "a" * 64, "killed by a deployment", "tester", "commit")
+
+
+def test_ledger_is_hash_chained_and_detects_edits_removal_and_reordering(engine, stuck, tmp_path):
+    import json
+    job, _ = stuck
+    p = tmp_path / "ledger.jsonl"
+    a, b = _ledger(engine, job, p), _ledger(engine, job, p)
+    assert b["prev_entry_sha256"] == a["entry_sha256"] and a["entry_id"] != b["entry_id"]
+    assert b["operator"] == "tester" and b["verified_at"] and b["method_version"] and b["tool_commit"] == "commit"
+    assert b["status"].startswith("INTERIM") and reconcile.ledger_verify(str(p))["ok"]
+    good = p.read_text(encoding="utf-8").splitlines()
+    edited = json.loads(good[0]) | {"outcome": "DATA_INCOMPLETE"}
+    for bad in ([json.dumps(edited), good[1]], [good[1]], [good[1], good[0]]):
+        p.write_text("\n".join(bad) + "\n", encoding="utf-8")
+        assert reconcile.ledger_verify(str(p))["ok"] is False
+    with pytest.raises(reconcile.NotReconcilable, match="does not verify"):
+        _ledger(engine, job, p)
+
+
+def test_ledger_alone_never_makes_a_date_usable(engine, stuck, tmp_path):
+    job, m = stuck
+    _ledger(engine, job, tmp_path / "ledger.jsonl")
+    rep = run_integrity_check(engine, m.dates[0], m.dates[4], str(tmp_path), sha_sample=5)
+    assert [r["job_run_id"] for r in rep["rerunnable_days"]] == [job] and rep["reconciled_days"] == []
+    assert rep["verdict"]["technical_backtest_ready"] is False
+
+
+def test_same_evidence_cannot_be_recorded_twice(engine, stuck, monkeypatch):
+    job, _ = stuck
+    fixed = datetime.now(timezone.utc) + timedelta(hours=1)
+    real = reconcile.verify_daily_job
+    monkeypatch.setattr(reconcile, "verify_daily_job", lambda e, j: real(e, j, fixed))
+    reconcile.record(engine, job, "checked", "tester")
+    with pytest.raises(DBAPIError):
+        reconcile.record(engine, job, "checked again", "tester")
+
+
+def test_incomplete_evidence_cannot_release_the_date(engine, stuck, tmp_path):
+    job, m = stuck
+    with engine.begin() as c:
+        c.execute(text("DELETE FROM margin_trades WHERE trade_date=:d"), {"d": m.dates[3]})
+    assert reconcile.record(engine, job, "checked", "tester")["outcome"] == "DATA_INCOMPLETE"
+    rep = run_integrity_check(engine, m.dates[0], m.dates[4], str(tmp_path), sha_sample=5)
+    assert rep["reconciled_days"] == [] and rep["verdict"]["technical_backtest_ready"] is False

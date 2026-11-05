@@ -23,11 +23,15 @@ def upgrade() -> None:
         sa.Column("job_run_id", sa.BigInteger, sa.ForeignKey("job_runs.id"), nullable=False),
         sa.Column("outcome", sa.String(24), nullable=False),
         sa.Column("reason", sa.Text, nullable=False),
+        sa.Column("method", sa.Text, nullable=False),
+        sa.Column("method_version", sa.String(32), nullable=False),
+        sa.Column("verified_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("evidence", JSONB, nullable=False),
         sa.Column("evidence_sha256", sa.String(64), nullable=False),
         sa.Column("executed_by", sa.String(128), nullable=False),
         sa.Column("reconciled_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
         sa.CheckConstraint("outcome IN ('DATA_COMPLETE', 'DATA_INCOMPLETE')", name="ck_job_reconciliations_outcome"),
+        sa.UniqueConstraint("job_run_id", "evidence_sha256", name="uq_job_reconciliations_job_evidence"),
     )
     op.create_index("ix_job_reconciliations_job", "job_reconciliations", ["job_run_id"])
     op.execute("CREATE TRIGGER job_reconciliations_append_only BEFORE UPDATE OR DELETE "

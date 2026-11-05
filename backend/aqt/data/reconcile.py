@@ -4,11 +4,15 @@ A daily_update killed mid-run stays RUNNING. job_runs is history, so that row is
 `verify_daily_job` rebuilds the facts from the job's own raw payloads and the stored rows, read-only, and
 `record` appends the result to job_reconciliations with reason, evidence, time and executor.
 
-Only a DATA_COMPLETE record for that exact job clears the day in integrity-check.
+Only a DATA_COMPLETE record in job_reconciliations for that exact job clears the day in integrity-check.
+
+Until that table exists on production, `ledger_append` keeps an interim record in a hash-chained JSONL file. It is
+evidence for reviewers. Nothing reads it for readiness: a ledger entry never makes a date usable.
 """
 import gzip
 import hashlib
 import json
+import uuid
 from dataclasses import asdict
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
@@ -23,6 +27,8 @@ SAME_RUN_WINDOW = timedelta(minutes=30)
 TABLES = {"quotes": "daily_prices", "institutional": "institutional_trades", "margin": "margin_trades",
           "valuation": "valuations"}
 NOT_COMPARED = {"code", "name", "market", "trade_date", "source", "note"}
+METHOD_VERSION = "2026-11-05.2"
+LEDGER_FORMAT = 2
 METHOD = ("Read-only transaction. For each of the 8 daily datasets: take the payload this job stored, check its "
           "sha256, parse it with the production parser and compare every record field with the stored row. Report "
           "rows in the payload but not stored, stored but not in the payload, and duplicates on either side. List "
@@ -42,11 +48,24 @@ def _same(a, b) -> bool:
     return Decimal(str(a)) == Decimal(str(b))
 
 
+def _norm(v) -> str | None:
+    """Same text for the same value, whether it came from JSON or from a NUMERIC column."""
+    if v is None or isinstance(v, (bool, str)):
+        return None if v is None else str(v)
+    return format(Decimal(str(v)).normalize(), "f")
+
+
+def _row_sha(rec: dict | None, fields: list[str]) -> str | None:
+    if rec is None:
+        return None
+    return hashlib.sha256(json.dumps([[k, _norm(rec.get(k))] for k in fields]).encode()).hexdigest()
+
+
 def _dataset(c: Connection, market: str, dataset: str, d: date, job_start: datetime) -> dict:
     tag = f"{market.lower()}_{dataset}"
     out = {"dataset": tag, "ok": False}
     raw = c.execute(text(
-        "SELECT id, sha256, content_gz, http_status, parse_status, fetched_at FROM raw_payloads "
+        "SELECT id, source, url, params, sha256, content_gz, http_status, parse_status, fetched_at FROM raw_payloads "
         "WHERE dataset=:t AND data_date=:d AND fetched_at>=:a AND fetched_at<:b ORDER BY fetched_at DESC LIMIT 1"),
         {"t": tag, "d": d, "a": job_start, "b": job_start + SAME_RUN_WINDOW}).mappings().first()
     if raw is None:
@@ -64,16 +83,23 @@ def _dataset(c: Connection, market: str, dataset: str, d: date, job_start: datet
     rows = {r["code"]: dict(r) for r in stored}
     missing, extra = sorted(set(recs) - set(rows)), sorted(set(rows) - set(recs))
     from_payload = sum(1 for r in rows.values() if r["raw_payload_id"] == raw["id"])
-    mismatched = []
-    for code, rec in recs.items():
-        row = rows.get(code)
-        if row is None:
+    mismatched, detail = [], []
+    any_rec = next(iter(recs.values()), {})
+    fields = sorted(k for k in any_rec if k not in NOT_COMPARED and (not rows or k in next(iter(rows.values()))))
+    for code in sorted(set(recs) | set(rows)):
+        rec, row = recs.get(code), rows.get(code)
+        same = rec is not None and row is not None and all(_same(rec[k], row[k]) for k in fields)
+        if rec is not None and row is None:
             mismatched.append(f"{code}: not stored")
-            continue
-        fields = [k for k in rec if k in row and k not in NOT_COMPARED]
-        if any(not _same(rec[k], row[k]) for k in fields):
+        elif rec is not None and not same:
             mismatched.append(code)
-    out.update(raw_payload_id=raw["id"], fetched_at=str(raw["fetched_at"]), http_status=raw["http_status"],
+        detail.append({"dataset": tag, "code": code, "raw_payload_id": raw["id"],
+                       "stored_raw_payload_id": row["raw_payload_id"] if row else None, "fields": len(fields),
+                       "payload_sha256": _row_sha(rec, fields), "stored_sha256": _row_sha(row, fields),
+                       "match": same and row["raw_payload_id"] == raw["id"]})
+    out.update(raw_payload_id=raw["id"], source=raw["source"], url=raw["url"], request_params=raw["params"],
+               gz_bytes=len(raw["content_gz"]), fields_compared=fields, rows=detail,
+               fetched_at=str(raw["fetched_at"]), http_status=raw["http_status"],
                parse_status=raw["parse_status"], sha256=raw["sha256"], sha256_verified=sha_ok,
                same_as_previous_payload=previous == raw["sha256"], payload_records=len(recs), stored_rows=len(rows),
                stored_rows_from_this_payload=from_payload, value_mismatches=len(mismatched),
@@ -139,7 +165,11 @@ def verify_daily_job(engine: Engine, job_id: int, now: datetime | None = None) -
               "prices_unchanged_since_that_success": prices_unchanged,
               "indicators_exist": steps["indicator_rows"] > 0,
               "quality_issues_classified": steps["quality_issues_unclassified"] == 0}
-    return {"method": METHOD, "written_scope": scope, "job_run_id": job_id, "job_status_in_job_runs": job["status"], "job_result_in_job_runs": job["result"],
+    rows = [r for x in datasets for r in x.pop("rows", [])]
+    return {"rows": rows, "rows_compared": len(rows), "rows_matching": sum(r["match"] for r in rows),
+            "rows_sha256": hashlib.sha256(json.dumps(rows, sort_keys=True).encode()).hexdigest(),
+            "method": METHOD, "method_version": METHOD_VERSION, "written_scope": scope, "job_run_id": job_id,
+            "job_status_in_job_runs": job["status"], "job_result_in_job_runs": job["result"],
             "data_date": str(d), "started_at": str(job["started_at"]), "verified_at": str(now),
             "same_day_jobs": same_day, "datasets": datasets, "downstream": steps, "checks": checks,
             "outcome": "DATA_COMPLETE" if all(checks.values()) else "DATA_INCOMPLETE"}
@@ -150,11 +180,64 @@ def record(engine: Engine, job_id: int, reason: str, executed_by: str) -> dict:
     if not reason.strip() or not executed_by.strip():
         raise NotReconcilable("reason and executor are required")
     evidence = verify_daily_job(engine, job_id)
+    evidence.pop("rows")  # rows_sha256 stays; the row list itself is a reviewer file
     body = json.dumps(evidence, ensure_ascii=False, sort_keys=True, default=str)
     sha = hashlib.sha256(body.encode()).hexdigest()
     with engine.begin() as c:
         rid = c.execute(text(
-            "INSERT INTO job_reconciliations (job_run_id, outcome, reason, evidence, evidence_sha256, executed_by) "
-            "VALUES (:j, :o, :r, CAST(:e AS jsonb), :s, :b) RETURNING id"),
-            {"j": job_id, "o": evidence["outcome"], "r": reason, "e": body, "s": sha, "b": executed_by}).scalar()
+            "INSERT INTO job_reconciliations (job_run_id, outcome, reason, method, method_version, verified_at, "
+            "evidence, evidence_sha256, executed_by) VALUES (:j, :o, :r, :m, :v, :t, CAST(:e AS jsonb), :s, :b) "
+            "RETURNING id"),
+            {"j": job_id, "o": evidence["outcome"], "r": reason, "m": METHOD, "v": METHOD_VERSION,
+             "t": evidence["verified_at"], "e": body, "s": sha, "b": executed_by}).scalar()
     return {"id": rid, "outcome": evidence["outcome"], "evidence_sha256": sha}
+
+
+def _entry_sha(entry: dict) -> str:
+    body = {k: v for k, v in entry.items() if k != "entry_sha256"}
+    return hashlib.sha256(json.dumps(body, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
+
+
+def ledger_verify(path: str) -> dict:
+    """Detects an edited, removed, inserted or reordered entry. Cutting entries off the end leaves a shorter valid
+    chain, so the head hash has to be compared with the one kept elsewhere (git history)."""
+    problems, prev, n, head = [], None, 0, None
+    with open(path, encoding="utf-8") as fh:
+        for n, line in enumerate(fh, 1):
+            e = json.loads(line)
+            head = _entry_sha(e)
+            if e.get("seq") != n:
+                problems.append(f"line {n}: seq is {e.get('seq')}")
+            if e.get("prev_entry_sha256") != prev:
+                problems.append(f"line {n}: does not chain to the previous entry")
+            if "entry_sha256" in e and e["entry_sha256"] != head:
+                problems.append(f"line {n}: content does not match entry_sha256")
+            prev = head
+    return {"entries": n, "head_sha256": head, "ok": not problems, "problems": problems}
+
+
+def ledger_append(path: str, evidence: dict, evidence_sha256: str, reason: str, operator: str, tool_commit: str,
+                  recorded_at: datetime | None = None) -> dict:
+    """Interim record outside the database. Refuses to extend a chain that does not verify."""
+    if not reason.strip() or not operator.strip():
+        raise NotReconcilable("reason and operator are required")
+    try:
+        state = ledger_verify(path)
+    except FileNotFoundError:
+        state = {"entries": 0, "head_sha256": None, "ok": True, "problems": []}
+    if not state["ok"]:
+        raise NotReconcilable(f"ledger does not verify: {state['problems']}")
+    entry = {
+        "format": LEDGER_FORMAT, "entry_id": str(uuid.uuid4()), "seq": state["entries"] + 1,
+        "prev_entry_sha256": state["head_sha256"], "status": "INTERIM_FILE_EVIDENCE_NOT_A_DATABASE_RECONCILIATION",
+        "job_run_id": evidence["job_run_id"], "data_date": evidence["data_date"], "outcome": evidence["outcome"],
+        "reason": reason, "method": evidence["method"], "method_version": evidence["method_version"],
+        "verified_at": evidence["verified_at"], "recorded_at": str(recorded_at or datetime.now(timezone.utc)),
+        "operator": operator, "tool_commit": tool_commit, "rows_compared": evidence["rows_compared"],
+        "rows_matching": evidence["rows_matching"], "rows_sha256": evidence["rows_sha256"],
+        "evidence_sha256": evidence_sha256,
+    }
+    entry["entry_sha256"] = _entry_sha(entry)
+    with open(path, "a", encoding="utf-8", newline="\n") as fh:
+        fh.write(json.dumps(entry, ensure_ascii=False, sort_keys=True) + "\n")
+    return entry
