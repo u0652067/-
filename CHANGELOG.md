@@ -8,7 +8,10 @@
 - 純技術面回測不受影響。
 - 連線層守門 `research_guard`：回測、樣本外、Walk-forward、選股、`DataView` 讀取三張表時，不論查詢怎麼寫都拒絕，錯誤訊息標示 PIT revision-time 風險。
 - 歷史缺版本一律不用，不以目前值或固定 16:30 填補。
-- 新增風險驗收說明、正式解法設計、測試集合差異。測試 186 passed。
+- 新增風險驗收說明、正式解法設計、測試集合差異。
+- 單一來源 `aqt/capability.py`：連線層預設拒絕三張表，未標記的程式也一樣；ingest、quality、integrity、API 改為明確持有 capability；研究入口內 capability 無效。
+- 行為改變：`/api/stocks/{code}/institutional` 預設 403，`purpose=display` 才回傳並帶 `pit_warning`。
+- 狀態：PIT 防護未完成、修正中。PR #7 `table_audit`、PR #9 `reconcile.py` 尚未接上。測試 206 passed。
 
 ## [0.3.2] — 2026-11-04 — PHASE 2 第二輪審查修正（同分支 `claude/phase2-fixes`，PR #5 待審）
 - #1 `blocked_securities()` 的 `known_at` 改為必填；決策用 T 18:00，開盤成交用 T+1 09:00，且只看當日生效的限制。修正前有 30 筆委託被當晚才公告的處置擋下（時間洩漏）。

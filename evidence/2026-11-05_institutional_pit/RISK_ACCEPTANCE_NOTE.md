@@ -42,13 +42,4 @@
 | `raw_payloads` 不可改 | 只能新增觸發器 | migration 0002 |
 
 ## 封鎖證明
-- 回測、Walk-forward、樣本外、選股、`DataView` 全部讀取方法都在 `research_guard` 內。
-- 這個守門在資料庫連線層檢查每個查詢，所以繞過 `DataView` 直接寫 SQL 也會被拒絕，不只是掃描程式碼。
-- 錯誤訊息都含 `PIT revision-time risk`。
-- 對帳：`TEST_SET_DIFF.md`、`pit_test_output_full.txt`。
-
-## 限制
-- 守門要求入口有被標記。新的入口忘記標記時，執行時不會擋；`test_every_public_dataview_read_is_guarded` 只涵蓋 `DataView`。
-- 守門靠比對 SQL 字串中的資料表名，透過 view、函式或動態字串可能繞過。
-- 因子研究在 PR #8，本分支沒有 `factors.py`。整合時要加上 `factors_guard.patch`，見 `TEST_SET_DIFF.md`。
-- 沒有掃描器程式。第一個使用 `ScanRun`、`StockScore` 的程式會讓 `test_no_scanner_exists_yet_outside_the_guard` 失敗，強制檢查。
+見 `ENTRY_COVERAGE_MATRIX.md`、`runtime_refusal_log.txt`。

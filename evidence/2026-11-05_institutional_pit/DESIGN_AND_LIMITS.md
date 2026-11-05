@@ -46,13 +46,14 @@
 | `pipeline.py`、`repository.py` | 寫入 | 保留 |
 
 ## 4. 暫時封鎖規則（已實作，不需要 migration）
-1. `institutional_trades`、`margin_trades`、`valuations` **不得用於任何回測、因子研究或選股**。`observed.RESTRICTED_TABLES` 列出，靜態測試 `test_restricted_tables_are_not_read_by_any_research_or_selection_code` 掃描程式碼，違反就測試失敗。
-2. 法人資料唯一可用路徑是 `DataView.institutional_observed()`：只用 `raw_payloads.fetched_at <= 決策時間` 的回應，不用 `available_at`。
-3. 沒有觀測就沒有資料，不回退到 `institutional_trades`。
-4. **歷史 fail closed：** 2026-11-01 以前的交易日都是事後才抓到，對當時的決策時間一律回傳空資料，等於不可用於歷史研究。
-5. 融資券、估值目前沒有可用路徑，**不允許用於任何研究**。
+單一來源 `aqt/capability.py`：資料庫連線層預設拒絕三張表，研究入口內任何 capability 都無效。入口與限制見 `ENTRY_COVERAGE_MATRIX.md`。
 
-規則的極限：靜態測試擋的是這個程式庫內的寫法。有人直接寫 SQL 查詢，或把名稱藏起來，測試抓不到。資料庫層沒有權限限制，因為那需要改 schema 或帳號。
+1. 三張表不得用於任何回測、因子研究或選股。
+2. 法人資料唯一可用路徑是 `DataView.institutional_observed()`，只用 `raw_payloads.fetched_at <= 決策時間`。
+3. 沒有觀測就沒有資料，不回退到業務表。
+4. 2026-11-01 以前的交易日對當時決策一律是空資料。
+5. 融資券、估值沒有可用路徑。
+6. API 明細預設 403，`purpose=display` 才回傳，且帶 `pit_warning`。
 
 ## 5. 需要的 schema 方案
 **不做 migration 也能成立的部分：** 封鎖規則與 as-observed 讀取都已生效，因為第一版仍在 `raw_payloads`，而它只能新增。
@@ -79,6 +80,7 @@
 - 目前每天最多抓兩次，所以只看得到這兩個時點的版本。
 - 未來資料才有可用的觀測版本，要累積才可能用於研究，而且可用年數短。
 - 同一交易日 17:45 前沒有版本，所以 18:00 決策看到的是 17:45 版。
+- PR #7、#9 的 `table_audit`、`reconcile.py` 尚未接上 capability。
 - 這個修正不證明其他 available_at 規則正確。財報與月營收是別的規則，不在這次範圍。
 
 ## 7. 回退方案
