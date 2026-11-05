@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## [未發布] — 2026-11-05 — 法人資料未來資料洩漏防護（本機分支 `claude/pit-institutional`，待審，**風險未關閉**）
+- 查核：2026-11-02 同一交易日的法人資料在 17:45 與 22:15 不同（41 檔、145 個欄位值），`institutional_trades` 只留最新版，`available_at` 仍是 16:30。
+- 法人、融資券、估值三張表不得用於回測、因子研究或選股，靜態測試固定這個限制。
+- `institutional_as_observed`：只用 `raw_payloads.fetched_at` 重建決策當下實際收到的版本；沒有觀測就沒有資料。不需要 migration。
+- 提案 migration 放在 `alembic/proposed/`，不在版本鏈內，不會被套用。
+- 純技術面回測不受影響。
+
 ## [0.3.2] — 2026-11-04 — PHASE 2 第二輪審查修正（同分支 `claude/phase2-fixes`，PR #5 待審）
 - #1 `blocked_securities()` 的 `known_at` 改為必填；決策用 T 18:00，開盤成交用 T+1 09:00，且只看當日生效的限制。修正前有 30 筆委託被當晚才公告的處置擋下（時間洩漏）。
 - #2 migration 0005：`data_quality_issues.known_at/effective_at/detection_method`；`record_post_hoc_issue()`；只能新增的 `backtest_run_invalidations`；`run_validity()`；三欄納入資料指紋。

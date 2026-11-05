@@ -15,6 +15,7 @@ import pandas as pd
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from aqt.data.observed import institutional_as_observed
 from aqt.data.pit import DECISION_TIME, TPE
 from aqt.data.universe import Universe, build_universe
 from aqt.models import CorporateAction, DailyPrice, MarketIndex, Security
@@ -105,6 +106,11 @@ class DataView:
                 r[f"ma{n}"] = float(g.adj_close.tail(n).mean()) if len(g) >= n else float("nan")
             rows.append(r)
         return pd.DataFrame(rows, columns=out_cols)
+
+    def institutional_observed(self, security_ids: list[int], lookback_days: int = 20) -> pd.DataFrame:
+        """Institutional data as really received by decision time, from raw responses. Rule-timed stored
+        rows can hide a later revision, so they are not used. Empty when nothing had been observed."""
+        return institutional_as_observed(self._s, security_ids, self.as_of, self.decision_at, lookback_days)
 
     def index_close(self, index_code: str, lookback_days: int = 260) -> pd.Series:
         q = (select(MarketIndex.trade_date, MarketIndex.close)

@@ -2,6 +2,14 @@
 
 最後更新：2026-11-03｜目前階段：**PHASE 1 條件式驗收候選＋缺口修正 PR 待審（未進入 PHASE 2）**｜測試：124 passed（PHASE 2 分支，本機 Docker）
 
+## 未關閉風險：future-data-leak（法人資料修訂時間）
+- [x] 查明 2026-11-02 差異（`evidence/2026-11-05_institutional_pit/`）
+- [x] 暫時封鎖：`institutional_trades`、`margin_trades`、`valuations` 不得用於任何研究
+- [x] `institutional_as_observed` 與回歸測試
+- [ ] **風險未關閉**：`institutional_trades` 仍只留最新版，舊版只存在 `raw_payloads`
+- [ ] 歷史法人資料沒有修訂時間，目前不得用於任何研究
+- [ ] 審查、合併與 migration 都未授權
+
 ## PHASE 1 條件式驗收 — 狀態說明
 「條件式」= 程式與部署流程完成、真實來源在本機（台灣家用 IP）驗證可用，但下列資料缺口尚未補齊或尚無官方來源。缺口補齊並經使用者驗收前，**不得進入 PHASE 2**。
 
