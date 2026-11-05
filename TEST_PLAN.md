@@ -13,7 +13,7 @@ cd backend && python -m pytest -q        # 全部
 python -m pytest -q tests/test_pipeline.py -k safe_mode
 ```
 
-## 殘留工作對帳（2026-11-05，`test_reconciliation.py` 17 項；全套 170 passed）
+## 殘留工作對帳（2026-11-05，`test_reconciliation.py` 27 項；全套 180 passed）
 | 測試 | 驗證 |
 |---|---|
 | 程序被砍後工作維持 RUNNING，擋住該窗；紀錄後放行，`job_runs` 列不變 | 不偽裝結案 |
@@ -30,6 +30,8 @@ python -m pytest -q tests/test_pipeline.py -k safe_mode
 | ledger 偵測修改、刪除、調換；壞掉的鏈拒絕續寫 | 雜湊鏈 |
 | 只有 ledger、沒有資料庫紀錄時不放行 | 不把檔案當正式紀錄 |
 | 同一份證據不能記錄兩次；不完整的證據不放行 | 資料表限制 |
+| 重複 entry_id、不合法狀態與結果 | ledger 規則 |
+| 對帳不改任何可用時間；18:00 決策讀不到 19:00 的價格，也不受 20:00 才知道的品質問題影響 | known_at |
 
 ## 部署安全修正（2026-11-05，`test_schema_guard.py` 15 項；全套 153 passed）
 | 測試 | 驗證 |

@@ -275,3 +275,117 @@ def test_incomplete_evidence_cannot_release_the_date(engine, stuck, tmp_path):
     assert reconcile.record(engine, job, "checked", "tester")["outcome"] == "DATA_INCOMPLETE"
     rep = run_integrity_check(engine, m.dates[0], m.dates[4], str(tmp_path), sha_sample=5)
     assert rep["reconciled_days"] == [] and rep["verdict"]["technical_backtest_ready"] is False
+
+
+def _rechain(entries):
+    """Forge valid hashes, so each case below is caught by its own rule and not by a broken chain."""
+    prev = None
+    for i, e in enumerate(entries, 1):
+        e.pop("entry_sha256", None)
+        e.update(seq=i, prev_entry_sha256=prev)
+        e["entry_sha256"] = prev = reconcile._entry_sha(e)
+    return entries
+
+
+def _write(path, entries):
+    import json
+    path.write_text("".join(json.dumps(e, ensure_ascii=False, sort_keys=True) + "\n" for e in entries), encoding="utf-8")
+
+
+@pytest.fixture()
+def ledger(engine, stuck, tmp_path):
+    import json
+    job, _ = stuck
+    p = tmp_path / "l.jsonl"
+    for _i in range(3):
+        _ledger(engine, job, p)
+    assert reconcile.ledger_verify(str(p))["ok"]
+    return p, [json.loads(x) for x in p.read_text(encoding="utf-8").splitlines()]
+
+
+def test_ledger_rejects_a_modified_middle_entry(ledger):
+    p, e = ledger
+    e[1]["outcome"] = "DATA_INCOMPLETE"
+    _write(p, e)
+    assert "content does not match" in str(reconcile.ledger_verify(str(p))["problems"])
+
+
+def test_ledger_rejects_a_deleted_entry(ledger):
+    p, e = ledger
+    _write(p, [e[0], e[2]])
+    assert "does not chain" in str(reconcile.ledger_verify(str(p))["problems"])
+
+
+def test_ledger_rejects_a_wrong_previous_hash(ledger):
+    p, e = ledger
+    e[2]["prev_entry_sha256"] = "0" * 64
+    e[2]["entry_sha256"] = reconcile._entry_sha(e[2])
+    _write(p, e)
+    assert "does not chain" in str(reconcile.ledger_verify(str(p))["problems"])
+
+
+def test_ledger_rejects_a_duplicate_entry_id(ledger):
+    p, e = ledger
+    e[2]["entry_id"] = e[0]["entry_id"]
+    _write(p, _rechain(e))
+    out = reconcile.ledger_verify(str(p))
+    assert out["ok"] is False and "duplicate" in str(out["problems"])
+
+
+@pytest.mark.parametrize("status", ["DATABASE_RECONCILED", "APPROVED", "", None])
+def test_ledger_rejects_an_illegal_status(ledger, status):
+    p, e = ledger
+    e[1]["status"] = status
+    _write(p, _rechain(e))
+    out = reconcile.ledger_verify(str(p))
+    assert out["ok"] is False and "illegal status" in str(out["problems"])
+
+
+def test_ledger_rejects_an_illegal_outcome_and_a_legacy_entry_after_the_first_line(ledger):
+    p, e = ledger
+    e[1]["outcome"] = "RECONCILED"
+    _write(p, _rechain(e))
+    assert "illegal outcome" in str(reconcile.ledger_verify(str(p))["problems"])
+    e[1]["outcome"] = "DATA_COMPLETE"
+    e[2].pop("format")
+    _write(p, _rechain(e))
+    assert "legacy entry" in str(reconcile.ledger_verify(str(p))["problems"])
+
+
+def test_reconciliation_never_lets_data_in_before_it_was_known(engine, stuck):
+    """Readiness says whether a run may start. What a run can read is still limited by available_at / known_at."""
+    from datetime import time
+
+    from aqt.data.pit import at_tpe
+    from aqt.data.tradability import blocked_securities
+    from aqt.models import DataQualityIssue, Security
+    from aqt.research.dataview import DataView
+    job, m = stuck
+    day = m.dates[3]
+    q = ("SELECT count(*), max(available_at) FROM {t} WHERE trade_date=:d")
+    tables = ("daily_prices", "institutional_trades", "margin_trades", "valuations")
+
+    def stamps():
+        with engine.connect() as c:
+            return [tuple(c.execute(text(q.format(t=t)), {"d": day}).one()) for t in tables] + [
+                tuple(c.execute(text("SELECT count(*), max(known_at), max(effective_at) FROM data_quality_issues")).one())]
+    before = stamps()
+    with session_scope(engine) as s:
+        sid = s.query(Security.id).first()[0]
+        s.add(DataQualityIssue(check_name="manual", severity="ERROR", dataset="daily_prices", security_id=sid,
+                               trade_date=day, detail={}, blocks_backtest=True, classification="X",
+                               known_at=at_tpe(day, time(20, 0)), effective_at=at_tpe(day, time(20, 0)),
+                               detection_method="POST_HOC_MANUAL"))
+    before = stamps()
+    reconcile.record(engine, job, "checked", "tester")
+    assert stamps() == before  # recording changes no availability stamp
+    with engine.begin() as c:
+        c.execute(text("UPDATE daily_prices SET available_at=:t WHERE trade_date=:d"),
+                  {"t": at_tpe(day, time(19, 0)), "d": day})
+    with session_scope(engine) as s:
+        early = DataView(s, day, time(18, 0))
+        assert day not in set(early.history([sid], 5)["d"])  # 18:00 decision cannot see a 19:00 price
+        assert day in set(DataView(s, day, time(19, 0)).history([sid], 5)["d"])
+        assert sid not in blocked_securities(s, day, at_tpe(day, time(18, 0)), include_upcoming=False)
+        assert sid in blocked_securities(s, day, at_tpe(day, time(20, 30)), include_upcoming=False)
+    assert not any(hasattr(DataView, n) for n in ("institutional", "margin", "valuations"))  # not readable at all

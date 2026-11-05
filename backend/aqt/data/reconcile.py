@@ -29,6 +29,7 @@ TABLES = {"quotes": "daily_prices", "institutional": "institutional_trades", "ma
 NOT_COMPARED = {"code", "name", "market", "trade_date", "source", "note"}
 METHOD_VERSION = "2026-11-05.2"
 LEDGER_FORMAT = 2
+LEDGER_STATUS = "INTERIM_FILE_EVIDENCE_NOT_A_DATABASE_RECONCILIATION"  # the only state a file entry can claim
 METHOD = ("Read-only transaction. For each of the 8 daily datasets: take the payload this job stored, check its "
           "sha256, parse it with the production parser and compare every record field with the stored row. Report "
           "rows in the payload but not stored, stored but not in the payload, and duplicates on either side. List "
@@ -201,7 +202,7 @@ def _entry_sha(entry: dict) -> str:
 def ledger_verify(path: str) -> dict:
     """Detects an edited, removed, inserted or reordered entry. Cutting entries off the end leaves a shorter valid
     chain, so the head hash has to be compared with the one kept elsewhere (git history)."""
-    problems, prev, n, head = [], None, 0, None
+    problems, prev, n, head, ids, seen_v2 = [], None, 0, None, set(), False
     with open(path, encoding="utf-8") as fh:
         for n, line in enumerate(fh, 1):
             e = json.loads(line)
@@ -212,6 +213,19 @@ def ledger_verify(path: str) -> dict:
                 problems.append(f"line {n}: does not chain to the previous entry")
             if "entry_sha256" in e and e["entry_sha256"] != head:
                 problems.append(f"line {n}: content does not match entry_sha256")
+            if e.get("format") == LEDGER_FORMAT:
+                seen_v2 = True
+                if e.get("entry_id") in ids or not e.get("entry_id"):
+                    problems.append(f"line {n}: duplicate or missing entry_id")
+                ids.add(e.get("entry_id"))
+                if e.get("status") != LEDGER_STATUS:  # a file can never claim to be a database reconciliation
+                    problems.append(f"line {n}: illegal status {e.get('status')!r}")
+                if "entry_sha256" not in e:
+                    problems.append(f"line {n}: entry_sha256 missing")
+            elif seen_v2 or n > 1:
+                problems.append(f"line {n}: legacy entry after the first line")
+            if e.get("outcome") not in ("DATA_COMPLETE", "DATA_INCOMPLETE"):
+                problems.append(f"line {n}: illegal outcome {e.get('outcome')!r}")
             prev = head
     return {"entries": n, "head_sha256": head, "ok": not problems, "problems": problems}
 
@@ -229,7 +243,7 @@ def ledger_append(path: str, evidence: dict, evidence_sha256: str, reason: str, 
         raise NotReconcilable(f"ledger does not verify: {state['problems']}")
     entry = {
         "format": LEDGER_FORMAT, "entry_id": str(uuid.uuid4()), "seq": state["entries"] + 1,
-        "prev_entry_sha256": state["head_sha256"], "status": "INTERIM_FILE_EVIDENCE_NOT_A_DATABASE_RECONCILIATION",
+        "prev_entry_sha256": state["head_sha256"], "status": LEDGER_STATUS,
         "job_run_id": evidence["job_run_id"], "data_date": evidence["data_date"], "outcome": evidence["outcome"],
         "reason": reason, "method": evidence["method"], "method_version": evidence["method_version"],
         "verified_at": evidence["verified_at"], "recorded_at": str(recorded_at or datetime.now(timezone.utc)),

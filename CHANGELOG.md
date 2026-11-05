@@ -11,7 +11,9 @@
 - ledger 改為雜湊鏈：`entry_id`、`entry_sha256`、`method_version`、`tool_commit`、查核時間與寫入者；`reconcile-ledger-verify`。ledger 不影響 readiness。
 - 0005a 新增 `method`、`method_version`、`verified_at` 與 `UNIQUE (job_run_id, evidence_sha256)`。設計見 `evidence/MIGRATION_0005A_DESIGN.md`。
 - 暫行檔案證據已完成；正式資料庫 reconciliation 尚未授權，未寫入。
-- 測試 170 passed。
+- ledger 驗證補上重複 entry_id、不合法狀態與結果；新增 known_at 回歸測試。
+- 發現：法人資料修訂值的 `available_at` 是規則時間，目前回測未讀取，未來使用前要處理（`JOB_2065_INCIDENT.md`）。
+- 測試 180 passed。
 
 ## [0.3.3] — 2026-11-05 — 部署安全修正（分支 `claude/deploy-safety`，待審）
 - PR #6 已合併，main `cbd07ba`。正式庫維持 0003，正式容器未重啟或重建。

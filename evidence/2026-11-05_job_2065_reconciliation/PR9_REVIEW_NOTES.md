@@ -44,7 +44,18 @@ docker compose run --rm --no-deps api python -m aqt.cli reconcile-job --job-id 2
 | `reason`、`outcome` | 原因、結果 |
 | `rows_compared`、`rows_matching`、`rows_sha256`、`evidence_sha256` | 結果摘要與雜湊 |
 
-**可偵測：** 修改、刪除中間一筆、插入、調換順序。`reconcile-ledger-verify` 會報錯，`ledger_append` 也拒絕接在壞掉的鏈後面。
+**可偵測：** `reconcile-ledger-verify` 會報錯，`ledger_append` 也拒絕接在壞掉的鏈後面。
+
+| 情況 | 測試 |
+|---|---|
+| 中間列遭修改 | `test_ledger_rejects_a_modified_middle_entry` |
+| 列遭刪除 | `test_ledger_rejects_a_deleted_entry` |
+| 前一雜湊錯誤 | `test_ledger_rejects_a_wrong_previous_hash` |
+| 重複 entry_id | `test_ledger_rejects_a_duplicate_entry_id` |
+| 不合法狀態 | `test_ledger_rejects_an_illegal_status`（4 種值） |
+| 不合法結果、舊格式夾在中間 | `test_ledger_rejects_an_illegal_outcome_and_a_legacy_entry_after_the_first_line` |
+
+「狀態轉換」的定義：檔案 ledger 只有一種合法狀態 `INTERIM_FILE_EVIDENCE_NOT_A_DATABASE_RECONCILIATION`，任何其他狀態都拒絕，檔案不能宣稱自己是正式對帳。`DATA_INCOMPLETE` 與 `DATA_COMPLETE` 之間互換不算非法：重新查核可以改變結論，而舊紀錄保留。
 
 **偵測不到：**
 - 砍掉尾端幾筆：剩下的鏈仍然合法，要和 git 歷史裡的 head 雜湊比對。
@@ -100,3 +111,6 @@ docker compose run --rm --no-deps api python -m aqt.cli reconcile-job --job-id 2
 | 截止日 | `test_moving_the_check_forward_does_not_take_readiness_from_an_earlier_window`、`test_readiness_stays_fail_closed_past_the_checked_window`、`test_ready_through_stops_before_the_first_problem_day` |
 | ledger | `test_ledger_is_hash_chained_and_detects_edits_removal_and_reordering` |
 | 不可修改、唯一 | `test_reconciliation_is_append_only`、`test_same_evidence_cannot_be_recorded_twice` |
+| 放行不會讓資料在 known_at 前進入回測 | `test_reconciliation_never_lets_data_in_before_it_was_known` |
+
+事件經過、原子性與 `DATA_COMPLETE` 的證據邊界見 `JOB_2065_INCIDENT.md`。
