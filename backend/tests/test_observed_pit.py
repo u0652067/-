@@ -490,9 +490,26 @@ def test_new_security_ids_follow_code_order_whatever_the_input_order(engine, mar
         assert ids[("7775", "TWSE")] < ids[("7776", "TPEX")] < ids[("7777", "TWSE")]
 
 
-def test_security_ids_do_not_depend_on_the_hash_seed():
-    code = ("from aqt.data import repository as r\n"
-            "print(sorted({(c, n, m) for c, n, m in [('2330','a','TWSE'),('1234','b','TWSE'),('6488','c','TPEX')]}))")
-    out = {subprocess.run([sys.executable, "-c", code], env={**os.environ, "PYTHONHASHSEED": seed}, cwd=BACKEND,
-                          capture_output=True, text=True, check=True).stdout for seed in ("0", "1", "15", "39")}
-    assert len(out) == 1
+_ID_PROBE = """
+import json, sys
+from aqt.data import repository as repo
+from aqt.db import get_engine, session_scope
+items = [("2330", "a", "TWSE"), ("2317", "b", "TWSE"), ("1234", "c", "TWSE"), ("6488", "d", "TPEX"),
+         ("0050", "e", "TWSE"), ("9999", "f", "TWSE")]
+with session_scope(get_engine()) as s:
+    ids = repo.ensure_securities(s, items)
+    print(json.dumps([c for (c, m), i in sorted(ids.items(), key=lambda kv: kv[1])]))  # codes in id order
+    s.rollback()
+"""
+
+
+def test_security_ids_do_not_depend_on_the_hash_seed(engine):
+    """Real ensure_securities in separate processes, one per seed, against the same empty database."""
+    outs = {}
+    for seed in ("0", "1", "15", "39"):
+        r = subprocess.run([sys.executable, "-c", _ID_PROBE], env={**os.environ, "PYTHONHASHSEED": seed}, cwd=BACKEND,
+                           capture_output=True, text=True)
+        assert r.returncode == 0, r.stderr[-500:]
+        outs[seed] = json.loads(r.stdout.strip().splitlines()[-1])
+    assert all(v == outs["0"] for v in outs.values()), outs  # a sequence survives a rollback: compare the order only
+    assert outs["0"] == sorted(outs["0"])  # ids follow code order
