@@ -1,0 +1,43 @@
+============================= test session starts ==============================
+collecting ... collected 81 items / 46 deselected / 35 selected
+tests/test_observed_pit.py::test_naive_decision_time_is_refused PASSED   [  2%]
+tests/test_observed_pit.py::test_backtest_entry_refuses[institutional_trades] PASSED [  5%]
+tests/test_observed_pit.py::test_backtest_entry_refuses[margin_trades] PASSED [  8%]
+tests/test_observed_pit.py::test_backtest_entry_refuses[valuations] PASSED [ 11%]
+tests/test_observed_pit.py::test_evaluation_entries_refuse[out_of_sample-institutional_trades] PASSED [ 14%]
+tests/test_observed_pit.py::test_evaluation_entries_refuse[out_of_sample-margin_trades] PASSED [ 17%]
+tests/test_observed_pit.py::test_evaluation_entries_refuse[out_of_sample-valuations] PASSED [ 20%]
+tests/test_observed_pit.py::test_evaluation_entries_refuse[walk_forward-institutional_trades] PASSED [ 22%]
+tests/test_observed_pit.py::test_evaluation_entries_refuse[walk_forward-margin_trades] PASSED [ 25%]
+tests/test_observed_pit.py::test_evaluation_entries_refuse[walk_forward-valuations] PASSED [ 28%]
+tests/test_observed_pit.py::test_selection_entry_refuses[institutional_trades] PASSED [ 31%]
+tests/test_observed_pit.py::test_selection_entry_refuses[margin_trades] PASSED [ 34%]
+tests/test_observed_pit.py::test_selection_entry_refuses[valuations] PASSED [ 37%]
+tests/test_observed_pit.py::test_dataview_refuses_direct_and_indirect_reads[institutional_trades] PASSED [ 40%]
+tests/test_observed_pit.py::test_dataview_refuses_direct_and_indirect_reads[margin_trades] PASSED [ 42%]
+tests/test_observed_pit.py::test_dataview_refuses_direct_and_indirect_reads[valuations] PASSED [ 45%]
+tests/test_observed_pit.py::test_any_query_without_a_capability_refuses[institutional_trades] PASSED [ 48%]
+tests/test_observed_pit.py::test_any_query_without_a_capability_refuses[margin_trades] PASSED [ 51%]
+tests/test_observed_pit.py::test_any_query_without_a_capability_refuses[valuations] PASSED [ 54%]
+tests/test_observed_pit.py::test_research_refuses_even_with_a_capability[institutional_trades] PASSED [ 57%]
+tests/test_observed_pit.py::test_research_refuses_even_with_a_capability[margin_trades] PASSED [ 60%]
+tests/test_observed_pit.py::test_research_refuses_even_with_a_capability[valuations] PASSED [ 62%]
+tests/test_observed_pit.py::test_repository_direct_write_refuses[institutional] PASSED [ 65%]
+tests/test_observed_pit.py::test_repository_direct_write_refuses[margin] PASSED [ 68%]
+tests/test_observed_pit.py::test_repository_direct_write_refuses[valuation] PASSED [ 71%]
+tests/test_observed_pit.py::test_quality_direct_call_refuses PASSED      [ 74%]
+tests/test_observed_pit.py::test_integrity_direct_call_refuses PASSED    [ 77%]
+tests/test_observed_pit.py::test_api_institutional_refuses_by_default_and_labels_display PASSED [ 80%]
+tests/test_observed_pit.py::test_audit_only_cannot_be_used_inside_research PASSED [ 82%]
+tests/test_observed_pit.py::test_audit_result_cannot_be_opened_in_research PASSED [ 85%]
+tests/test_observed_pit.py::test_audit_result_cannot_be_passed_to_a_research_entry PASSED [ 88%]
+tests/test_observed_pit.py::test_audit_result_cannot_be_read_around_the_wrapper PASSED [ 91%]
+tests/test_observed_pit.py::test_research_entry_given_an_audit_result_is_refused PASSED [ 94%]
+tests/test_observed_pit.py::test_reconcile_audit_entry_is_allowed_and_refused_in_research PASSED [ 97%]
+tests/test_observed_pit.py::test_table_audit_entry_is_allowed_and_refused_in_research PASSED [100%]
+=============================== warnings summary ===============================
+../usr/local/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /usr/local/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================ 35 passed, 46 deselected, 1 warning in 26.00s =================

@@ -8,28 +8,20 @@
 | PR #8 | 154 | main + 16 |
 | PR #9 | 180 | PR #7 + 27 |
 | PIT `3ecbeb3` | 186 | main + 48 |
-| PIT 本版 | 206 | main + 68 |
-| 暫時整合 PIT + PR #8 | 230 | 206 + PR #8 16 + 整合測試 8 |
-| 暫時整合 PIT + PR #9 | 248 | **6 項失敗**，見下 |
+| PIT 上一版 | 206 | main + 68 |
+| PIT 本版 | 217 | main + 79 |
+| 全部暫時整合 | 277 | 217 + PR #7 15 + PR #8 16 + PR #9 27 + 整合測試 2 |
 
 PIT 分支基於 main，不含 PR #7、#8、#9 的測試，所以不是 170 或 180。
 
 ## 確認沒有假綠
 - main 的 138 項全部在 PIT 分支，0 項遺漏。
-- 206 PASSED，0 skipped，0 xfail。
+- 217 PASSED，0 skipped，0 xfail。
+- 先前的通過依賴當次雜湊種子。整合版用預設、種子 15、種子 39 各跑一次，都是 277 passed。
 - 既有測試修改 2 處：`conftest.py` 新增 `TEST_HARNESS`（只存在測試行程），讓舊測試可檢查這些表；`test_api_scheduler.py` 的 API 網址加 `purpose=display`。`test_observed_pit.py` 不使用 harness，和正式環境一樣預設拒絕。
 
-## PIT + PR #9 整合的 6 項失敗
-原始輸出：`integration_pit_plus_pr9_test_output_full.txt`。
-
-| 測試 | 原因 |
-|---|---|
-| `test_only_the_named_operational_modules_mention_the_tables` | `reconcile.py` 不在名單，確實要接 capability |
-| `test_dataview_refuses_direct_and_indirect_reads`（3 項） | `history([1], 5)` 沒有呼叫到 `_pit_factors`，**原因未查明** |
-| `test_a_changed_row_makes_the_outcome_incomplete_and_does_not_clear_the_day` | **原因未查明** |
-| `test_reconciliation_never_lets_data_in_before_it_was_known` | **原因未查明** |
-
-後 5 項看起來與測試假設的第一個 `security_id` 有關，但這只是推測。這不屬於這次範圍，沒有修。
+## 整合失敗
+見 `INTEGRATION_FAILURES.md`。
 
 ## 新增測試清單
 - `test_a_capability_opens_only_its_own_tables[DATA_QUALITY-margin_trades]`

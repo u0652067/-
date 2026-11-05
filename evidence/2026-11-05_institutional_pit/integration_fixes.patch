@@ -1,0 +1,149 @@
+diff --git a/backend/alembic/versions/0006_factor_studies.py b/backend/alembic/versions/0006_factor_studies.py
+index 22bb727..8037a94 100644
+--- a/backend/alembic/versions/0006_factor_studies.py
++++ b/backend/alembic/versions/0006_factor_studies.py
+@@ -1,14 +1,14 @@
+ """PHASE 2 research: append-only factor / score predictive-power studies
+ 
+ Revision ID: 0006
+-Revises: 0005
++Revises: 0005a
+ """
+ import sqlalchemy as sa
+ from alembic import op
+ from sqlalchemy.dialects.postgresql import JSONB
+ 
+ revision = "0006"
+-down_revision = "0005"
++down_revision = "0005a"
+ branch_labels = None
+ depends_on = None
+ 
+diff --git a/backend/aqt/cli.py b/backend/aqt/cli.py
+index 39e34a3..1155629 100644
+--- a/backend/aqt/cli.py
++++ b/backend/aqt/cli.py
+@@ -313,6 +313,7 @@ def main(argv=None) -> None:
+             out = {"saved_to": path, "multiple_testing": mt, "study_ids": ids}
+     elif args.cmd == "research-registry":
+         from aqt.research.registry import registry_listing
++        with session_scope(engine) as s:
+             out = registry_listing(s)
+     elif args.cmd == "integrity-check":
+         from aqt.capability import capability
+diff --git a/backend/aqt/data/reconcile.py b/backend/aqt/data/reconcile.py
+index 5264ea2..acb6f87 100644
+--- a/backend/aqt/data/reconcile.py
++++ b/backend/aqt/data/reconcile.py
+@@ -20,6 +20,7 @@ from decimal import Decimal
+ from sqlalchemy import text
+ from sqlalchemy.engine import Connection, Engine
+ 
++from aqt.capability import audit_only
+ from aqt.data.pipeline import DAILY
+ 
+ STALE_AFTER = timedelta(hours=2)
+@@ -123,6 +124,7 @@ def _written_scope(c: Connection, start: datetime, last_fetch: datetime) -> dict
+         f"SELECT count(*) FROM {t} WHERE raw_payload_id = ANY(:i)"), {"i": ids}).scalar() for t in tables}}
+ 
+ 
++@audit_only
+ def verify_daily_job(engine: Engine, job_id: int, now: datetime | None = None) -> dict:
+     """Read-only: facts about a stale daily_update, and the outcome they support."""
+     now = now or datetime.now(timezone.utc)
+diff --git a/backend/aqt/table_audit.py b/backend/aqt/table_audit.py
+index a0bf256..0b9e611 100644
+--- a/backend/aqt/table_audit.py
++++ b/backend/aqt/table_audit.py
+@@ -9,12 +9,15 @@ import hashlib
+ import json
+ 
+ from sqlalchemy import inspect, text
++
++from aqt.capability import audit_only
+ from sqlalchemy.engine import Engine
+ 
+ SKIP_TYPES = ("BYTEA",)
+ SKIP_TABLES = ("alembic_version",)
+ 
+ 
++@audit_only
+ def audit_tables(engine: Engine, columns_from: dict | None = None) -> dict:
+     insp = inspect(engine)
+     out: dict[str, dict] = {}
+diff --git a/backend/tests/test_observed_pit.py b/backend/tests/test_observed_pit.py
+index fcde0e4..9a1ac57 100644
+--- a/backend/tests/test_observed_pit.py
++++ b/backend/tests/test_observed_pit.py
+@@ -454,3 +454,36 @@ def test_research_code_does_not_import_audit_modules():
+     files = [os.path.join(r, f) for root in roots for r, _, fs in os.walk(root) for f in fs if f.endswith(".py")]
+     files += [os.path.join(BACKEND, "aqt", "data", f) for f in ("universe.py", "fundamentals.py", "tradability.py")]
+     assert [p for p in files if audit.search(open(p, encoding="utf-8").read())] == []
++
++
++def _stuck_job(engine, fetcher, market, monkeypatch):
++    from aqt.data import reconcile
++    monkeypatch.setattr(reconcile, "STALE_AFTER", __import__("datetime").timedelta(0))
++
++    class Killed(BaseException):
++        pass
++
++    def die(*a, **k):
++        raise Killed()
++    with monkeypatch.context() as m:
++        m.setattr(pipeline, "compute_for_dates", die)
++        with pytest.raises(Killed):
++            pipeline.run_daily_update(engine, market.dates[3], fetcher)
++    with engine.connect() as c:
++        return c.execute(text("SELECT id FROM job_runs WHERE status='RUNNING'")).scalar()
++
++
++def test_reconcile_audit_entry_is_allowed_and_refused_in_research(engine, fetcher, market, monkeypatch):
++    from aqt.data import reconcile
++    job = _stuck_job(engine, fetcher, market, monkeypatch)
++    assert reconcile.verify_daily_job(engine, job)["outcome"] == "DATA_COMPLETE"
++    with research_guard(), pytest.raises(observed.DatasetNotAllowed, match="PIT revision-time risk"):
++        reconcile.verify_daily_job(engine, job)
++
++
++def test_table_audit_entry_is_allowed_and_refused_in_research(engine, market):
++    from aqt import table_audit
++    out = table_audit.audit_tables(engine)
++    assert out["margin_trades"]["rows"] > 0
++    with research_guard(), pytest.raises(observed.DatasetNotAllowed, match="PIT revision-time risk"):
++        table_audit.audit_tables(engine)
+diff --git a/backend/tests/test_reconciliation.py b/backend/tests/test_reconciliation.py
+index a3d3349..9efbe19 100644
+--- a/backend/tests/test_reconciliation.py
++++ b/backend/tests/test_reconciliation.py
+@@ -80,7 +80,7 @@ def test_a_changed_row_makes_the_outcome_incomplete_and_does_not_clear_the_day(e
+     job, m = stuck
+     with engine.begin() as c:
+         c.execute(text("UPDATE daily_prices SET close = close + 1 WHERE trade_date=:d "
+-                       "AND security_id=(SELECT min(security_id) FROM daily_prices)"), {"d": m.dates[3]})
++                       "AND security_id=(SELECT min(security_id) FROM daily_prices WHERE close IS NOT NULL)"), {"d": m.dates[3]})
+     ev = reconcile.verify_daily_job(engine, job)
+     assert ev["outcome"] == "DATA_INCOMPLETE" and sum(d["value_mismatches"] for d in ev["datasets"]) == 1
+     assert reconcile.record(engine, job, "checked", "tester")["outcome"] == "DATA_INCOMPLETE"
+@@ -371,7 +371,7 @@ def test_reconciliation_never_lets_data_in_before_it_was_known(engine, stuck):
+                 tuple(c.execute(text("SELECT count(*), max(known_at), max(effective_at) FROM data_quality_issues")).one())]
+     before = stamps()
+     with session_scope(engine) as s:
+-        sid = s.query(Security.id).first()[0]
++        sid = s.execute(text("SELECT min(security_id) FROM daily_prices WHERE close IS NOT NULL")).scalar()
+         s.add(DataQualityIssue(check_name="manual", severity="ERROR", dataset="daily_prices", security_id=sid,
+                                trade_date=day, detail={}, blocks_backtest=True, classification="X",
+                                known_at=at_tpe(day, time(20, 0)), effective_at=at_tpe(day, time(20, 0)),
+diff --git a/backend/tests/test_research.py b/backend/tests/test_research.py
+index f757779..ab148e9 100644
+--- a/backend/tests/test_research.py
++++ b/backend/tests/test_research.py
+@@ -29,7 +29,7 @@ from aqt.research.registry import EvaluationPlan, register_candidate, registry_l
+ from aqt.research.strategies import make
+ 
+ READY = {"technical_backtest_ready": True, "fundamental_backtest_ready": False, "coverage_complete": True,
+-         "quality_status": "REVIEWED_WITH_EXCLUSIONS"}
++         "quality_status": "REVIEWED_WITH_EXCLUSIONS", "window": "2019-01-01..2099-12-31"}
+ PLAN = EvaluationPlan(start="2024-01-01", end="2024-12-31", grid=((("top_n", 3),),))
+ PARAMS = {"top_n": 3, "lookback": 10, "rebalance": "week"}
+ 

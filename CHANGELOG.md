@@ -11,7 +11,10 @@
 - 新增風險驗收說明、正式解法設計、測試集合差異。
 - 單一來源 `aqt/capability.py`：連線層預設拒絕三張表，未標記的程式也一樣；ingest、quality、integrity、API 改為明確持有 capability；研究入口內 capability 無效。
 - 行為改變：`/api/stocks/{code}/institutional` 預設 403，`purpose=display` 才回傳並帶 `pit_warning`。
-- 狀態：PIT 防護未完成、修正中。PR #7 `table_audit`、PR #9 `reconcile.py` 尚未接上。測試 206 passed。
+- AUDIT_ONLY：quality、integrity、reconcile、table audit 可在明確的稽核 context 讀取；`AuditOnly` 不透明載體不能進研究入口；稽核讀取記錄 PIT 風險。
+- 查明 PIT + PR #9 整合的 6 項失敗：5 項是測試依賴雜湊種子，1 項是 `reconcile.py` 要接 capability（`INTEGRATION_FAILURES.md`）。
+- `alembic/env.py` 不再停用既有 logger。
+- 狀態：PIT 防護未完成、整合失敗處理中。測試 217 passed；全部暫時整合 277 passed。
 
 ## [0.3.2] — 2026-11-04 — PHASE 2 第二輪審查修正（同分支 `claude/phase2-fixes`，PR #5 待審）
 - #1 `blocked_securities()` 的 `known_at` 改為必填；決策用 T 18:00，開盤成交用 T+1 09:00，且只看當日生效的限制。修正前有 30 筆委託被當晚才公告的處置擋下（時間洩漏）。
