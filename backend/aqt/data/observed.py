@@ -14,6 +14,7 @@ from datetime import date, datetime, timedelta
 
 import pandas as pd
 from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.orm import Session
 
 from aqt.capability import RESTRICTED_TABLES, DatasetNotAllowed, guarded, refusal, research_guard  # noqa: F401
@@ -42,7 +43,7 @@ def institutional_as_observed(session: Session, security_ids: list[int], as_of: 
             select(RawPayload.id, RawPayload.data_date, RawPayload.fetched_at, RawPayload.content_gz)
             .where(RawPayload.dataset == tag, RawPayload.data_date > since, RawPayload.data_date <= as_of,
                    RawPayload.fetched_at <= decision_at, RawPayload.http_status == 200, RawPayload.parse_status == "OK")
-            .distinct(RawPayload.data_date)
+            .ext(distinct_on(RawPayload.data_date))
             .order_by(RawPayload.data_date, RawPayload.fetched_at.desc(), RawPayload.id.desc())).all()
         parse = DAILY[(market, "institutional")][2]
         for raw in raws:
