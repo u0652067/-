@@ -14,7 +14,11 @@
 - AUDIT_ONLY：quality、integrity、reconcile、table audit 可在明確的稽核 context 讀取；`AuditOnly` 不透明載體不能進研究入口；稽核讀取記錄 PIT 風險。
 - 查明 PIT + PR #9 整合的 6 項失敗：5 項是測試依賴雜湊種子，1 項是 `reconcile.py` 要接 capability（`INTEGRATION_FAILURES.md`）。
 - `alembic/env.py` 不再停用既有 logger。
-- 狀態：PIT 防護未完成、整合失敗處理中。測試 217 passed；全部暫時整合 277 passed。
+- 新增 `ROOT_CAUSE_AND_REPRODUCIBILITY.md`：五項 hash-seed 失敗的最小重現、根因（`ensure_securities` 用 set 決定 id 順序）、影響範圍與 seed 矩陣。
+- 修正：新股票依 `(code, name, market)` 排序寫入，id 不再依 PYTHONHASHSEED。seed 測試改為在獨立程序呼叫真正的 `ensure_securities`；放回舊程式碼時兩項測試都失敗。
+- `@audit_only` 函式在研究內一律拒絕（含只讀檔案的 `ledger_verify`）；`AuditRecord` 不能當參數交給研究入口，巢狀也算。
+- 測試：PIT 225 passed；全部暫時整合 301 passed，未設定與種子 0、1、15、39 各一個獨立程序，結果與測試名單一致。
+- 狀態：PIT 防護已完成，待獨立審查（修正尚未進入 PR #7、#8、#9；依賴未鎖定）。
 
 ## [0.3.2] — 2026-11-04 — PHASE 2 第二輪審查修正（同分支 `claude/phase2-fixes`，PR #5 待審）
 - #1 `blocked_securities()` 的 `known_at` 改為必填；決策用 T 18:00，開盤成交用 T+1 09:00，且只看當日生效的限制。修正前有 30 筆委託被當晚才公告的處置擋下（時間洩漏）。

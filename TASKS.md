@@ -2,15 +2,16 @@
 
 最後更新：2026-11-03｜目前階段：**PHASE 1 條件式驗收候選＋缺口修正 PR 待審（未進入 PHASE 2）**｜測試：124 passed（PHASE 2 分支，本機 Docker）
 
-## 未關閉風險：future-data-leak（法人資料修訂時間）— 狀態：PIT 防護未完成、整合失敗處理中
+## 未關閉風險：future-data-leak（法人資料修訂時間）— 狀態：PIT 防護已完成，待獨立審查（修正尚未進入 PR #7、#8、#9）
 - [x] 查明 2026-11-02 差異（`evidence/2026-11-05_institutional_pit/`）
 - [x] 暫時封鎖：`institutional_trades`、`margin_trades`、`valuations` 不得用於任何研究
 - [x] `institutional_as_observed` 與回歸測試
 - [x] 回測、樣本外、Walk-forward、選股、DataView 入口封鎖（186 passed）
 - [x] 單一來源 guard 接到 repository、API、quality、integrity；因子研究在本機整合中驗證，不需 patch
-- [x] 查明 PIT + PR #9 整合 6 項失敗，全部暫時整合 277 passed
+- [x] 查明 PIT + PR #9 整合 6 項失敗；暫時整合 301 passed，5 組 seed 獨立執行一致
+- [x] `ensure_securities` 順序改為穩定排序（只在 PIT 分支，main 還沒有）
 - [ ] 把 `integration_fixes.patch` 帶進正式整合：PR #7、#8、#9 都還沒改
-- [ ] 修正 `ensure_securities` 順序不固定（目前只修測試假設）
+- [ ] 依賴未鎖定（Dockerfile 用 `>=`），要不要加鎖定檔由你決定
 - [ ] 正式解法：`FUTURE_SOLUTION_DESIGN.md`，只有設計
 - [ ] **風險未關閉**：`institutional_trades` 仍只留最新版，舊版只存在 `raw_payloads`
 - [ ] 歷史法人資料沒有修訂時間，目前不得用於任何研究

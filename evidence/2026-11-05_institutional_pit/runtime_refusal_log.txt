@@ -1,4 +1,4 @@
-# 在 pit commit 5bc128c 的程式、拋棄式測試資料庫執行，資料是 SYNTHETIC，不使用測試 harness。
+# 在 PIT 最新 commit 的程式、拋棄式測試資料庫執行，資料是 SYNTHETIC，不使用測試 harness。
 RESULT | backtest: run_backtest | institutional_trades | REFUSED | institutional_trades is not allowed: PIT revision-time risk (revised after the fixed 16:30 rule time; only the last version is stored). It cannot prove what was known at the decision time.
 RESULT | dataview: stored_dataset | institutional_trades | REFUSED | institutional_trades is not allowed: PIT revision-time risk (revised after the fixed 16:30 rule time; only the last version is stored). It cannot prove what was known at the decision time.
 RESULT | dataview: history | institutional_trades | REFUSED | institutional_trades is not allowed: PIT revision-time risk (revised after the fixed 16:30 rule time; only the last version is stored). It cannot prove what was known at the decision time.

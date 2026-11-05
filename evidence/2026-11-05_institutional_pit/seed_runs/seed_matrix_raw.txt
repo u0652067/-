@@ -1,0 +1,10 @@
+seed=unset start 20:20:10
+seed=unset exit=0 command=docker compose --profile test run --rm -T  test python -m pytest -v --no-header -p no:cacheprovider result=================== 301 passed, 1 warning in 341.96s (0:05:41) ==================
+seed=0 start 20:26:01
+seed=0 exit=0 command=docker compose --profile test run --rm -T -e PYTHONHASHSEED=0 test python -m pytest -v --no-header -p no:cacheprovider result=================== 301 passed, 1 warning in 341.31s (0:05:41) ==================
+seed=1 start 20:31:51
+seed=1 exit=0 command=docker compose --profile test run --rm -T -e PYTHONHASHSEED=1 test python -m pytest -v --no-header -p no:cacheprovider result=================== 301 passed, 1 warning in 331.31s (0:05:31) ==================
+seed=15 start 20:37:31
+seed=15 exit=0 command=docker compose --profile test run --rm -T -e PYTHONHASHSEED=15 test python -m pytest -v --no-header -p no:cacheprovider result=================== 301 passed, 1 warning in 345.81s (0:05:45) ==================
+seed=39 start 20:43:26
+seed=39 exit=0 command=docker compose --profile test run --rm -T -e PYTHONHASHSEED=39 test python -m pytest -v --no-header -p no:cacheprovider result=================== 301 passed, 1 warning in 338.49s (0:05:38) ==================

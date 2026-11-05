@@ -1,5 +1,7 @@
 # PIT + PR #9 整合的 6 項失敗
 
+> 更完整的 traceback、重現與 seed 矩陣見 `ROOT_CAUSE_AND_REPRODUCIBILITY.md`。本檔的 277／206 等數字是當時的版本，現況是 301。
+
 狀態：**六項都查明並處理，修正後全部通過。** 沒有使用 skip、xfail，也沒有放寬 assertion、移除測試。
 
 ## 涉及的 commit

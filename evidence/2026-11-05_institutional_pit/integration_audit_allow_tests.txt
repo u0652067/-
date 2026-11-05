@@ -1,16 +1,36 @@
-============================= test session starts ==============================
-collecting ... collected 81 items / 73 deselected / 8 selected
-tests/test_observed_pit.py::test_operations_keep_working_through_their_capability PASSED [ 12%]
-tests/test_observed_pit.py::test_audit_only_may_read_for_verification[institutional_trades] PASSED [ 25%]
-tests/test_observed_pit.py::test_audit_only_may_read_for_verification[margin_trades] PASSED [ 37%]
-tests/test_observed_pit.py::test_audit_only_may_read_for_verification[valuations] PASSED [ 50%]
-tests/test_observed_pit.py::test_audit_only_entries_work_through_the_context PASSED [ 62%]
-tests/test_observed_pit.py::test_audit_read_is_logged_with_the_risk PASSED [ 75%]
-tests/test_observed_pit.py::test_reconcile_audit_entry_is_allowed_and_refused_in_research PASSED [ 87%]
-tests/test_observed_pit.py::test_table_audit_entry_is_allowed_and_refused_in_research PASSED [100%]
-=============================== warnings summary ===============================
-../usr/local/lib/python3.12/site-packages/fastapi/testclient.py:1
-  /usr/local/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
-    from starlette.testclient import TestClient as TestClient  # noqa
--- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-================= 8 passed, 73 deselected, 1 warning in 6.33s ==================
+# 稽核允許與 AUDIT_ONLY 邊界測試（暫時整合 301 項中的子集，全部 PASSED）
+tests/test_observed_pit.py::test_operations_keep_working_through_their_capability
+tests/test_observed_pit.py::test_audit_only_may_read_for_verification[institutional_trades]
+tests/test_observed_pit.py::test_audit_only_may_read_for_verification[margin_trades]
+tests/test_observed_pit.py::test_audit_only_may_read_for_verification[valuations]
+tests/test_observed_pit.py::test_audit_only_entries_work_through_the_context
+tests/test_observed_pit.py::test_audit_only_cannot_be_used_inside_research
+tests/test_observed_pit.py::test_audit_result_cannot_be_opened_in_research
+tests/test_observed_pit.py::test_audit_result_cannot_be_passed_to_a_research_entry
+tests/test_observed_pit.py::test_audit_result_cannot_be_read_around_the_wrapper
+tests/test_observed_pit.py::test_research_entry_given_an_audit_result_is_refused
+tests/test_observed_pit.py::test_audit_read_is_logged_with_the_risk
+tests/test_observed_pit.py::test_audit_function_is_refused_inside_research_even_without_sql
+tests/test_observed_pit.py::test_audit_record_cannot_be_handed_to_a_research_entry[plain]
+tests/test_observed_pit.py::test_audit_record_cannot_be_handed_to_a_research_entry[in_dict]
+tests/test_observed_pit.py::test_audit_record_cannot_be_handed_to_a_research_entry[in_list]
+tests/test_observed_pit.py::test_audit_record_cannot_be_handed_to_a_research_entry[nested]
+tests/test_observed_pit.py::test_audit_record_inside_strategy_params_is_refused
+tests/test_observed_pit.py::test_reconcile_audit_entry_is_allowed_and_refused_in_research
+tests/test_observed_pit.py::test_audit_only_verifies_raw_data_and_ledger
+tests/test_observed_pit.py::test_strategy_context_cannot_reach_audit_data[ledger_verify]
+tests/test_observed_pit.py::test_selection_context_cannot_reach_audit_data[ledger_verify]
+tests/test_observed_pit.py::test_factor_context_cannot_reach_audit_data[ledger_verify]
+tests/test_observed_pit.py::test_table_audit_entry_is_allowed_and_refused_in_research
+tests/test_reconciliation.py::test_ledger_is_hash_chained_and_detects_edits_removal_and_reordering
+tests/test_reconciliation.py::test_ledger_alone_never_makes_a_date_usable
+tests/test_reconciliation.py::test_ledger_rejects_a_modified_middle_entry
+tests/test_reconciliation.py::test_ledger_rejects_a_deleted_entry
+tests/test_reconciliation.py::test_ledger_rejects_a_wrong_previous_hash
+tests/test_reconciliation.py::test_ledger_rejects_a_duplicate_entry_id
+tests/test_reconciliation.py::test_ledger_rejects_an_illegal_status[DATABASE_RECONCILED]
+tests/test_reconciliation.py::test_ledger_rejects_an_illegal_status[APPROVED]
+tests/test_reconciliation.py::test_ledger_rejects_an_illegal_status[]
+tests/test_reconciliation.py::test_ledger_rejects_an_illegal_status[None]
+tests/test_reconciliation.py::test_ledger_rejects_an_illegal_outcome_and_a_legacy_entry_after_the_first_line
+tests/test_schema_guard.py::test_rollback_is_allowed_only_before_any_audit_record

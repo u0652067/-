@@ -32,7 +32,7 @@ index 39e34a3..1155629 100644
      elif args.cmd == "integrity-check":
          from aqt.capability import capability
 diff --git a/backend/aqt/data/reconcile.py b/backend/aqt/data/reconcile.py
-index 5264ea2..acb6f87 100644
+index 5264ea2..b870906 100644
 --- a/backend/aqt/data/reconcile.py
 +++ b/backend/aqt/data/reconcile.py
 @@ -20,6 +20,7 @@ from decimal import Decimal
@@ -51,6 +51,42 @@ index 5264ea2..acb6f87 100644
  def verify_daily_job(engine: Engine, job_id: int, now: datetime | None = None) -> dict:
      """Read-only: facts about a stale daily_update, and the outcome they support."""
      now = now or datetime.now(timezone.utc)
+@@ -199,6 +201,7 @@ def _entry_sha(entry: dict) -> str:
+     return hashlib.sha256(json.dumps(body, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
+ 
+ 
++@audit_only
+ def ledger_verify(path: str) -> dict:
+     """Detects an edited, removed, inserted or reordered entry. Cutting entries off the end leaves a shorter valid
+     chain, so the head hash has to be compared with the one kept elsewhere (git history)."""
+@@ -230,6 +233,7 @@ def ledger_verify(path: str) -> dict:
+     return {"entries": n, "head_sha256": head, "ok": not problems, "problems": problems}
+ 
+ 
++@audit_only
+ def ledger_append(path: str, evidence: dict, evidence_sha256: str, reason: str, operator: str, tool_commit: str,
+                   recorded_at: datetime | None = None) -> dict:
+     """Interim record outside the database. Refuses to extend a chain that does not verify."""
+diff --git a/backend/aqt/research/factors.py b/backend/aqt/research/factors.py
+index 3775a27..be5d7e5 100644
+--- a/backend/aqt/research/factors.py
++++ b/backend/aqt/research/factors.py
+@@ -27,6 +27,7 @@ import pandas as pd
+ from sqlalchemy import select
+ from sqlalchemy.orm import Session
+ 
++from aqt.capability import guarded
+ from aqt.models import CorporateAction, DailyPrice, FactorStudy
+ from aqt.research import DISCLAIMER
+ from aqt.research.dataview import ALL_MARKETS, DataView
+@@ -188,6 +189,7 @@ class StudyConfig:
+                 "composite_members": list(COMPOSITE_SCORE)}
+ 
+ 
++@guarded
+ def run_study(session: Session, cfg: StudyConfig) -> dict:
+     """Runs every factor of the config over the same dates and names. Returns {factor: result}."""
+     dates = study_dates(session, cfg.start, cfg.end, cfg.horizon, cfg.step)
 diff --git a/backend/aqt/table_audit.py b/backend/aqt/table_audit.py
 index a0bf256..0b9e611 100644
 --- a/backend/aqt/table_audit.py
@@ -72,13 +108,13 @@ index a0bf256..0b9e611 100644
      insp = inspect(engine)
      out: dict[str, dict] = {}
 diff --git a/backend/tests/test_observed_pit.py b/backend/tests/test_observed_pit.py
-index fcde0e4..9a1ac57 100644
+index 4e86997..f1eb84a 100644
 --- a/backend/tests/test_observed_pit.py
 +++ b/backend/tests/test_observed_pit.py
-@@ -454,3 +454,36 @@ def test_research_code_does_not_import_audit_modules():
-     files = [os.path.join(r, f) for root in roots for r, _, fs in os.walk(root) for f in fs if f.endswith(".py")]
-     files += [os.path.join(BACKEND, "aqt", "data", f) for f in ("universe.py", "fundamentals.py", "tradability.py")]
-     assert [p for p in files if audit.search(open(p, encoding="utf-8").read())] == []
+@@ -513,3 +513,130 @@ def test_security_ids_do_not_depend_on_the_hash_seed(engine):
+         outs[seed] = json.loads(r.stdout.strip().splitlines()[-1])
+     assert all(v == outs["0"] for v in outs.values()), outs  # a sequence survives a rollback: compare the order only
+     assert outs["0"] == sorted(outs["0"])  # ids follow code order
 +
 +
 +def _stuck_job(engine, fetcher, market, monkeypatch):
@@ -104,6 +140,100 @@ index fcde0e4..9a1ac57 100644
 +    assert reconcile.verify_daily_job(engine, job)["outcome"] == "DATA_COMPLETE"
 +    with research_guard(), pytest.raises(observed.DatasetNotAllowed, match="PIT revision-time risk"):
 +        reconcile.verify_daily_job(engine, job)
++
++
++class _Spy(Strategy):
++    code = "spy"
++
++    def __init__(self, reach):
++        super().__init__()
++        self.reach = reach
++
++    def is_decision_day(self, d, prev):
++        return True
++
++    def target_weights(self, view, holdings):
++        self.reach()
++        return {}
++
++
++def _audit_reaches(engine, job, tmp_path):
++    from aqt.data import reconcile
++    p = str(tmp_path / "l.jsonl")
++    ev = reconcile.verify_daily_job(engine, job)
++    ev = dict(ev)
++    ev.pop("rows")
++    reconcile.ledger_append(p, ev, "a" * 64, "r", "o", "c")
++    return {"verify": lambda: reconcile.verify_daily_job(engine, job), "ledger_verify": lambda: reconcile.ledger_verify(p)}
++
++
++def test_audit_only_verifies_raw_data_and_ledger(engine, fetcher, market, monkeypatch, tmp_path):
++    from aqt.capability import AuditRecord
++    from aqt.data import reconcile
++    job = _stuck_job(engine, fetcher, market, monkeypatch)
++    out = reconcile.verify_daily_job(engine, job)
++    assert isinstance(out, AuditRecord) and out["rows_compared"] == out["rows_matching"] > 0
++    reaches = _audit_reaches(engine, job, tmp_path)
++    assert reaches["ledger_verify"]()["ok"] is True
++
++
++@pytest.mark.parametrize("what", ["verify", "ledger_verify"])
++def test_strategy_context_cannot_reach_audit_data(engine, fetcher, market, monkeypatch, tmp_path, what):
++    job = _stuck_job(engine, fetcher, market, monkeypatch)
++    reach = _audit_reaches(engine, job, tmp_path)[what]
++    cfg = BacktestConfig(start=market.dates[0], end=market.dates[3])
++    with session_scope(engine) as s, pytest.raises(observed.DatasetNotAllowed, match="PIT revision-time risk"):
++        run_backtest(s, _Spy(reach), cfg)
++
++
++@pytest.mark.parametrize("what", ["verify", "ledger_verify"])
++def test_selection_context_cannot_reach_audit_data(engine, fetcher, market, monkeypatch, tmp_path, what):
++    job = _stuck_job(engine, fetcher, market, monkeypatch)
++    reach = _audit_reaches(engine, job, tmp_path)[what]
++    monkeypatch.setattr(universe, "blocked_securities", lambda *a, **k: reach())
++    with session_scope(engine) as s, pytest.raises(observed.DatasetNotAllowed, match="PIT revision-time risk"):
++        universe.build_universe(s, market.dates[3])
++
++
++@pytest.mark.parametrize("what", ["verify", "ledger_verify"])
++def test_factor_context_cannot_reach_audit_data(engine, fetcher, market, monkeypatch, tmp_path, what):
++    from aqt.research import factors
++    job = _stuck_job(engine, fetcher, market, monkeypatch)
++    reach = _audit_reaches(engine, job, tmp_path)[what]
++    monkeypatch.setattr(factors, "study_dates", lambda *a, **k: reach())
++    with session_scope(engine) as s, pytest.raises(observed.DatasetNotAllowed, match="PIT revision-time risk"):
++        factors.run_study(s, factors.StudyConfig(market.dates[0], market.dates[3]))
++
++
++def test_reconcile_result_cannot_be_passed_to_research_entries(engine, fetcher, market, monkeypatch):
++    from aqt.data import reconcile
++    from aqt.research import factors
++    job = _stuck_job(engine, fetcher, market, monkeypatch)
++    out = reconcile.verify_daily_job(engine, job)
++    with session_scope(engine) as s:
++        for call in (lambda: run_backtest(s, MaTrendMomentum(params={"hint": out}),
++                                          BacktestConfig(start=market.dates[0], end=market.dates[3])),
++                     lambda: universe.build_universe(s, market.dates[3], extra=out),
++                     lambda: factors.run_study(s, factors.StudyConfig(market.dates[0], market.dates[3]), out)):
++            with pytest.raises(observed.DatasetNotAllowed, match="PIT revision-time risk"):
++                call()
++
++
++@pytest.mark.parametrize("table", TABLES)
++def test_factor_study_entry_refuses(engine, market, monkeypatch, table):
++    from aqt.research import factors
++    assert factors.run_study.research_guarded is True
++    with session_scope(engine) as s:
++        monkeypatch.setattr(factors, "study_dates", lambda *a, **k: _probe(s, table))
++        _refused(lambda: factors.run_study(s, factors.StudyConfig(market.dates[0], market.dates[3])), table)
++
++
++@pytest.mark.parametrize("module", ["factors", "regimes", "registry", "promotion", "research_run"])
++def test_pr8_modules_import_and_do_not_mention_the_tables(module):
++    import importlib
++    m = importlib.import_module(f"aqt.research.{module}")
++    assert not re.search(r"\b(InstitutionalTrade|MarginTrade|Valuation|institutional_trades|margin_trades|valuations)\b",
++                         open(m.__file__, encoding="utf-8").read())
 +
 +
 +def test_table_audit_entry_is_allowed_and_refused_in_research(engine, market):

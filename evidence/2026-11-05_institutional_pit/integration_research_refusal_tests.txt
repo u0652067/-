@@ -1,43 +1,95 @@
-============================= test session starts ==============================
-collecting ... collected 81 items / 46 deselected / 35 selected
-tests/test_observed_pit.py::test_naive_decision_time_is_refused PASSED   [  2%]
-tests/test_observed_pit.py::test_backtest_entry_refuses[institutional_trades] PASSED [  5%]
-tests/test_observed_pit.py::test_backtest_entry_refuses[margin_trades] PASSED [  8%]
-tests/test_observed_pit.py::test_backtest_entry_refuses[valuations] PASSED [ 11%]
-tests/test_observed_pit.py::test_evaluation_entries_refuse[out_of_sample-institutional_trades] PASSED [ 14%]
-tests/test_observed_pit.py::test_evaluation_entries_refuse[out_of_sample-margin_trades] PASSED [ 17%]
-tests/test_observed_pit.py::test_evaluation_entries_refuse[out_of_sample-valuations] PASSED [ 20%]
-tests/test_observed_pit.py::test_evaluation_entries_refuse[walk_forward-institutional_trades] PASSED [ 22%]
-tests/test_observed_pit.py::test_evaluation_entries_refuse[walk_forward-margin_trades] PASSED [ 25%]
-tests/test_observed_pit.py::test_evaluation_entries_refuse[walk_forward-valuations] PASSED [ 28%]
-tests/test_observed_pit.py::test_selection_entry_refuses[institutional_trades] PASSED [ 31%]
-tests/test_observed_pit.py::test_selection_entry_refuses[margin_trades] PASSED [ 34%]
-tests/test_observed_pit.py::test_selection_entry_refuses[valuations] PASSED [ 37%]
-tests/test_observed_pit.py::test_dataview_refuses_direct_and_indirect_reads[institutional_trades] PASSED [ 40%]
-tests/test_observed_pit.py::test_dataview_refuses_direct_and_indirect_reads[margin_trades] PASSED [ 42%]
-tests/test_observed_pit.py::test_dataview_refuses_direct_and_indirect_reads[valuations] PASSED [ 45%]
-tests/test_observed_pit.py::test_any_query_without_a_capability_refuses[institutional_trades] PASSED [ 48%]
-tests/test_observed_pit.py::test_any_query_without_a_capability_refuses[margin_trades] PASSED [ 51%]
-tests/test_observed_pit.py::test_any_query_without_a_capability_refuses[valuations] PASSED [ 54%]
-tests/test_observed_pit.py::test_research_refuses_even_with_a_capability[institutional_trades] PASSED [ 57%]
-tests/test_observed_pit.py::test_research_refuses_even_with_a_capability[margin_trades] PASSED [ 60%]
-tests/test_observed_pit.py::test_research_refuses_even_with_a_capability[valuations] PASSED [ 62%]
-tests/test_observed_pit.py::test_repository_direct_write_refuses[institutional] PASSED [ 65%]
-tests/test_observed_pit.py::test_repository_direct_write_refuses[margin] PASSED [ 68%]
-tests/test_observed_pit.py::test_repository_direct_write_refuses[valuation] PASSED [ 71%]
-tests/test_observed_pit.py::test_quality_direct_call_refuses PASSED      [ 74%]
-tests/test_observed_pit.py::test_integrity_direct_call_refuses PASSED    [ 77%]
-tests/test_observed_pit.py::test_api_institutional_refuses_by_default_and_labels_display PASSED [ 80%]
-tests/test_observed_pit.py::test_audit_only_cannot_be_used_inside_research PASSED [ 82%]
-tests/test_observed_pit.py::test_audit_result_cannot_be_opened_in_research PASSED [ 85%]
-tests/test_observed_pit.py::test_audit_result_cannot_be_passed_to_a_research_entry PASSED [ 88%]
-tests/test_observed_pit.py::test_audit_result_cannot_be_read_around_the_wrapper PASSED [ 91%]
-tests/test_observed_pit.py::test_research_entry_given_an_audit_result_is_refused PASSED [ 94%]
-tests/test_observed_pit.py::test_reconcile_audit_entry_is_allowed_and_refused_in_research PASSED [ 97%]
-tests/test_observed_pit.py::test_table_audit_entry_is_allowed_and_refused_in_research PASSED [100%]
-=============================== warnings summary ===============================
-../usr/local/lib/python3.12/site-packages/fastapi/testclient.py:1
-  /usr/local/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
-    from starlette.testclient import TestClient as TestClient  # noqa
--- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-================ 35 passed, 46 deselected, 1 warning in 26.00s =================
+# 研究拒絕與歷史缺版本 fail-closed 測試（暫時整合 301 項中的子集，全部 PASSED）
+tests/test_backtest.py::test_untradable_holding_is_never_exited_from_hindsight_and_run_is_unusable
+tests/test_backtest.py::test_fundamentals_are_refused_in_technical_backtests
+tests/test_observed_pit.py::test_same_day_decision_sees_only_what_was_observed[t0-expected0]
+tests/test_observed_pit.py::test_same_day_decision_sees_only_what_was_observed[t1-expected1]
+tests/test_observed_pit.py::test_same_day_decision_sees_only_what_was_observed[t2-first]
+tests/test_observed_pit.py::test_same_day_decision_sees_only_what_was_observed[t3-first]
+tests/test_observed_pit.py::test_same_day_decision_sees_only_what_was_observed[t4-first]
+tests/test_observed_pit.py::test_same_day_decision_sees_only_what_was_observed[t5-second]
+tests/test_observed_pit.py::test_next_day_sees_the_revision_only_after_it_was_observed
+tests/test_observed_pit.py::test_stored_table_would_have_leaked_the_revision
+tests/test_observed_pit.py::test_history_fetched_later_is_empty_for_past_decisions
+tests/test_observed_pit.py::test_naive_decision_time_is_refused
+tests/test_observed_pit.py::test_restricted_tables_are_not_read_by_any_research_or_selection_code
+tests/test_observed_pit.py::test_backtest_entry_refuses[institutional_trades]
+tests/test_observed_pit.py::test_backtest_entry_refuses[margin_trades]
+tests/test_observed_pit.py::test_backtest_entry_refuses[valuations]
+tests/test_observed_pit.py::test_evaluation_entries_refuse[out_of_sample-institutional_trades]
+tests/test_observed_pit.py::test_evaluation_entries_refuse[out_of_sample-margin_trades]
+tests/test_observed_pit.py::test_evaluation_entries_refuse[out_of_sample-valuations]
+tests/test_observed_pit.py::test_evaluation_entries_refuse[walk_forward-institutional_trades]
+tests/test_observed_pit.py::test_evaluation_entries_refuse[walk_forward-margin_trades]
+tests/test_observed_pit.py::test_evaluation_entries_refuse[walk_forward-valuations]
+tests/test_observed_pit.py::test_selection_entry_refuses[institutional_trades]
+tests/test_observed_pit.py::test_selection_entry_refuses[margin_trades]
+tests/test_observed_pit.py::test_selection_entry_refuses[valuations]
+tests/test_observed_pit.py::test_dataview_refuses_direct_and_indirect_reads[institutional_trades]
+tests/test_observed_pit.py::test_dataview_refuses_direct_and_indirect_reads[margin_trades]
+tests/test_observed_pit.py::test_dataview_refuses_direct_and_indirect_reads[valuations]
+tests/test_observed_pit.py::test_every_entry_point_is_guarded[Backtester.run]
+tests/test_observed_pit.py::test_every_entry_point_is_guarded[run_and_save]
+tests/test_observed_pit.py::test_every_entry_point_is_guarded[out_of_sample]
+tests/test_observed_pit.py::test_every_entry_point_is_guarded[walk_forward]
+tests/test_observed_pit.py::test_every_entry_point_is_guarded[build_universe]
+tests/test_observed_pit.py::test_every_entry_point_is_guarded[latest_statements_as_of]
+tests/test_observed_pit.py::test_every_entry_point_is_guarded[main]
+tests/test_observed_pit.py::test_every_entry_point_is_guarded[DataView.universe]
+tests/test_observed_pit.py::test_every_entry_point_is_guarded[DataView.history]
+tests/test_observed_pit.py::test_every_entry_point_is_guarded[DataView.indicators]
+tests/test_observed_pit.py::test_every_entry_point_is_guarded[DataView.institutional_observed]
+tests/test_observed_pit.py::test_every_entry_point_is_guarded[DataView.index_close]
+tests/test_observed_pit.py::test_every_entry_point_is_guarded[DataView.security_types]
+tests/test_observed_pit.py::test_every_entry_point_is_guarded[DataView.fundamentals]
+tests/test_observed_pit.py::test_every_public_dataview_read_is_guarded
+tests/test_observed_pit.py::test_any_query_without_a_capability_refuses[institutional_trades]
+tests/test_observed_pit.py::test_any_query_without_a_capability_refuses[margin_trades]
+tests/test_observed_pit.py::test_any_query_without_a_capability_refuses[valuations]
+tests/test_observed_pit.py::test_research_refuses_even_with_a_capability[institutional_trades]
+tests/test_observed_pit.py::test_research_refuses_even_with_a_capability[margin_trades]
+tests/test_observed_pit.py::test_research_refuses_even_with_a_capability[valuations]
+tests/test_observed_pit.py::test_repository_direct_write_refuses[institutional]
+tests/test_observed_pit.py::test_repository_direct_write_refuses[margin]
+tests/test_observed_pit.py::test_repository_direct_write_refuses[valuation]
+tests/test_observed_pit.py::test_quality_direct_call_refuses
+tests/test_observed_pit.py::test_integrity_direct_call_refuses
+tests/test_observed_pit.py::test_api_institutional_refuses_by_default_and_labels_display
+tests/test_observed_pit.py::test_missing_version_never_falls_back_to_current_value_or_rule_time
+tests/test_observed_pit.py::test_gap_day_is_not_filled_from_a_neighbouring_version
+tests/test_observed_pit.py::test_unusable_response_is_not_a_version
+tests/test_observed_pit.py::test_audit_only_cannot_be_used_inside_research
+tests/test_observed_pit.py::test_audit_result_cannot_be_opened_in_research
+tests/test_observed_pit.py::test_audit_result_cannot_be_passed_to_a_research_entry
+tests/test_observed_pit.py::test_audit_result_cannot_be_read_around_the_wrapper
+tests/test_observed_pit.py::test_research_entry_given_an_audit_result_is_refused
+tests/test_observed_pit.py::test_audit_function_is_refused_inside_research_even_without_sql
+tests/test_observed_pit.py::test_audit_record_cannot_be_handed_to_a_research_entry[plain]
+tests/test_observed_pit.py::test_audit_record_cannot_be_handed_to_a_research_entry[in_dict]
+tests/test_observed_pit.py::test_audit_record_cannot_be_handed_to_a_research_entry[in_list]
+tests/test_observed_pit.py::test_audit_record_cannot_be_handed_to_a_research_entry[nested]
+tests/test_observed_pit.py::test_audit_record_inside_strategy_params_is_refused
+tests/test_observed_pit.py::test_new_security_ids_follow_code_order_whatever_the_input_order
+tests/test_observed_pit.py::test_security_ids_do_not_depend_on_the_hash_seed
+tests/test_observed_pit.py::test_reconcile_audit_entry_is_allowed_and_refused_in_research
+tests/test_observed_pit.py::test_strategy_context_cannot_reach_audit_data[verify]
+tests/test_observed_pit.py::test_strategy_context_cannot_reach_audit_data[ledger_verify]
+tests/test_observed_pit.py::test_selection_context_cannot_reach_audit_data[verify]
+tests/test_observed_pit.py::test_selection_context_cannot_reach_audit_data[ledger_verify]
+tests/test_observed_pit.py::test_factor_context_cannot_reach_audit_data[verify]
+tests/test_observed_pit.py::test_factor_context_cannot_reach_audit_data[ledger_verify]
+tests/test_observed_pit.py::test_reconcile_result_cannot_be_passed_to_research_entries
+tests/test_observed_pit.py::test_factor_study_entry_refuses[institutional_trades]
+tests/test_observed_pit.py::test_factor_study_entry_refuses[margin_trades]
+tests/test_observed_pit.py::test_factor_study_entry_refuses[valuations]
+tests/test_observed_pit.py::test_table_audit_entry_is_allowed_and_refused_in_research
+tests/test_reconciliation.py::test_same_evidence_cannot_be_recorded_twice
+tests/test_research.py::test_candidate_is_registered_before_evaluation_and_cannot_be_rewritten
+tests/test_research.py::test_study_dates_do_not_overlap_and_refuse_overlap
+tests/test_research.py::test_paper_and_active_are_unreachable_and_stages_cannot_be_skipped
+tests/test_schema_guard.py::test_mismatch_refuses_with_a_clear_message_and_changes_nothing[0003]
+tests/test_schema_guard.py::test_mismatch_refuses_with_a_clear_message_and_changes_nothing[0004]
+tests/test_schema_guard.py::test_commands_refuse_to_start_on_a_stale_schema[cmd0]
+tests/test_schema_guard.py::test_commands_refuse_to_start_on_a_stale_schema[cmd1]
+tests/test_schema_guard.py::test_commands_refuse_to_start_on_a_stale_schema[cmd2]
+tests/test_schema_guard.py::test_commands_refuse_to_start_on_a_stale_schema[cmd3]
+tests/test_schema_guard.py::test_commands_refuse_to_start_on_a_stale_schema[cmd4]
