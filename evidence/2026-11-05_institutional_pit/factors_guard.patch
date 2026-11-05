@@ -1,0 +1,20 @@
+diff --git a/backend/aqt/research/factors.py b/backend/aqt/research/factors.py
+index 3775a27..a8109f6 100644
+--- a/backend/aqt/research/factors.py
++++ b/backend/aqt/research/factors.py
+@@ -27,6 +27,7 @@ import pandas as pd
+ from sqlalchemy import select
+ from sqlalchemy.orm import Session
+ 
++from aqt.data.observed import guarded
+ from aqt.models import CorporateAction, DailyPrice, FactorStudy
+ from aqt.research import DISCLAIMER
+ from aqt.research.dataview import ALL_MARKETS, DataView
+@@ -188,6 +189,7 @@ class StudyConfig:
+                 "composite_members": list(COMPOSITE_SCORE)}
+ 
+ 
++@guarded
+ def run_study(session: Session, cfg: StudyConfig) -> dict:
+     """Runs every factor of the config over the same dates and names. Returns {factor: result}."""
+     dates = study_dates(session, cfg.start, cfg.end, cfg.horizon, cfg.step)
