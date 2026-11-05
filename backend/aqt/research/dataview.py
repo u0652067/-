@@ -20,7 +20,7 @@ from aqt.data.pit import DECISION_TIME, TPE
 from aqt.data.universe import Universe, build_universe
 from aqt.models import CorporateAction, DailyPrice, MarketIndex, Security
 
-DEFAULT_DECISION_TIME = DECISION_TIME  # after quotes (14:30), institutional (16:30), valuations (17:30)
+DEFAULT_DECISION_TIME = DECISION_TIME  # after the quotes (14:30)
 ALL_MARKETS = ("TWSE", "TPEX")
 
 
