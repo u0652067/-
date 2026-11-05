@@ -8,12 +8,17 @@ that did not exist yet. Nothing in research may read these tables.
 decision time from append-only raw_payloads, using `fetched_at`. No observation means no data: history fetched years
 later is therefore empty for past decisions, which is the intended fail-closed result.
 """
+import functools
 import gzip
 import json
+import re
+from contextlib import contextmanager
+from contextvars import ContextVar
 from datetime import date, datetime, timedelta
 
 import pandas as pd
-from sqlalchemy import text
+from sqlalchemy import event, text
+from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 
 RESTRICTED_TABLES = {
@@ -27,6 +32,43 @@ COLUMNS = ["sid", "d", "foreign_net", "trust_net", "dealer_net", "total_net", "o
 
 class DatasetNotAllowed(RuntimeError):
     pass
+
+
+_GUARD: ContextVar[bool] = ContextVar("aqt_research_guard", default=False)
+_RESTRICTED_SQL = re.compile(r"\b(" + "|".join(RESTRICTED_TABLES) + r")\b")
+
+
+def refusal(table: str) -> str:
+    return (f"{table} is not allowed in research: PIT revision-time risk ({RESTRICTED_TABLES[table]}). "
+            "It cannot prove what was known at the decision time.")
+
+
+@event.listens_for(Engine, "before_cursor_execute")
+def _refuse_restricted(conn, cursor, statement, parameters, context, executemany):
+    """Applies to every query, however it was written, while a research entry point is running."""
+    if _GUARD.get():
+        hit = _RESTRICTED_SQL.search(statement)
+        if hit:
+            raise DatasetNotAllowed(refusal(hit.group(1)))
+
+
+@contextmanager
+def research_guard():
+    token = _GUARD.set(True)
+    try:
+        yield
+    finally:
+        _GUARD.reset(token)
+
+
+def guarded(fn):
+    """Marks a backtest, research or selection entry point: the restricted tables are refused inside it."""
+    @functools.wraps(fn)
+    def run(*a, **k):
+        with research_guard():
+            return fn(*a, **k)
+    run.research_guarded = True
+    return run
 
 
 def institutional_as_observed(session: Session, security_ids: list[int], as_of: date, decision_at: datetime,

@@ -6,6 +6,7 @@ import pandas as pd
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from aqt.data.observed import guarded
 from aqt.config import get_settings
 from aqt.data.pit import DECISION_TIME, at_tpe
 from aqt.data.tradability import blocked_securities
@@ -28,6 +29,7 @@ class Universe:
         return out
 
 
+@guarded
 def build_universe(session: Session, as_of: date, min_turnover: float | None = None,
                    min_price: float | None = None, known_at: datetime | None = None) -> Universe:
     """Uses only rows with trade_date <= as_of known at `known_at` (default: as_of 18:00, the decision

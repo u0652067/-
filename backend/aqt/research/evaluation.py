@@ -14,6 +14,7 @@ from datetime import datetime, timezone
 
 from sqlalchemy.orm import Session
 
+from aqt.data.observed import guarded
 from aqt.research import DISCLAIMER
 from aqt.research.engine import BacktestConfig, BacktestResult, PortfolioState, run_backtest
 from aqt.research.metrics import compute_metrics
@@ -29,6 +30,7 @@ def _score(r: BacktestResult) -> float:
     return s if s is not None else float("-inf")
 
 
+@guarded
 def run_and_save(session: Session, code: str, params: dict, cfg: BacktestConfig, kind: str,
                  extra: dict | None = None, initial_state: PortfolioState | None = None
                  ) -> tuple[int | None, BacktestResult]:
@@ -50,6 +52,7 @@ def _select(session, code, grid, cfg) -> tuple[dict, list]:
     return best["params"], tried
 
 
+@guarded
 def out_of_sample(session: Session, code: str, grid: list[dict], base: BacktestConfig, train: float = 0.6,
                   validation: float = 0.2) -> dict:
     days = trading_days(session, base.start, base.end)
@@ -77,6 +80,7 @@ def _costs(fills: list) -> dict:
     return out
 
 
+@guarded
 def walk_forward(session: Session, code: str, grid: list[dict], base: BacktestConfig, train_days: int,
                  test_days: int, step: int | None = None, anchored: bool = False) -> dict:
     days = trading_days(session, base.start, base.end)

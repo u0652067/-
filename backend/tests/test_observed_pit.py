@@ -12,12 +12,15 @@ from alembic.migration import MigrationContext
 from alembic.operations import Operations
 from sqlalchemy import text
 
-from aqt.data import observed, pipeline
+from aqt.data import fundamentals, observed, pipeline, universe
 from aqt.data.pit import at_tpe
 from aqt.data.sources import twse
 from aqt.db import session_scope
 from aqt.models import InstitutionalTrade, Security
+from aqt.research import dry_run, evaluation
 from aqt.research.dataview import DataView
+from aqt.research.engine import Backtester, BacktestConfig, run_backtest
+from aqt.research.strategies import Strategy
 
 BACKEND = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -136,3 +139,142 @@ def test_proposed_migration_applies_and_reverts_without_touching_the_chain(engin
         with Operations.context(MigrationContext.configure(c)):
             mod.downgrade()
         assert c.execute(text("SELECT to_regclass('institutional_observations')")).scalar() is None
+
+
+TABLES = ("institutional_trades", "margin_trades", "valuations")
+
+
+def _probe(session, table):
+    return session.execute(text(f"SELECT count(*) FROM {table}")).scalar()
+
+
+def _refused(fn, table):
+    with pytest.raises(observed.DatasetNotAllowed) as e:
+        fn()
+    assert "PIT revision-time risk" in str(e.value) and table in str(e.value)
+
+
+class _Hostile(Strategy):
+    """A strategy that reaches around the DataView and goes straight to the session."""
+    code = "hostile"
+
+    def __init__(self, table):
+        super().__init__()
+        self.table = table
+
+    def is_decision_day(self, d, prev):
+        return True
+
+    def target_weights(self, view, holdings):
+        _probe(view._s, self.table)
+        return {}
+
+
+@pytest.fixture()
+def market(engine, fetcher, synthetic_market):
+    from aqt.jobs.runtime import set_state
+    m = synthetic_market
+    for d in m.dates[:4]:
+        pipeline.run_daily_update(engine, d, fetcher)
+    set_state(engine, "data_readiness", {"technical_backtest_ready": True, "fundamental_backtest_ready": False,
+                                         "coverage_complete": True, "quality_status": "REVIEWED_WITH_EXCLUSIONS",
+                                         "window": "2019-01-01..2099-12-31"})
+    return m
+
+
+@pytest.mark.parametrize("table", TABLES)
+def test_backtest_entry_refuses(engine, market, table):
+    cfg = BacktestConfig(start=market.dates[0], end=market.dates[3])
+    with session_scope(engine) as s:
+        _refused(lambda: run_backtest(s, _Hostile(table), cfg), table)
+
+
+@pytest.mark.parametrize("table", TABLES)
+@pytest.mark.parametrize("entry", ["out_of_sample", "walk_forward"])
+def test_evaluation_entries_refuse(engine, market, monkeypatch, table, entry):
+    cfg = BacktestConfig(start=market.dates[0], end=market.dates[3])
+    with session_scope(engine) as s:
+        monkeypatch.setattr(evaluation, "trading_days", lambda *a, **k: _probe(s, table))
+        args = (1, 1) if entry == "walk_forward" else ()
+        _refused(lambda: getattr(evaluation, entry)(s, "cash_baseline", [{}], cfg, *args), table)
+
+
+@pytest.mark.parametrize("table", TABLES)
+def test_selection_entry_refuses(engine, market, monkeypatch, table):
+    with session_scope(engine) as s:
+        monkeypatch.setattr(universe, "blocked_securities", lambda *a, **k: _probe(s, table))
+        _refused(lambda: universe.build_universe(s, market.dates[3]), table)
+
+
+@pytest.mark.parametrize("table", TABLES)
+def test_dataview_refuses_direct_and_indirect_reads(engine, market, monkeypatch, table):
+    with session_scope(engine) as s:
+        view = DataView(s, market.dates[3])
+        _refused(lambda: view.stored_dataset(table), table)
+        monkeypatch.setattr(DataView, "_pit_factors", lambda self, *a: _probe(s, table))
+        _refused(lambda: view.history([1], 5), table)
+
+
+@pytest.mark.parametrize("entry", [
+    Backtester.run, evaluation.run_and_save, evaluation.out_of_sample, evaluation.walk_forward, universe.build_universe,
+    fundamentals.latest_statements_as_of, dry_run.main, DataView.universe, DataView.history, DataView.indicators,
+    DataView.institutional_observed, DataView.index_close, DataView.security_types, DataView.fundamentals],
+    ids=lambda f: f.__qualname__)
+def test_every_entry_point_is_guarded(entry):
+    assert entry.research_guarded is True
+
+
+def test_every_public_dataview_read_is_guarded():
+    public = [n for n, f in vars(DataView).items() if callable(f) and not n.startswith("_") and n != "stored_dataset"]
+    assert len(public) >= 7 and all(getattr(getattr(DataView, n), "research_guarded", False) for n in public)
+
+
+def test_no_scanner_exists_yet_outside_the_guard():
+    """ScanRun / StockScore are unused models. The first code that uses them has to come through this test."""
+    hits = []
+    for r, _, fs in os.walk(os.path.join(BACKEND, "aqt")):
+        for f in fs:
+            p = os.path.join(r, f)
+            if f.endswith(".py") and "models" not in p and re.search(r"\b(ScanRun|StockScore|scan_runs|stock_scores)\b", open(p, encoding="utf-8").read()):
+                hits.append(p)
+    assert hits == []
+
+
+def test_guard_ends_with_the_entry_point_and_does_not_block_operations(engine, market):
+    with session_scope(engine) as s:
+        with observed.research_guard():
+            _refused(lambda: _probe(s, "margin_trades"), "margin_trades")
+        assert _probe(s, "margin_trades") >= 0  # data API, quality checks and ingestion keep working
+
+
+def test_missing_version_never_falls_back_to_current_value_or_rule_time(engine, fetcher, synthetic_market):
+    """Stored row exists with available_at 16:30 and no response was received in time: no data, at any hour."""
+    m = synthetic_market
+    d = m.dates[0]
+    pipeline.run_daily_update(engine, d, fetcher)
+    with session_scope(engine) as s:
+        row = s.query(InstitutionalTrade).first()
+        assert row.available_at == at_tpe(d, time(16, 30))
+        for t in (time(16, 30), time(18, 0), time(23, 59)):
+            assert observed.institutional_as_observed(s, [row.security_id], d, at_tpe(d, t)).empty
+        for day in (m.dates[1], m.dates[2]):
+            assert observed.institutional_as_observed(s, [row.security_id], day, at_tpe(day, time(18, 0))).empty
+
+
+def test_gap_day_is_not_filled_from_a_neighbouring_version(engine, revised):
+    """Only the days with a version come back: nothing is carried forward onto a day without one."""
+    sid, d, next_day, _ = revised
+    with session_scope(engine) as s:
+        df = observed.institutional_as_observed(s, [sid], next_day, at_tpe(next_day, time(18, 0)))
+    assert set(df.d) == {d}
+
+
+def test_unusable_response_is_not_a_version(engine, revised):
+    sid, d, _, before = revised
+    with engine.begin() as c:
+        c.execute(text("INSERT INTO raw_payloads (source, dataset, url, params, data_date, fetched_at, http_status, "
+                       "sha256, content_gz, parse_status) SELECT source, dataset, url, params, data_date, :f, 200, "
+                       "repeat('0', 64), content_gz, 'ERROR' FROM raw_payloads WHERE dataset='twse_institutional' "
+                       "AND data_date=:d ORDER BY fetched_at LIMIT 1"), {"f": at_tpe(d, time(20, 0)), "d": d})
+    with session_scope(engine) as s:
+        assert _value(s, sid, d, d, at_tpe(d, time(21, 0))) == [before]
