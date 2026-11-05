@@ -20,7 +20,7 @@
 | PIT 分支 PASSED 數等於總數 | 是，186 |
 | SKIPPED、XFAIL、XPASS | 0 |
 | 不在 PIT 分支的測試 | 只有 PR #7、#8、#9 新增的檔案：`test_reconciliation.py` 27, `test_research.py` 16, `test_schema_guard.py` 15 |
-| 測試是否曾失敗 | 是。開發中出現過 4 次失敗，都是真的失敗，修正後才通過，所以測試確實有檢查能力 |
+| 測試是否抓得到問題 | 是。靜態掃描抓到 `dataview.py` 註解裡的表名；整合時抓到 `@guarded` 放錯函式。另有幾次失敗是測試本身的參數寫錯，修正的是測試 |
 
 完整清單：`test_ids_main_pr7_pr8_pr9_pit.txt`。
 
