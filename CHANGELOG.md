@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## [未發布] — 2026-11-06 — 處理獨立審查：raw_payloads 與 data_quality_issues 的研究讀取（本機分支，風險未關閉）
+- 狀態：PIT 防護未完成：raw_payloads／quality provenance／同程序策略信任邊界待處理（前兩項已實作待再審）。
+- `raw_payloads`、`data_quality_issues` 移出 `RESEARCH_READ_TABLES`；直接 select 一律被 `ResearchSession` 拒絕。
+- 新增 `ResearchSession.observed_payloads`（只限兩個法人資料集與對應來源，`fetched_at` 截止在方法內）與 `raw_payload_marker`；`institutional_as_observed` 改用它。
+- 新增 `quality_view(known_at)`：`dataset` 白名單加 `known_at`／`effective_at` 截止；受限資料導出的旗標與未宣告來源整類不可見；`universe`、`tradability`、`fingerprint` 改讀它（指紋因此不含受限導出旗標）。
+- 硬限制與文件：不受信任策略不可在持有 Session 的同程序執行；最小獨立 runner 設計（未實作）。
+- 測試：新增 `tests/test_pit_provenance.py` 29 項；PIT 354 passed，未設定／0／1／15／39 一致。暫時整合沒有重跑，舊 401 項不適用於本版。
+- 程式 commit `ec1e43a`；review zip SHA-256 `24ce89a3…f51f12`。
+
 ## [未發布] — 2026-11-06 — 審查可追溯性文件（僅文件）
 - 新增版本控制內的 `REVIEW_STATUS.md`（審查快照；本機 `data/reports/STATUS_FOR_CHATGPT.md` 是即時報告且被忽略）與 `INDEPENDENT_REVIEW_REQUEST.md`（精確 commit、zip SHA-256、待審聲明、不得接受的殘餘風險、驗證命令；不是核准）。
 - `PIT_ZIP_MANIFEST_VERIFICATION.md` 補上 `E:/aqt-integ`（`tmp/integ-all` `d602d11`，10 個未提交修改）的基準與保留理由；撤回先前「移除工作樹」的建議。

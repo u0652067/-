@@ -2,10 +2,12 @@
 
 最後更新：2026-11-03｜目前階段：**PHASE 1 條件式驗收候選＋缺口修正 PR 待審（未進入 PHASE 2）**｜測試：124 passed（PHASE 2 分支，本機 Docker）
 
-## 未關閉風險：future-data-leak（法人資料修訂時間）— 狀態：PIT 正常研究路徑已防護，等待獨立審查與未來安全整合（非 production 防護；見 SOURCE_OF_TRUTH.md；同程序惡意程式與直接資料庫帳號威脅未解決；PIT 實作凍結；修正尚未進入 PR #7、#8、#9）
+## 未關閉風險：future-data-leak（法人資料修訂時間）— 狀態：PIT 防護未完成：raw_payloads／quality provenance／同程序策略信任邊界待處理（前兩項已實作待再審，第三項為硬限制；非 production 防護；見 SOURCE_OF_TRUTH.md；修正尚未進入 PR #7、#8、#9）
 - [x] 整合前交接：`PIT_INTEGRATION_PLAN.md`、`SOURCE_OF_TRUTH.md`、`PIT_ZIP_MANIFEST_VERIFICATION.md`（71/71 相符）
 - [x] 審查可追溯性：`REVIEW_STATUS.md`（版本控制版快照）、`INDEPENDENT_REVIEW_REQUEST.md`（審查請求，非核准）、manifest 文件補上 `E:/aqt-integ` 基準與保留理由
-- [ ] **下一步：等待獨立程式碼與證據審查；任何合併、migration、部署或刪除工作樹均需使用者另行核准**（`E:/aqt-integ` 須保留）
+- [x] 審查發現處理：`raw_payloads`、`data_quality_issues` 移出研究允許清單，改窄介面（`observed_payloads`、`quality_view`），+29 項測試（PIT 354 passed，五組 seed 一致）
+- [ ] 仍待處理：同程序策略信任邊界（硬限制，獨立 runner 只有設計）；quality 來源欄位（提案）；本版未重新整合
+- [ ] **下一步：等待獨立程式碼與證據再審；任何合併、migration、部署或刪除工作樹均需使用者另行核准**（`E:/aqt-integ` 須保留）
 - [x] 查明 2026-11-02 差異（`evidence/2026-11-05_institutional_pit/`）
 - [x] 暫時封鎖：`institutional_trades`、`margin_trades`、`valuations` 不得用於任何研究
 - [x] `institutional_as_observed` 與回歸測試
