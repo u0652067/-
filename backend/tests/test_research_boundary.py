@@ -248,7 +248,8 @@ def test_the_api_does_not_reach_research_and_research_does_not_reach_the_api():
 
 
 _BAD_NAMES = {"create_engine", "exec_driver_sql", "raw_connection", "dbapi_connection", "get_bind", "psycopg",
-              "psycopg2", "getenv", "environ", "subprocess", "socket", "ctypes"}
+              "psycopg2", "getenv", "environ", "subprocess", "socket", "ctypes", "importlib", "__import__", "eval", "exec",
+              "builtins", "gc", "marshal"}  # a normal research module needs none of these
 _BAD_ATTRS = {"connection", "bind", "get_bind", "exec_driver_sql", "raw_connection", "dbapi_connection", "environ",
               "getenv", "_session", "cursor"}
 
