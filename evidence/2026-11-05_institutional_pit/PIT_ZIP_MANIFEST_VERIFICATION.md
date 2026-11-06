@@ -1,5 +1,8 @@
 # PIT review zip：純讀取式 manifest 驗證
 
+> **2026-11-06 更新：這份驗證針對前一版 zip（程式 commit `678b280`，SHA-256 `6b9af1f8…bd6cb`），已被取代。** 獨立審查之後 PIT 程式變了（見 `INDEPENDENT_REVIEW_REQUEST.md`），新 zip 還沒有用同樣的獨立腳本逐項驗證；新 zip 的內部一致性只由建置時的斷言檢查。下面的 `E:/aqt-integ` 一節仍然有效（工作樹沒有動），但它含的是舊 PIT 程式。
+
+
 - zip：`data/reports/PIT_institutional_review.zip`
 - zip SHA-256：`6b9af1f8d5330cdcee6d2d28af5ffe5167cf0f7be750fc12cdd7b6dbe7bfd6cb`
 - 驗證的 commit：`678b2809b93db7cb5d7485a4ccbd5a0e294b1bc6`

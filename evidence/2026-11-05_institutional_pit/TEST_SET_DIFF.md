@@ -6,8 +6,8 @@
 | PR #7 | 153 | main + 15 |
 | PR #8 | 154 | main + 16 |
 | PR #9 | 180 | PR #7 + 27 |
-| PIT 本版 | 325 | main + 187（資料集辨識、稽核邊界、指紋等價、受控資料存取層與匯入圖、鎖定檔） |
-| 全部暫時整合 | 401 | PIT + PR #7 15 + PR #8 16 + PR #9 27 + 整合測試 |
+| PIT 本版（`ec1e43a`） | 354 | main + 216（資料集辨識、稽核邊界、指紋等價、受控資料存取層與匯入圖、鎖定檔，以及 raw_payloads／quality provenance 的 29 項） |
+| 全部暫時整合 | 401（**舊版，不適用於本版**） | 舊 PIT（`34e6721`）+ PR #7 15 + PR #8 16 + PR #9 27 + 整合測試；本版未重新整合 |
 
 PIT 分支基於 main，不含 PR #7、#8、#9 的測試，所以不是 170 或 180。
 
@@ -20,11 +20,13 @@ PIT 分支基於 main，不含 PR #7、#8、#9 的測試，所以不是 170 或 
 ## 整合失敗
 見 `INTEGRATION_FAILURES.md`。
 
-## 新增測試清單（PIT 分支，187 項）
+## 新增測試清單（PIT 分支，216 項）
 - `test_a_capability_opens_only_its_own_tables[DISPLAY-margin_trades]`
 - `test_a_capability_opens_only_its_own_tables[DISPLAY-valuations]`
 - `test_a_capability_opens_only_its_own_tables[OPERATIONS_METADATA-margin_trades]`
 - `test_a_capability_opens_only_its_own_tables[OPERATIONS_METADATA-valuations]`
+- `test_a_declared_dataset_issue_still_works`
+- `test_a_flag_known_only_after_the_decision_does_not_touch_the_earlier_decision`
 - `test_a_read_without_a_purpose_or_with_a_foreign_handle_fails_closed`
 - `test_a_strategy_finds_no_connection_raw_sql_or_unknown_dataset`
 - `test_an_undeclared_dataset_fails_closed_like_a_restricted_one[JobRun]`
@@ -97,6 +99,16 @@ PIT 分支基於 main，不含 PR #7、#8、#9 的測試，所以不是 170 或 
 - `test_next_day_sees_the_revision_only_after_it_was_observed`
 - `test_no_research_command_builds_its_own_connection`
 - `test_no_scanner_exists_yet_outside_the_guard`
+- `test_observed_payloads_needs_an_aware_cutoff[None]`
+- `test_observed_payloads_needs_an_aware_cutoff[cutoff1]`
+- `test_observed_payloads_refuses_every_other_dataset[TWSE_INSTITUTIONAL]`
+- `test_observed_payloads_refuses_every_other_dataset[]`
+- `test_observed_payloads_refuses_every_other_dataset[raw_payloads]`
+- `test_observed_payloads_refuses_every_other_dataset[tpex_margin]`
+- `test_observed_payloads_refuses_every_other_dataset[twse_margin]`
+- `test_observed_payloads_refuses_every_other_dataset[twse_quotes]`
+- `test_observed_payloads_refuses_every_other_dataset[twse_valuation]`
+- `test_observed_payloads_returns_only_what_had_been_fetched_by_the_cutoff`
 - `test_only_the_controlled_services_open_restricted_datasets`
 - `test_only_the_named_operational_modules_mention_the_tables`
 - `test_only_the_runners_own_the_engine_and_the_settings`
@@ -105,6 +117,20 @@ PIT 分支基於 main，不含 PR #7、#8、#9 的測試，所以不是 170 或 
 - `test_proposed_migration_applies_and_reverts_without_touching_the_chain`
 - `test_pure_technical_backtest_still_runs`
 - `test_quality_check_is_an_audit_service`
+- `test_quality_issues_about_restricted_datasets_are_invisible_to_research`
+- `test_quality_issues_cannot_be_selected_directly_by_research`
+- `test_raw_payload_marker_is_only_a_number`
+- `test_raw_payloads_cannot_be_selected_directly_by_research[aggregate]`
+- `test_raw_payloads_cannot_be_selected_directly_by_research[column]`
+- `test_raw_payloads_cannot_be_selected_directly_by_research[count]`
+- `test_raw_payloads_cannot_be_selected_directly_by_research[cte]`
+- `test_raw_payloads_cannot_be_selected_directly_by_research[join]`
+- `test_raw_payloads_cannot_be_selected_directly_by_research[plain]`
+- `test_raw_payloads_cannot_be_selected_directly_by_research[scalar_subquery]`
+- `test_raw_payloads_cannot_be_selected_directly_by_research[subquery_in_where]`
+- `test_raw_payloads_cannot_be_selected_directly_by_research[table_object]`
+- `test_raw_payloads_cannot_be_selected_directly_by_research[union]`
+- `test_raw_payloads_get_and_write_and_guarded_entries_are_refused_too`
 - `test_raw_sql_inside_research_fails_closed_whatever_it_says[/* margin_trades */ select 1]`
 - `test_raw_sql_inside_research_fails_closed_whatever_it_says[SELECT   *\n\tFROM\n   MARGIN_TRADES]`
 - `test_raw_sql_inside_research_fails_closed_whatever_it_says[SELECT * FROM margin_trades]`
@@ -199,12 +225,15 @@ PIT 分支基於 main，不含 PR #7、#8、#9 的測試，所以不是 170 或 
 - `test_stored_table_would_have_leaked_the_revision`
 - `test_technical_views_are_unchanged`
 - `test_the_api_does_not_reach_research_and_research_does_not_reach_the_api`
+- `test_the_data_version_ignores_restricted_derived_issues_and_sees_declared_ones`
 - `test_the_guard_does_not_read_sql_text_at_all`
+- `test_the_narrow_interface_is_exactly_this_list__a_new_door_needs_a_review`
 - `test_the_proposed_research_role_never_grants_the_restricted_tables`
 - `test_the_real_session_never_enters_research_code`
 - `test_the_research_allowlist_holds_no_restricted_table_and_no_ingest_or_audit_data`
 - `test_universe_thresholds_do_not_come_from_the_environment`
 - `test_unknown_capability_grants_nothing`
 - `test_unknown_capability_name_still_grants_nothing`
+- `test_untrusted_strategy_code_in_the_same_process_is_a_hard_limit__not_a_protected_case`
 - `test_unusable_response_is_not_a_version`
 - `test_without_a_research_login_the_fallback_is_loud`

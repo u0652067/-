@@ -7,7 +7,7 @@
 
 | | 條件 | 怎麼確認 |
 |---|---|---|
-| **C1** | 研究只走受控的 `ResearchSession` 路徑 | 程式在 main 上（PIT 已合併）；`tests/test_research_boundary.py` 與 `tests/test_observed_pit.py` 在 CI／本機通過 |
+| **C1** | 研究只走受控的 `ResearchSession` 路徑（含 raw_payloads、data_quality_issues 的窄介面；狀態：「PIT 防護未完成：raw_payloads／quality provenance／同程序策略信任邊界待處理」，前兩項已實作待再審，第三項為硬限制） | 程式在 main 上（PIT 已合併）；`tests/test_research_boundary.py` 與 `tests/test_observed_pit.py` 在 CI／本機通過 |
 | **C2** | 正在執行的是特定的容器映像：由合併後的 main commit 建出的 `aqt-backend:main-<commit>`，基底映像以 digest 釘住，`requirements.lock` 含雜湊並以 `--require-hashes` 安裝 | `/api/health` 的 `build_commit` 與 `schema.match`；`docker image inspect` 的 revision 標籤；`pip freeze` 與鎖定檔相同 |
 | **C3** | 研究命令使用資料庫角色 `aqt_research`（沒有三張受限表的權限），而且**研究在沒有應用程式登入的環境裡執行** | 角色已建立；研究服務的環境變數只有 `AQT_RESEARCH_DATABASE_URL`；沙箱與正式環境各做過「用該登入讀三張表被資料庫拒絕」的驗證 |
 
@@ -32,9 +32,10 @@
 | 保護 | 不保護 |
 |---|---|
 | 研究入口拿到的是 `ResearchSession`：沒有連線、`bind`、`commit`、`query`、`exec_driver_sql`；原生 SQL、DDL 拒絕 | 研究入口**外**的程式碼寫的原生 SQL（不分類） |
-| 受限資料集（法人、融資券、估值）與不在允許清單的資料表一律拒絕；寫入只准研究自己的紀錄表；必須宣告用途 | **允許清單內的資料表，是否依 `available_at` 過濾，由 `DataView` 負責，`ResearchSession` 不檢查。** 例如研究程式直接查 `raw_payloads` 而沒有加 `fetched_at <= 決策時間`，守門不會攔 |
+| 受限資料集（法人、融資券、估值）與不在允許清單的資料表一律拒絕；寫入只准研究自己的紀錄表；必須宣告用途 | **允許清單內的資料表，是否依 `available_at` 過濾，由 `DataView` 負責，`ResearchSession` 不檢查。** 例如研究程式直接查 `financial_statements` 而沒有加 `available_at <= 決策時間`，守門不會攔（`raw_payloads`、`data_quality_issues` 已不在清單內，不屬於這一類） |
 | 研究邏輯的匯入圖碰不到資料庫、設定、ingest、稽核模組、API；語法測試禁止驅動程式、環境變數、動態匯入、`eval` | 沒有被測試覆蓋的新模組（新模組要靠測試與審查，不會自動被約束；匯入圖與語法測試會掃描 `aqt.research.*`） |
 | 稽核服務只回摘要、研究內拒絕、結果標記且不可被研究入口接收 | `AuditRecord` 被取出成普通 dict 之後的傳遞（研究邏輯本身匯入不到稽核模組，這是補償） |
+| `raw_payloads` 與 `data_quality_issues` 只經窄介面（見第三節） | 研究外的程式、稽核服務、API 對這兩張表的讀寫（本來就是它們的工作） |
 | 掃描器若出現，必須通過測試才算接上守門 | — |
 
 ### 威脅 2：同一個 Python 程序裡有意繞過的惡意程式碼
@@ -50,10 +51,12 @@ Python 在同一個程序內做不到隔離。要有保證，只能把研究放�
 | **只有 C3 成立時**：以 `aqt_research` 登入的連線，資料庫本身拒絕讀三張受限表，也不能改研究以外的資料 | 應用程式登入（ingest、API、稽核服務都用它）、`postgres` 超級使用者、`psql`、`pg_dump`、備份檔、`/data/raw` 的原始回應副本、任何知道密碼的人 |
 | — | C3 不成立時：**完全不保護**。目前就是這個狀態 |
 
-## 三、有一些資料本來就不在保護內
-- `raw_payloads` 在研究允許清單內，因為 `institutional_as_observed` 要用它重建「決策時已收到的版本」。它含法人、融資券、估值的原始回應。保護它的是 `fetched_at <= 決策時間` 的過濾規則（在 `observed.py`），**不是**資料庫權限。
-- `data_quality_issues` 由 `quality.check_institutional` 寫入（稽核服務），研究會讀它。內容是從受限資料導出的旗標，不是原始值。
-- API 的 `?purpose=display` 會回傳原始法人值（帶 `X-PIT-Not-For-Research`）。
+## 三、特別資料表（本輪更正）
+前一版曾寫「`raw_payloads` 與 `data_quality_issues` 在研究允許清單內」。**那個設計有缺陷，已更正，待再審**：
+- `raw_payloads` **不在**研究允許清單。研究只能經 `ResearchSession.observed_payloads`（兩個法人資料集、來源比對、`fetched_at <= decision_at` 在方法內套用）與 `raw_payload_marker`（一個數字）。直接 select 一律被 `ResearchSession` 拒絕。這個限制由 `ResearchSession` 與測試強制，**不是**資料庫權限（C3 才是）。
+- `data_quality_issues` **不在**研究允許清單。研究只能經 `quality_view(known_at)`：`dataset` 白名單（`daily_prices`、`corporate_actions`、`trading_restrictions`、`market_indices`）加上 `known_at`／`effective_at` 截止。由受限資料導出的旗標與未宣告的來源一律不可見。限制：資料表沒有來源欄位，所以是整類排除。
+- 同程序：`ResearchSession._session` 可被同一程序的程式碼存取。**硬限制：不受信任的策略程式碼不可在持有 Session 的同一程序執行。** 只有本倉庫內經審查的策略是被支持的情況。
+- API 的 `?purpose=display` 仍會回傳原始法人值（帶 `X-PIT-Not-For-Research`）。
 
 ## 四、使用規則
 1. 任何文件、PR、回報提到「防護」時，必須說明是 C1、C2、C3 的哪幾項成立。

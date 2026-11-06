@@ -1,6 +1,13 @@
 # 受控資料邊界與威脅模型
 
-**狀態：PIT 防護部分完成：正常研究路徑已無繞過入口，待獨立審查（對同一程序中惡意程式碼無法隔離；未整合至 PR #7／#8／#9 前不可宣稱正式防護）。**
+**狀態：PIT 防護未完成：raw_payloads／quality provenance／同程序策略信任邊界待處理。**
+
+本輪（commit 見 `INDEPENDENT_REVIEW_REQUEST.md`）針對獨立審查的三項發現：
+1. `raw_payloads` 已移出研究允許清單，改為窄介面（見下「raw_payloads 與 data_quality_issues：窄介面」）——已實作，待再審。
+2. `data_quality_issues` 已移出研究允許清單，改為帶來源與時間規則的 view——已實作，待再審；**沒有 schema 層的來源欄位**（提案，未套用），目前靠 `dataset` 白名單 fail closed。
+3. 同程序策略信任邊界：**硬限制，沒有實作隔離**；只加測試與文件，並提出最小獨立 runner 設計（下，未實作）。
+
+在審查者確認前，不使用「已防護」一詞。未整合至 PR #7／#8／#9 前不可宣稱正式防護。
 
 ## 兩種威脅，要分開看
 | | 威脅 | 這個設計的立場 |
@@ -130,12 +137,45 @@
 - `test_table_audit_entry_is_allowed_and_refused_in_research`
 - `test_the_research_allowlist_holds_no_restricted_table_and_no_ingest_or_audit_data`
 
+## raw_payloads 與 data_quality_issues：窄介面
+審查指出：先前 `raw_payloads` 在通用允許清單內，但它可能含法人／融資券／估值的原始回應；`data_quality_issues` 也在清單內，卻可能由受限資料導出。兩者都已移出 `RESEARCH_READ_TABLES`，研究直接 `select` 任何一張都被 `ResearchSession` 拒絕（`not on the research allowlist`），不論是 `select`、聚合、子查詢、CTE、union、join、`get`、寫入。
+
+**raw_payloads**——只有 `ResearchSession.observed_payloads(dataset, since=, as_of=, decision_at=)`：
+- 資料集只限 `twse_institutional`、`tpex_institutional`，並且 `source` 必須是對應的 `twse`／`tpex`；其他名稱（含大小寫變形、空字串、`raw_payloads`）拒絕。
+- `fetched_at <= decision_at`、`http_status=200`、`parse_status='OK'` 與每日取最新版，都在方法**內部**套用，呼叫端不能省略；`decision_at` 缺或無時區拒絕。
+- `raw_payload_marker()` 只回傳最大 id（資料版本標記，一個數字），不回傳內容。
+- `ResearchSession` 的公開方法集合被測試固定：新增一個方法就是新增一道門，必須同時修改測試並審查。
+
+**data_quality_issues**——只有 `quality_view(known_at)`，一個把規則包在裡面的子查詢：
+- 來源規則：`dataset` 必須在 `RESEARCH_QUALITY_DATASETS`（`daily_prices`、`corporate_actions`、`trading_restrictions`、`market_indices`）。`institutional_trades`、`margin_trades`、`valuations`（受限資料導出的旗標）與**任何未宣告的值**一律不可見——fail closed。
+- 時間規則：給了決策時間，就要 `known_at <= 決策時間` 且 `effective_at <= 決策時間`。修訂後才知道的旗標不會影響較早的回測、因子、選股。
+- `universe`（`ERROR` 排除）、`tradability`（`blocks_backtest`）與 `fingerprint`（資料版本）都改讀這個 view；指紋因此不再包含受限導出的旗標，也不會因它們改變。
+- 只有 `quality_view()` 建出的物件被辨識為已審查（內部標記）；手工建一個同名子查詢仍被拒絕。
+- 限制：資料表沒有「由哪個版本的受限資料導出」的欄位，所以是整類排除，不是逐筆判斷。補上來源與版本欄位需要 migration（提案，未套用、不在 alembic 版本鏈）。品質檢查 `check_institutional` 的旗標因此不能給研究使用；它仍可供稽核服務。
+
+直接測試（`tests/test_pit_provenance.py`，全部通過）：
+- raw_payloads 直接讀取：`test_raw_payloads_cannot_be_selected_directly_by_research`（10 種寫法）、`test_raw_payloads_get_and_write_and_guarded_entries_are_refused_too`
+- 窄介面：`test_observed_payloads_returns_only_what_had_been_fetched_by_the_cutoff`、`test_observed_payloads_refuses_every_other_dataset`（7 種名稱）、`test_observed_payloads_needs_an_aware_cutoff`、`test_raw_payload_marker_is_only_a_number`、`test_the_narrow_interface_is_exactly_this_list__a_new_door_needs_a_review`
+- quality：`test_quality_issues_cannot_be_selected_directly_by_research`、`test_quality_issues_about_restricted_datasets_are_invisible_to_research`、`test_a_declared_dataset_issue_still_works`、`test_a_flag_known_only_after_the_decision_does_not_touch_the_earlier_decision`、`test_the_data_version_ignores_restricted_derived_issues_and_sees_declared_ones`
+- 信任邊界：`test_untrusted_strategy_code_in_the_same_process_is_a_hard_limit__not_a_protected_case`
+
+## 同程序策略的信任邊界（硬限制）與最小獨立 runner 設計
+**硬限制：不受信任的策略程式碼不可在持有 Session 的同一程序內執行。** `ResearchSession._session` 是普通的私有屬性；從它可以拿到連線、bind 與所有資料表，`gc`、`ctypes`、環境變數也都碰得到。研究入口的 `research_guard` 只是 contextvar，不是邊界。能被支持的情況只有「本倉庫內經過審查的策略程式」。外來策略、外掛、機器產生未審的程式碼，在做到下面的設計之前，不得執行，文件也不得說這個邊界能保護它們。
+
+最小設計（**只是設計，沒有實作程序隔離**）：
+1. 兩個程序：**資料伺服器**（受信任，持有 Session 與憑證）與 **runner**（執行策略，不持有任何應用程式憑證）。runner 的環境變數為空，執行在沒有資料庫網路路徑的容器（獨立 compose 網路）、唯讀檔案系統、無網路。
+2. 兩者之間只有一條通道（pipe 或 Unix socket），只傳固定的 RPC：`DataView` 的公開方法（價格、指標、universe、`institutional_observed` 等）。runner 拿到的 `view` 是代理物件，沒有 `_s`；回傳值是純資料（DataFrame 序列化）。
+3. 回測引擎留在資料伺服器；每個決策日把「截至決策時間的 `view`」交給 runner 執行 `target_weights`，只取回權重。
+4. 資料庫端另有 `aqt_research` 角色（沒有三張表權限）作第二道，因為伺服器程序本身也只需要研究表。
+5. 驗收測試：runner 內 `os.environ` 沒有任何連線字串；嘗試連資料庫逾時／拒絕；RPC 方法清單被測試固定；試圖呼叫清單外的方法被伺服器拒絕。
+代價：每個決策日的序列化與程序往返；`Strategy` 介面不變，所以現有策略可移植。這一輪不實作。
+
 ## 仍未解決的威脅模型
-1. **同一程序的惡意程式碼**（威脅 2）：不隔離。
+1. **同一程序的惡意程式碼**（威脅 2）：不隔離；上述為硬限制。
 2. **研究外的原生 SQL 不分類**：研究入口外、沒有 capability 的 `text("select * from margin_trades")` 目前不會被擋（有測試記錄）。補償是研究內拒絕所有原生 SQL，以及固定能提到這三張表與持有 capability 的模組。
 3. **原生 DBAPI 游標、`psql`、有資料庫權限的人**不經過任何 SQLAlchemy 事件。
 4. **研究與應用程式同程序、同環境變數**：真正的憑證移除需要程序分離或資料庫角色，未授權、未做。
-5. **稽核結果寫入 `data_quality_issues`**，研究會讀到由受限資料導出的旗標（不是原始值）。
+5. **`data_quality_issues` 沒有來源欄位**：先前研究會讀到由受限資料導出的旗標；現在整類排除（`dataset` 白名單），但要逐筆判斷（保留合法旗標）需要 schema 欄位，提案未套用。另：稽核服務仍會寫入這張表，研究只經 view 讀。
 6. **API**：`/api/stocks/{code}/institutional?purpose=display` 仍回傳原始值（有 `X-PIT-Not-For-Research` 標頭與 `pit_warning`），程序外的使用者無法控制。
 7. **鎖定檔的雜湊只涵蓋 linux/amd64**；基底映像 digest 若被移除則無法重建。
 8. **五組一致不是證明沒有其他非決定性。**
