@@ -312,6 +312,14 @@ def _walk(node):
         yield from _walk(child)
 
 
+# Tables research may never read directly. This set is checked BEFORE the allowlist and wins over it: adding a name to
+# RESEARCH_READ_TABLES does not open it (a test also fails if the two sets overlap). Reopening one of these needs a
+# new narrow interface and a review, not a one-word change.
+#   raw_payloads       original responses of the restricted datasets -> ResearchSession.observed_payloads only
+#   data_quality_issues derived from them, no provenance column      -> quality_view() only
+RESEARCH_FORBIDDEN_TABLES = frozenset(RESTRICTED_TABLES) | {"raw_payloads", "data_quality_issues"}
+
+
 def _tables_of(clause) -> tuple[set[str], bool]:
     names, raw = set(), False
     if isinstance(clause, (str, bytes)):
@@ -356,6 +364,10 @@ class ResearchSession:
         for name in sorted(names):
             if name in RESTRICTED_TABLES:
                 raise DatasetNotAllowed(refusal(name))
+            if name in RESEARCH_FORBIDDEN_TABLES:  # wins over the allowlist
+                raise DatasetNotAllowed(f"{name} is not on the research allowlist (a forbidden table: the allowlist cannot "
+                                        "open it): PIT revision-time risk. Use the narrow interface "
+                                        "(observed_payloads / quality_view).")
             if name not in RESEARCH_READ_TABLES:
                 raise DatasetNotAllowed(_refuse_unknown(name))
         if write or getattr(statement, "is_dml", False):
@@ -415,7 +427,7 @@ class ResearchSession:
                                     f"risk (only {sorted(OBSERVED_DATASETS)} through the observed-data path)")
         if decision_at is None or getattr(decision_at, "tzinfo", None) is None:
             raise DatasetNotAllowed("observed_payloads needs a timezone-aware decision_at: PIT revision-time risk")
-        q = (select(RawPayload.id, RawPayload.data_date, RawPayload.fetched_at, RawPayload.content_gz)
+        q = (select(RawPayload.id, RawPayload.data_date, RawPayload.fetched_at, RawPayload.content_gz, RawPayload.sha256)
              .where(RawPayload.source == OBSERVED_DATASETS[dataset], RawPayload.dataset == dataset,
                     RawPayload.data_date > since, RawPayload.data_date <= as_of,
                     RawPayload.fetched_at <= decision_at, RawPayload.http_status == 200,

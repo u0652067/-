@@ -9,6 +9,7 @@ decision time from append-only raw_payloads, using `fetched_at`. No observation 
 later is therefore empty for past decisions, which is the intended fail-closed result.
 """
 import gzip
+import hashlib
 import json
 from datetime import date, datetime, timedelta
 
@@ -45,7 +46,10 @@ def institutional_as_observed(session: Session, security_ids: list[int], as_of: 
         raws = session.observed_payloads(tag, since=since, as_of=as_of, decision_at=decision_at)
         parse = _PARSERS[market]
         for raw in raws:
-            for r in parse(json.loads(gzip.decompress(raw.content_gz)), raw.data_date).records:
+            body = gzip.decompress(raw.content_gz)
+            if hashlib.sha256(body).hexdigest() != raw.sha256:  # a stored response that no longer matches its hash
+                raise ValueError(f"raw_payloads id {raw.id}: content does not match its sha256 (fail closed)")
+            for r in parse(json.loads(body), raw.data_date).records:
                 if r.code in codes:
                     rows.append((codes[r.code], raw.data_date, r.foreign_net, r.trust_net, r.dealer_net, r.total_net,
                                  raw.fetched_at, raw.id))

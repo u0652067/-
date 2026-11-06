@@ -243,3 +243,105 @@ def test_untrusted_strategy_code_in_the_same_process_is_a_hard_limit__not_a_prot
         # ...but only while the guard context is active: the guard is a contextvar, not a boundary
     doc = cap.__doc__
     assert "must not run in the same process" in doc and "separate runner" in doc
+
+
+# ------------------------------------------------------------------ structural anti-regression: the forbidden set wins
+def test_the_forbidden_set_wins_over_the_allowlist(engine, market, monkeypatch):
+    """Adding a name back to RESEARCH_READ_TABLES must not reopen the hole."""
+    monkeypatch.setattr(cap, "RESEARCH_READ_TABLES", frozenset(cap.RESEARCH_READ_TABLES | {"raw_payloads", "data_quality_issues"}))
+    with session_scope(engine) as s:
+        r = as_research_session(s)
+        for model in (RawPayload, DataQualityIssue):
+            for call in (lambda: r.execute(select(model)), lambda: r.scalars(select(model.id)), lambda: r.scalar(select(func.count()).select_from(model)),
+                         lambda: r.get(model, 1)):
+                with pytest.raises(DatasetNotAllowed, match="not on the research allowlist.*PIT revision-time risk"):
+                    call()
+        # the reviewed doors still work, because they do not go through the allowlist
+        assert isinstance(r.raw_payload_marker(), (int, type(None)))
+        r.execute(select(quality_view().c.id)).all()
+
+
+def test_forbidden_and_allowed_sets_are_disjoint_and_cover_the_known_holes():
+    assert not (cap.RESEARCH_READ_TABLES & cap.RESEARCH_FORBIDDEN_TABLES)
+    assert cap.RESEARCH_FORBIDDEN_TABLES >= set(cap.RESTRICTED_TABLES) | {"raw_payloads", "data_quality_issues"}
+    assert not (cap.RESEARCH_WRITE_TABLES & cap.RESEARCH_FORBIDDEN_TABLES)
+    assert not ({d for d in cap.RESEARCH_QUALITY_DATASETS} & (set(cap.RESTRICTED_TABLES) | {"raw_payloads", "data_quality_issues"}))
+
+
+def test_the_forbidden_check_runs_before_the_allowlist_check_in_the_source():
+    import inspect
+    src = inspect.getsource(ResearchSession._check)
+    assert src.index("RESEARCH_FORBIDDEN_TABLES") < src.index("RESEARCH_READ_TABLES")
+
+
+# ------------------------------------------------------------------ the observed-data interface, vector by vector
+def _body(total):
+    return json.dumps({"stat": "OK", "fields": ["證券代號", "三大法人買賣超股數"], "data": [["2330", total]]}, ensure_ascii=False).encode()
+
+
+def _insert_version(engine, d, fetched_at, body, *, dataset="twse_institutional", source="twse", sha=None):
+    with engine.begin() as c:
+        return c.execute(text(
+            "INSERT INTO raw_payloads (source, dataset, url, params, data_date, fetched_at, http_status, sha256, "
+            "content_gz, parse_status) VALUES (:src,:ds,'t','{}',:d,:f,200,:h,:g,'OK') RETURNING id"),
+            {"src": source, "ds": dataset, "d": d, "f": fetched_at, "h": sha or hashlib.sha256(body).hexdigest(),
+             "g": gzip.compress(body)}).scalar()
+
+
+def test_the_2215_revision_never_reaches_a_1745_decision(engine, market):
+    """source, endpoint (dataset), version time, cutoff and content hash, one by one."""
+    d = market.dates[0]
+    first, revised = _body("100"), _body("999,999")
+    a = _insert_version(engine, d, at_tpe(d, time(17, 45)), first)
+    b = _insert_version(engine, d, at_tpe(d, time(22, 15)), revised)
+    wrong_source = _insert_version(engine, d, at_tpe(d, time(17, 50)), _body("1"), source="tpex")  # right endpoint tag, wrong source
+    other_endpoint = _insert_version(engine, d, at_tpe(d, time(17, 50)), _body("2"), dataset="twse_margin")  # right source, wrong endpoint
+    since = d - timedelta(days=3)
+    with session_scope(engine) as s:
+        r = as_research_session(s)
+        at = lambda t: r.observed_payloads("twse_institutional", since=since, as_of=d, decision_at=at_tpe(d, t))  # noqa: E731
+        for t in (time(17, 45), time(18, 0), time(22, 14, 59)):
+            (row,) = at(t)
+            assert row.id == a and row.fetched_at == at_tpe(d, time(17, 45))  # version time
+            body = gzip.decompress(row.content_gz)
+            assert body == first and b"999,999" not in body  # the revised value is not in what the 17:45 decision got
+            assert hashlib.sha256(body).hexdigest() == row.sha256  # content hash
+        assert at(time(17, 44)) == []  # before anything was fetched
+        (row,) = at(time(22, 15))
+        assert row.id == b and gzip.decompress(row.content_gz) == revised  # from 22:15 on the revision is the version
+        for t in (time(17, 45), time(22, 15), time(23, 59)):
+            assert {x.id for x in at(t)}.isdisjoint({wrong_source, other_endpoint})  # source and endpoint
+        # a decision date earlier than the data date sees nothing of that day
+        assert r.observed_payloads("twse_institutional", since=since, as_of=d - timedelta(days=1),
+                                   decision_at=at_tpe(d, time(23, 59))) == []
+
+
+def test_institutional_as_observed_gives_the_1745_value_at_1745_and_the_revision_after_2215(engine, market):
+    from aqt.data import observed
+    from aqt.data.sources import twse
+    d = market.dates[0]
+    with engine.begin() as c:  # the real (synthetic-market) response of that day; its own fetched_at is "now", so after every cutoff below
+        first = json.loads(gzip.decompress(c.execute(text(
+            "SELECT content_gz FROM raw_payloads WHERE dataset='twse_institutional' AND data_date=:d"), {"d": d}).scalar()))
+    second = json.loads(json.dumps(first))
+    k = [n for n, f in enumerate(second["fields"]) if "三大法人買賣超" in f][0]
+    code = second["data"][0][0]
+    before = int(twse.parse_institutional(first, d).records[0].total_net)
+    second["data"][0][k] = "999,999"
+    enc = lambda x: json.dumps(x, ensure_ascii=False).encode()  # noqa: E731
+    _insert_version(engine, d, at_tpe(d, time(17, 45)), enc(first))
+    _insert_version(engine, d, at_tpe(d, time(22, 15)), enc(second))
+    with session_scope(engine) as s:
+        sid = s.scalar(select(Security.id).where(Security.market == "TWSE", Security.code == code))
+        got = lambda t: observed.institutional_as_observed(s, [sid], d, at_tpe(d, t)).query("d == @d").total_net.tolist()  # noqa: E731
+        assert got(time(17, 44)) == [] and got(time(17, 45)) == [before] and got(time(22, 14)) == [before]
+        assert got(time(22, 15)) == [999999] != [before]
+
+def test_a_stored_response_that_does_not_match_its_hash_fails_closed(engine, market):
+    from aqt.data import observed
+    d = market.dates[0]
+    _insert_version(engine, d, at_tpe(d, time(17, 45)), _body("100"), sha="0" * 64)
+    with session_scope(engine) as s:
+        sid = s.scalar(select(Security.id).where(Security.market == "TWSE").limit(1))
+        with pytest.raises(ValueError, match="does not match its sha256"):
+            observed.institutional_as_observed(s, [sid], d, at_tpe(d, time(23, 0)))
