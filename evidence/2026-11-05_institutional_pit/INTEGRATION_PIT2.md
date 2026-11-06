@@ -1,8 +1,8 @@
-# 新的暫時整合：PR #7 → PR #9 → PIT `b2f7b91` → PR #8
+# 新的暫時整合：PR #7 → PR #9 → PIT → PR #8（第五輪更新：再併入更新後的 PIT，加整合修補 2）
 
-**這是暫時驗證，不是合併。** 沒有推送、沒有合併任何 PR、沒有 migration、沒有碰正式資料庫或容器。舊的 `E:/aqt-integ`（`tmp/integ-all`，HEAD `d602d11`，10 個未提交修改）完全沒動，結束時再次核對仍相同。
+**這是暫時驗證，不是合併。** 沒有推送、沒有合併任何 PR、沒有 migration、沒有碰正式資料庫或容器。舊的 `E:/aqt-integ`（`tmp/integ-all`，HEAD `d602d11`，10 個未提交修改）完全沒動。
 
-> 8 個手動衝突與整合修補每一段的審查（三方 blob、採用邏輯、可能丟失的行為、對應測試、檔案／函式／行號）見 `INTEGRATION_CONFLICT_REVIEW.md`。
+> 8 個手動衝突（步驟 3、4）加上第五輪的 1 個（步驟 5）、以及整合修補每一段的審查（三方 blob、採用邏輯、可能丟失的行為、對應測試、檔案／函式／行號）見 `INTEGRATION_CONFLICT_REVIEW.md`。
 
 ## 工作樹
 | 項目 | 值 |
@@ -10,6 +10,7 @@
 | 路徑／分支 | `E:/aqt-integ-pit2`／`tmp/integ-pit2`（只在本機） |
 | 起點 | `origin/main` `cbd07ba6773285cfe12cc49aa014f157542da988` |
 | 測試用 `.env` | 由 `.env.example` 複製（未提交、被 `.gitignore` 忽略）；測試資料庫密碼是用完即丟的 `throwaway-test-only`，不是任何真實密碼 |
+| 上一輪的終點 | tag `tmp-pit2-round3-4d11b6e`（`4d11b6e`，PIT `b2f7b91`，436 passed）：第四輪審查用的版本，保留在歷史中 |
 | 第一輪（已被取代） | tag `tmp-pit2-first-pass-ec1e43a`：用 PIT `ec1e43a` 整合，只跑了未設定 seed：430 passed。之後 PIT 又加了防回歸測試與 `RESEARCH_FORBIDDEN_TABLES`，所以整個重做；下面是最終版 |
 
 ## commit 順序（`merge_log.txt`）
@@ -20,6 +21,8 @@
 | 3 | 併入 PIT `b2f7b9168fc287402412c6e24f8d2e3680d3632e` | `85f9457` | `60e73f4ba243a8bbcfb223590fb7c81cc071d1af`（merge） | 2 個，見下 |
 | 4 | 併入 PR #8（`claude/phase2-research`） | `60e73f4`；PR #8 `5c894ae386aea8cd6c9e5cfb64c49541dea1e928` | `db3b1ef9f29a935056cb8870a806cc00ae0147e5`（merge） | 6 個，見下 |
 | 5 | 整合修補（一個 commit） | `db3b1ef` | `4d11b6e6fd1818156fef1532ec6b3166dada0387` | — |
+| 6 | **（第五輪）** 併入更新後的 PIT `79860d30ba652b084664356ab4d20c19b663afcb` | `4d11b6e` | `1456b7bcdb0efd64ab759efc164285b8d492c892`（merge） | 1 個（`CHANGELOG.md`，兩邊保留） |
+| 7 | **（第五輪）** 整合修補 2：`factor-study`／`research-registry` 包 `ResearchSession`、CLI 分類表補 PR #7／#9 指令、整合專屬 CLI 入口測試 7 項 | `1456b7b` | `939c3be00561311f8fae489db8a13afad70ee93e` | — |
 
 本機的 PR #7、#9 比 GitHub 新（只多文件），因為禁止推送；整合用本機版本。
 
@@ -49,15 +52,18 @@
 - `test_reconciliation.py` 兩處、`test_research.py` 一處：測試資料修正（硬寫「最小的股票 id 一定有價格」、缺 `window`），斷言不變。
 - `test_observed_pit.py`：附加整合專屬測試 18 項（audit 服務在研究內被拒、審計結果不能進研究入口、因子研究入口被守門、PR #8 模組不碰受限表、table audit 入口）。內容與第一輪相同。
 
-## 測試矩陣（完整未截斷輸出：`seed_runs_v5/`）
-| 目標 | 種子 | 結果 |
-|---|---|---|
-| PIT `b2f7b91` | 未設定、0、1、15、39（五個獨立程序，各自全新測試資料庫） | 都是 **360 passed**，0 failed，0 skip |
-| 整合 `4d11b6e`（含 `b2f7b91`） | 未設定、0、1、15、39 | 都是 **436 passed**，0 failed，0 skip |
+## 測試矩陣（完整未截斷輸出：`seed_runs_v6/`）
+五個獨立程序（未設定、0、1、15、39），各自全新測試資料庫；PIT 與整合**循序**執行（它們共用一個測試資料庫容器，不能並行）。
+| 目標 | 結果 |
+|---|---|
+| PIT `79860d3`（含 `b2f7b91` 的全部測試，加角色 SQL 12 項、CLI 規則 7 項） | 五次都是 **379 passed**，0 failed，0 skip |
+| 整合 `939c3be` | 五次都是 **462 passed**，0 failed，0 skip |
 
-測試名單比較（`test_list_comparison.txt`）：五個 PIT 輸出彼此名單相同，五個整合輸出彼此名單相同；PIT 有而整合沒有的：**0**；整合有而 PIT 沒有的：**76** ＝ `test_reconciliation.py` 27 ＋ `test_research.py` 16 ＋ `test_schema_guard.py` 15（PR #7）＋ 整合專屬 `test_observed_pit.py` 18。360 ＋ 76 ＝ 436。**不是舊的 401。**
+測試名單比較（`test_list_comparison.txt`）：五個 PIT 輸出名單相同，五個整合輸出名單相同；PIT 有而整合沒有：**0**；整合有而 PIT 沒有：**83** ＝ `test_reconciliation.py` 27 ＋ `test_research.py` 16 ＋ `test_schema_guard.py` 15（PR #7）＋ 整合專屬 `test_observed_pit.py` 18 ＋ 整合 CLI 入口 `test_integration_cli_entries.py` 7。379 ＋ 83 ＝ 462。
 
 ## 這個驗證沒有證明的
+- 沒有執行 `rehearsal2b`、no-cache main 映像重建或任何部署（被禁止）。
+- 沒有用真實的研究資料庫登入跑任何東西（角色未套用）。
 - 沒有重新建置映像做 `--no-cache` 的 `pip freeze` 比對（鎖定檔與 Dockerfile 在整合裡沒有改，`test_lockfile_matches_the_environment_the_tests_run_in` 通過）。
 - 沒有在整合版上重跑 PR #7 的沙箱升降級演練（`rehearsal2b`）；那需要含防護的 main 映像，是 `PIT_INTEGRATION_PLAN.md` 步驟 3 與 5 的事。
 - 沒有另外演練 `0006` 的升級與降級；只有測試環境每次用 `alembic upgrade head` 建立資料庫成功（若有兩個 head 會失敗）。

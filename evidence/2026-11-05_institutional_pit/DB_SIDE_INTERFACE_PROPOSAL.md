@@ -1,0 +1,42 @@
+# 資料庫端窄介面提案（未套用、未授權）
+
+**這是設計與 migration 方案，不是授權。** 沒有任何東西被套用到任何資料庫（含測試以外的所有環境）。
+
+## 為什麼需要
+`backend/ops/research_role.sql` 現在對研究登入 `aqt_research` 完全不授與下面五張表的任何權限：
+
+| 表 | 為什麼 |
+|---|---|
+| `institutional_trades`、`margin_trades`、`valuations` | 固定規則時間（16:30／21:30／17:30）、修訂後只留最後一版，無法證明決策時已知 |
+| `raw_payloads` | 含這三個資料集的原始回應 |
+| `data_quality_issues` | 旗標可能由上面三張導出，資料表沒有來源與版本欄位 |
+
+前一版提案曾對 `raw_payloads`、`data_quality_issues` 授與 SELECT（因為應用層窄介面 `observed_payloads`／`quality_view` 需要讀它們）。這讓資料庫無法擋下這兩張表。這一版**移除**那兩個授權，研究登入在資料庫層對五張表一律 fail closed。
+
+**代價（要讓審查者清楚）：** 用這個角色連線時，目前的應用層窄介面會失敗（`permission denied`），因為它們透過呼叫者的連線讀這兩張表。受影響的是 `build_universe`、`blocked_securities`、資料版本指紋、`institutional_as_observed`、`raw_payload_marker`——也就是所有回測、評估與因子研究。所以：
+
+- 這個角色**現在不能被套用**；套用只會讓研究功能全部停擺。
+- **C3 現在不成立。** `SOURCE_OF_TRUTH.md` 的 C3 只有在「角色」與「資料庫端窄介面」兩者都真正套用、並且應用程式改為呼叫該介面之後才成立。
+
+## 設計：`research_api` 結構描述裡的三個函式
+檔案：`backend/alembic/proposed/0005c_research_api.py`（在 `proposed/`，**不在** alembic 版本鏈，`down_revision` 只是參考）。
+
+| 函式 | 做什麼 | 回傳 |
+|---|---|---|
+| `research_api.observed_payloads(dataset, since, as_of, decision_at)` | 只接受 `twse_institutional`（來源 `twse`）與 `tpex_institutional`（來源 `tpex`）；`decision_at` 不得為空；`fetched_at <= decision_at`、`http_status = 200`、`parse_status = 'OK'`、每個資料日取最新版 | `id, data_date, fetched_at, content_gz, sha256` |
+| `research_api.raw_payload_marker()` | 最大的 payload id | 一個數字 |
+| `research_api.quality_issues(known_at)` | 只含 `daily_prices`、`corporate_actions`、`trading_restrictions`、`market_indices`；`known_at` 非空時要求 `known_at` 與 `effective_at` 都不晚於它 | 明列欄位（不含 `detail`） |
+
+三個函式 `SECURITY DEFINER`、釘死 `search_path`、`REVOKE ALL … FROM PUBLIC`，只對 `aqt_research` 授與 `EXECUTE`，並對結構描述授與 `USAGE`。函式擁有者需要 `raw_payloads` 與 `data_quality_issues` 的 SELECT；研究登入沒有。白名單與 `aqt.capability` 的 `OBSERVED_DATASETS`、`RESEARCH_QUALITY_DATASETS` 逐字相同，`tests/test_research_role_sql.py::test_the_proposed_functions_keep_the_same_whitelists_as_the_application` 靜態比對。
+
+## 套用前要做的事（都未授權、未做）
+1. 審查函式本身：它們是新的一道門（`SECURITY DEFINER` 把擁有者的讀取權交給有限的過濾）。
+2. 應用程式端：`ResearchSession.observed_payloads`、`raw_payload_marker`、`quality_view` 改為呼叫這些函式（`func.research_api.…`），並讓測試以研究登入執行。目前**沒有**這個程式碼。
+3. 在拋棄式資料庫上同時建立擁有者角色、`aqt_research`、函式，用研究登入跑完整回測與因子研究，並證明直接讀五張表被資料庫拒絕、函式只回傳白名單內容。
+4. 研究命令必須在不含應用程式登入（`AQT_DATABASE_URL`）的環境執行，否則角色形同虛設（`PIT_INTEGRATION_PLAN.md` 步驟 7）。
+5. 正式庫：停服務、做驗證過的備份、由有管理權限的人執行；回退是 `DROP SCHEMA research_api CASCADE` 與取消角色。
+
+## 沒解決的
+- 同程序惡意程式碼仍然無法隔離（與角色無關）。
+- 即使全部做完，`raw_payloads` 的函式回傳的是兩個法人資料集的原始回應，這是設計上要提供的內容；它保證的是「決策時間之後取得的版本不會出現」，不是「看不到法人資料」。
+- 品質旗標仍是整類排除，不是逐筆判斷（要來源欄位的 migration，另案）。

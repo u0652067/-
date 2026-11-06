@@ -1,13 +1,25 @@
-﻿* 4d11b6e db3b1ef | tmp integ-pit2 fix-ups: 0006 down_revision 0005a, @audit_only on reconcile/table_audit, @guarded on run_study, test data, integration-only tests
-*   db3b1ef 60e73f4 5c894ae | tmp integ-pit2 step 4: merge PR #8 (hand-resolved CHANGELOG.md, TASKS.md, cli.py, dataview.py, evaluation.py; MIGRATION_PLAN_0004_0005.md kept from PR #7)
+﻿* 939c3be 1456b7b | tmp integ-pit2 fix-up 2: factor-study and research-registry hand research code a ResearchSession; CLI entry classification for PR #7/#9 commands; direct CLI entry tests
+*   1456b7b 4d11b6e 79860d3 | tmp integ-pit2 step 5: merge PIT 79860d3 (hand-resolved CHANGELOG.md)
 |\  
-| * 5c894ae af38704 | PHASE 2 research: first registered run, report and evidence
-| *   af38704 e105203 cbd07ba | Merge remote-tracking branch 'origin/main' into claude/phase2-research
-| |\  
-| * | e105203 babafb5 | Migration 0004/0005 rehearsal evidence and application plan
-| * | babafb5 3fdad77 | PHASE 2 research: candidate registry, factor studies, regimes, promotion gates
-* | |   60e73f4 85f9457 b2f7b91 | tmp integ-pit2 step 3: merge PIT b2f7b91 (hand-resolved CHANGELOG.md, engine.py)
-|\ \ \  
+| * 79860d3 ea24010 | Research role proposal fails closed for the five restricted or derived tables; DB-side interface proposal; CLI entry rules
+| * ea24010 27596de | Verifier output for the final review zip, final review request and status snapshot
+| * 27596de 5508cce | Remove outputs of a superseded verifier run (the final run is committed after the final zip)
+| * 5508cce 2b9910b | Docs: correct patch normalisation hash and the 0006 hunk hash in the conflict review
+| * 2b9910b 757cff9 | Docs: integration conflict review, independent read-only verifier, precise status wording
+| * 757cff9 cc9dc15 | Docs: third-round review request, status snapshot, manifest check of the new zip, tasks and changelog
+| * cc9dc15 b2f7b91 | Evidence: new temporary integration (PR #7, #9, PIT b2f7b91, PR #8), five-seed outputs, forbidden-table and observed-data tests documented
+* | 4d11b6e db3b1ef | tmp integ-pit2 fix-ups: 0006 down_revision 0005a, @audit_only on reconcile/table_audit, @guarded on run_study, test data, integration-only tests
+* |   db3b1ef 60e73f4 5c894ae | tmp integ-pit2 step 4: merge PR #8 (hand-resolved CHANGELOG.md, TASKS.md, cli.py, dataview.py, evaluation.py; MIGRATION_PLAN_0004_0005.md kept from PR #7)
+|\ \  
+| * | 5c894ae af38704 | PHASE 2 research: first registered run, report and evidence
+| * |   af38704 e105203 cbd07ba | Merge remote-tracking branch 'origin/main' into claude/phase2-research
+| |\ \  
+| * | | e105203 babafb5 | Migration 0004/0005 rehearsal evidence and application plan
+| * | | babafb5 3fdad77 | PHASE 2 research: candidate registry, factor studies, regimes, promotion gates
+* | | |   60e73f4 85f9457 b2f7b91 | tmp integ-pit2 step 3: merge PIT b2f7b91 (hand-resolved CHANGELOG.md, engine.py)
+|\ \ \ \  
+| | |_|/  
+| |/| |   
 | * | | b2f7b91 01bfe0f | Forbidden-table set wins over the allowlist; observed-data interface checks content hash
 | * | | 01bfe0f 6cffbe9 | Docs: second-round review request, review snapshot, tasks and changelog
 | * | | 6cffbe9 ec1e43a | Docs and evidence for the raw_payloads / quality provenance fix: threat model, source of truth, matrix, five-seed output

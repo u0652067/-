@@ -31,6 +31,9 @@ p.add_argument("--old-integ", required=True, help="previous integration worktree
 p.add_argument("--out", required=True)
 p.add_argument("--list", required=True)
 p.add_argument("--git", default="git")
+p.add_argument("--integ-head", required=True)
+p.add_argument("--expect-pit", type=int, required=True)
+p.add_argument("--expect-integ", type=int, required=True)
 a = p.parse_args()
 
 E = "evidence/2026-11-05_institutional_pit/"
@@ -107,15 +110,16 @@ def tree(prefix):
     return [f for f in git("ls-tree", "-r", "--name-only", a.commit, prefix).decode().split("\n") if f]
 
 
-rule("24_seed_runs_v5 (git ls-tree)", {"24_seed_runs_v5/" + f[len(E + "seed_runs_v5/"):]: f for f in tree(E + "seed_runs_v5/")})
+rule("24_seed_runs_v6 (git ls-tree)", {"24_seed_runs_v6/" + f[len(E + "seed_runs_v6/"):]: f for f in tree(E + "seed_runs_v6/")})
 rule("23_integration_pit2 (git ls-tree)", {"23_integration_pit2/" + f[len(E + "integration_pit2/"):]: f for f in tree(E + "integration_pit2/")})
 CODE = ("requirements.lock", "Dockerfile", "ops/research_role.sql", "aqt/capability.py", "aqt/data/observed.py",
         "aqt/data/universe.py", "aqt/data/tradability.py", "aqt/research/fingerprint.py", "aqt/research/records.py",
-        "tests/test_pit_provenance.py")
-rule("27_code (fixed list of 10)", {f"27_code/{f}": f"backend/{f}" for f in CODE})
+        "tests/test_pit_provenance.py", "tests/test_research_role_sql.py", "tests/test_cli_entry_rules.py",
+        "alembic/proposed/0005c_research_api.py")
+rule("27_code (fixed list of 13)", {f"27_code/{f}": f"backend/{f}" for f in CODE})
 DOCS = {"ROOT_CAUSE_AND_REPRODUCIBILITY.md": "ROOT_CAUSE_AND_REPRODUCIBILITY.md", "THREAT_MODEL_AND_BOUNDARY.md": "THREAT_MODEL_AND_BOUNDARY.md",
         "SOURCE_OF_TRUTH.md": "SOURCE_OF_TRUTH.md", "PIT_INTEGRATION_PLAN.md": "PIT_INTEGRATION_PLAN.md",
-        "INTEGRATION_PIT2.md": "INTEGRATION_PIT2.md", "INTEGRATION_CONFLICT_REVIEW.md": "INTEGRATION_CONFLICT_REVIEW.md",
+        "INTEGRATION_PIT2.md": "INTEGRATION_PIT2.md", "DB_SIDE_INTERFACE_PROPOSAL.md": "DB_SIDE_INTERFACE_PROPOSAL.md", "INTEGRATION_CONFLICT_REVIEW.md": "INTEGRATION_CONFLICT_REVIEW.md",
         "03_RISK_ACCEPTANCE_NOTE.md": "RISK_ACCEPTANCE_NOTE.md", "04_TEST_SET_DIFF.md": "TEST_SET_DIFF.md",
         "05_FUTURE_SOLUTION_DESIGN.md": "FUTURE_SOLUTION_DESIGN.md", "06_DESIGN_AND_LIMITS.md": "DESIGN_AND_LIMITS.md",
         "07_institutional_20261102_evidence.json": "institutional_20261102_evidence.json",
@@ -179,10 +183,10 @@ say("")
 say("== test outputs (five seeds, PIT and integration)")
 SEEDS = ("unset", "0", "1", "15", "39")
 res = {}
-for tgt, want in (("pit", 360), ("integ", 436)):
+for tgt, want in (("pit", a.expect_pit), ("integ", a.expect_integ)):
     lists = {}
     for sd in SEEDS:
-        name = f"24_seed_runs_v5/{tgt}/full_seed_{sd}.txt"
+        name = f"24_seed_runs_v6/{tgt}/full_seed_{sd}.txt"
         t = data[name].decode("utf-8", "replace") if name in data else ""
         ls = t.splitlines()
         passed = sorted(re.sub(r"\s*\[\s*\d+%\]\s*$", "", l) for l in ls if " PASSED" in l)
@@ -195,14 +199,25 @@ for tgt, want in (("pit", 360), ("integ", 436)):
     res[tgt] = set(lists["unset"])
 check("every PIT test is also in the integration run (PIT minus integration is empty)", not (res["pit"] - res["integ"]),
       f"pit-only={len(res['pit'] - res['integ'])} integration-only={len(res['integ'] - res['pit'])}")
-check("the stored 10_ output equals seed=unset PIT output", data.get("10_pit_test_output_full.txt") == data.get("24_seed_runs_v5/pit/full_seed_unset.txt"))
+check("the stored 10_ output equals seed=unset PIT output", data.get("10_pit_test_output_full.txt") == data.get("24_seed_runs_v6/pit/full_seed_unset.txt"))
+
+# ---------------------------------------------------------------- the proposed research role, re-read from the zip
+say("")
+say("== proposed research role (27_code/ops/research_role.sql inside the zip)")
+role = re.sub(r"--[^\n]*", "", data["27_code/ops/research_role.sql"].decode("utf-8"))
+FIVE = ("institutional_trades", "margin_trades", "valuations", "raw_payloads", "data_quality_issues")
+grants = [st for st in role.split(";") if re.match(r"\s*GRANT\b", st, re.I) and re.search(r"\bTO\s+aqt_research\b", st, re.I)]
+check("the role SQL has GRANT statements to aqt_research (the check is not vacuous)", len(grants) >= 3, f"{len(grants)} grants")
+check("none of the five restricted or derived tables appears in any GRANT to aqt_research", not [g for g in grants if any(t in g for t in FIVE)],
+      f"offending={[g.strip()[:60] for g in grants if any(t in g for t in FIVE)]}")
+check("no blanket 'ALL TABLES' grant", not [g for g in grants if re.search(r"ALL\s+TABLES", g, re.I)])
 
 # ---------------------------------------------------------------- the integration worktree
 say("")
 say("== temporary integration worktree")
 W = a.integ
 head = git("rev-parse", "HEAD", cwd=W).decode().strip()
-check("integration HEAD is 4d11b6e6fd1818156fef1532ec6b3166dada0387", head == "4d11b6e6fd1818156fef1532ec6b3166dada0387", head)
+check(f"integration HEAD is {a.integ_head}", head == a.integ_head, head)
 check("integration worktree is clean (tracked and untracked, ignored files excluded)", git("status", "--short", cwd=W).strip() == b"")
 check("integration branch is tmp/integ-pit2", git("branch", "--show-current", cwd=W).decode().strip() == "tmp/integ-pit2")
 parents = lambda c: git("log", "-1", "--format=%P", c, cwd=W).decode().split()  # noqa: E731
@@ -212,6 +227,8 @@ p4 = parents("db3b1ef9f29a935056cb8870a806cc00ae0147e5")
 check("step 3 merge parents are PR #9 85f9457 and PIT b2f7b91", [x[:7] for x in p3] == ["85f9457", "b2f7b91"], str([x[:7] for x in p3]))
 check("step 4 merge parents are step 3 and PR #8 5c894ae", [x[:7] for x in p4] == ["60e73f4", "5c894ae"], str([x[:7] for x in p4]))
 check("fix-up commit 4d11b6e has parent db3b1ef", [x[:7] for x in parents("4d11b6e")] == ["db3b1ef"])
+check("step 5 merge 1456b7b has parents 4d11b6e and PIT 79860d3", [x[:7] for x in parents("1456b7b")] == ["4d11b6e", "79860d3"], str([x[:7] for x in parents("1456b7b")]))
+check("fix-up 2 commit 939c3be has parent 1456b7b and is the integration HEAD", [x[:7] for x in parents(a.integ_head)] == ["1456b7b"] and head == a.integ_head)
 check("PR #9 contains PR #7 (fast-forward order is real)", subprocess.run([a.git, "--no-optional-locks", "merge-base", "--is-ancestor", "972d9e7", "85f9457"], cwd=W).returncode == 0)
 check("merge-base of both steps is main cbd07ba", all(git("merge-base", x, y, cwd=W).decode().strip().startswith("cbd07ba") for x, y in (("85f9457", "b2f7b91"), ("60e73f4", "5c894ae"))))
 
@@ -221,7 +238,14 @@ check("fix-up patch regenerated from git equals the stored patch (after CRLF/BOM
       f"regenerated sha256={sha(patch_regen)} stored(as-is)={sha(stored)} stored(normalised)={sha(norm(stored))}")
 check("stored patch file SHA-256 is 9c83bcc7a1a4663a0049cc57f932113641e9b4e2759c7c24b53f84de199a3324",
       sha(stored) == "9c83bcc7a1a4663a0049cc57f932113641e9b4e2759c7c24b53f84de199a3324")
-for step, cm in (("step3_PIT", "60e73f4ba243a8bbcfb223590fb7c81cc071d1af"), ("step4_PR8", "db3b1ef9f29a935056cb8870a806cc00ae0147e5")):
+patch2 = git("diff", "1456b7bcdb0efd64ab759efc164285b8d492c892", a.integ_head, cwd=W)
+stored2 = data.get("23_integration_pit2/integ_pit2_fixup2.patch", b"")
+check("fix-up 2 patch regenerated from git equals the stored patch (after CRLF/BOM normalisation)", norm(patch2) == norm(stored2),
+      f"regenerated sha256={sha(patch2)} stored(as-is)={sha(stored2)}")
+tst = git("show", f"{a.integ_head}:backend/tests/test_integration_cli_entries.py", cwd=W)
+check("the integration CLI entry test file in the zip equals the one in the integration worktree", norm(tst) == norm(data.get("23_integration_pit2/test_integration_cli_entries.py", b"")))
+for step, cm in (("step3_PIT", "60e73f4ba243a8bbcfb223590fb7c81cc071d1af"), ("step4_PR8", "db3b1ef9f29a935056cb8870a806cc00ae0147e5"),
+                 ("step5_PIT2", "1456b7bcdb0efd64ab759efc164285b8d492c892")):
     regen = git("show", "--format=%H %s", "--cc", cm, cwd=W)
     st = data.get(f"23_integration_pit2/conflict_resolution_{step}.diff", b"")
     check(f"conflict resolution {step} regenerated from `git show --cc` equals the stored copy", norm(regen).strip() == norm(st).strip(),
@@ -232,18 +256,18 @@ say("== 'unchanged versus the PR' claims (recomputed in the integration worktree
 
 
 def same(base, path):
-    return subprocess.run([a.git, "--no-optional-locks", "diff", "--quiet", base, "4d11b6e6fd1818156fef1532ec6b3166dada0387", "--", path], cwd=W).returncode == 0
+    return subprocess.run([a.git, "--no-optional-locks", "diff", "--quiet", base, a.integ_head, "--", path], cwd=W).returncode == 0
 
 
 check("scripts/ is identical to PR #7 972d9e7", same("972d9e7", "scripts"))
 check("0005a_job_reconciliations.py is identical to PR #9 85f9457", same("85f9457", "backend/alembic/versions/0005a_job_reconciliations.py"))
-ns = git("diff", "--numstat", "85f9457", "4d11b6e6fd1818156fef1532ec6b3166dada0387", "--", "backend/aqt/data/reconcile.py", cwd=W).decode().split()
+ns = git("diff", "--numstat", "85f9457", a.integ_head, "--", "backend/aqt/data/reconcile.py", cwd=W).decode().split()
 check("reconcile.py differs from PR #9 by exactly 4 added, 0 removed lines", ns[:2] == ["4", "0"], str(ns[:3]))
-ns = git("diff", "--numstat", "5c894ae", "4d11b6e6fd1818156fef1532ec6b3166dada0387", "--", "backend/aqt/research/factors.py", cwd=W).decode().split()
+ns = git("diff", "--numstat", "5c894ae", a.integ_head, "--", "backend/aqt/research/factors.py", cwd=W).decode().split()
 check("factors.py differs from PR #8 by exactly 2 added, 0 removed lines", ns[:2] == ["2", "0"], str(ns[:3]))
 for f in ("regimes.py", "registry.py", "promotion.py", "research_run.py"):
     check(f"research/{f} is identical to PR #8 5c894ae", same("5c894ae", f"backend/aqt/research/{f}"))
-rv = git("show", f"4d11b6e6fd1818156fef1532ec6b3166dada0387:backend/alembic/versions/0006_factor_studies.py", cwd=W).decode()
+rv = git("show", f"{a.integ_head}:backend/alembic/versions/0006_factor_studies.py", cwd=W).decode()
 check("0006 now follows 0005a", 'down_revision = "0005a"' in rv and "Revises: 0005a" in rv)
 
 say("")

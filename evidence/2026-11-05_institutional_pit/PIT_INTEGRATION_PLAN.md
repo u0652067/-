@@ -2,7 +2,7 @@
 
 **這是計畫，不是授權。** 這份文件不合併任何分支、不推送、不套用 migration、不部署、不重啟服務。每個標「需要你核准」的步驟，沒有你在討論串裡的明確同意就不會做。
 
-> **2026-11-07 更新：**狀態是「PIT 應用層防護已於暫時整合工作樹通過測試，等待獨立程式碼／衝突／證據審查；未部署、未套用 DB 角色、未完成程序隔離」。本計畫的所有步驟都以「PIT 通過再審」為前提，**目前不滿足**。
+> **2026-11-07 更新：**狀態是「PIT 防護未完成：資料庫角色與未測研究入口待處理」。本計畫的所有步驟都以「PIT 通過再審」為前提，**目前不滿足**。
 > - PIT 程式 commit 現在是 `b2f7b91`（`ec1e43a` 之後又加了禁止表集合優先、內容雜湊檢查與防回歸測試）。下表中 PIT 的 commit 與測試數是**舊版**；最新結果見 `INTEGRATION_PIT2.md`。
 > - **整合已在新的暫時工作樹 `E:/aqt-integ-pit2` 依本計畫順序（PR #7 → PR #9 → PIT → PR #8）重做並測試**：PIT 360 passed、整合 436 passed，各以未設定／0／1／15／39 五個獨立程序執行。基準 commit、手動衝突、補丁 SHA-256 與測試名單比較都在 `INTEGRATION_PIT2.md`。舊的 `E:/aqt-integ`（401 項，舊 PIT）仍保留，不適用於新版。
 > - 這只是本機暫時驗證，**不是合併或部署的授權**；整合修補尚未成為任何 PR 的 commit，下面各步驟仍須使用者逐項核准。
@@ -86,11 +86,12 @@
 - 備份：**必須**，且在服務停止後做、通過驗證。
 - 回退：還沒有任何正式回測／稽核紀錄時，`migrate.ps1 -DowngradeTo`；寫入之後，只能從備份還原並改回 `aqt-backend:main-7a89d6da132b`。`0005a` 寫入 reconciliation 事件之後即不可 downgrade。
 
-### 步驟 7：資料庫研究角色　【需要你核准，且需要有資料庫管理權限的人】
-- 內容：`backend/ops/research_role.sql`（提案）、`AQT_RESEARCH_DATABASE_URL`。**研究命令要在只有研究登入、沒有應用程式登入的環境執行**（例如另一個 compose 服務，環境裡不放 `AQT_DATABASE_URL`），否則角色形同虛設。
-- 驗收：先在沙箱建立角色，以該登入跑回測與因子研究（可讀可寫自己的紀錄），並證明讀三張受限表會被資料庫本身拒絕。
-- 備份：不改資料，但角色變更前仍建議有一份驗證過的備份。
-- 回退：`DROP OWNED BY aqt_research; DROP ROLE aqt_research;`，取消環境變數。
+### 步驟 7：資料庫研究角色與資料庫端窄介面　【需要你核准，且需要有資料庫管理權限的人】
+- 內容：`backend/ops/research_role.sql`（對五張表完全沒有權限）＋ `backend/alembic/proposed/0005c_research_api.py`（`research_api` 函式，只有提案）＋ `AQT_RESEARCH_DATABASE_URL`。設計與代價見 `DB_SIDE_INTERFACE_PROPOSAL.md`。
+- **順序不能顛倒**：只套用角色會讓所有回測、評估、因子研究 `permission denied`。要先審查並在沙箱建立函式、把應用程式的 `observed_payloads`／`quality_view`／`raw_payload_marker` 改為呼叫它們（目前沒有這個程式碼），才能套用角色。**研究命令要在只有研究登入、沒有應用程式登入的環境執行**，否則角色形同虛設。
+- 驗收：在拋棄式資料庫建立擁有者角色、角色與函式，用研究登入跑回測與因子研究，並證明直接讀五張表被資料庫拒絕、函式只回傳白名單內容。
+- 備份：不改資料，但仍建議有一份驗證過的備份。
+- 回退：`DROP SCHEMA research_api CASCADE`、`DROP OWNED BY aqt_research; DROP ROLE aqt_research;`，取消環境變數。
 
 ### 步驟 8：版本化法人資料（選擇性）　【需要你決定，另案計畫】
 - `0005b_institutional_observations`（提案，在 `alembic/proposed/`）、寫入端改寫、從 `raw_payloads` 回填。歷史修訂時間無法取得，所以不會讓 2026-11-01 以前的資料可用。

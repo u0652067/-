@@ -7,18 +7,19 @@
 
 | | 條件 | 怎麼確認 |
 |---|---|---|
-| **C1** | 研究只走受控的 `ResearchSession` 路徑（含 raw_payloads、data_quality_issues 的窄介面；狀態：「PIT 應用層防護已於暫時整合工作樹通過測試，等待獨立程式碼／衝突／證據審查；未部署、未套用 DB 角色、未完成程序隔離」） | 程式在 main 上（PIT 已合併）；`tests/test_research_boundary.py` 與 `tests/test_observed_pit.py` 在 CI／本機通過 |
+| **C1** | 研究只走受控的 `ResearchSession` 路徑（含 raw_payloads、data_quality_issues 的窄介面；研究命令入口 `factor-study`、`research-registry`、`reconcile-job` 的直接入口測試；狀態：「PIT 防護未完成：資料庫角色與未測研究入口待處理」） | 程式在 main 上（PIT 已合併）；`tests/test_research_boundary.py` 與 `tests/test_observed_pit.py` 在 CI／本機通過 |
 | **C2** | 正在執行的是特定的容器映像：由合併後的 main commit 建出的 `aqt-backend:main-<commit>`，基底映像以 digest 釘住，`requirements.lock` 含雜湊並以 `--require-hashes` 安裝 | `/api/health` 的 `build_commit` 與 `schema.match`；`docker image inspect` 的 revision 標籤；`pip freeze` 與鎖定檔相同 |
 | **C3** | 研究命令使用資料庫角色 `aqt_research`（沒有三張受限表的權限），而且**研究在沒有應用程式登入的環境裡執行** | 角色已建立；研究服務的環境變數只有 `AQT_RESEARCH_DATABASE_URL`；沙箱與正式環境各做過「用該登入讀三張表被資料庫拒絕」的驗證 |
 
-> **C3 的範圍（更正）**：提案的 `aqt_research` 角色在資料庫層擋下的是 `institutional_trades`、`margin_trades`、`valuations` 三張表。它仍對 `raw_payloads` 與 `data_quality_issues` 授與 SELECT（窄介面 `observed_payloads`／`quality_view` 需要讀它們）。所以這兩張表即使 C3 落實，仍然只受應用層（`ResearchSession`）保護；`raw_payloads` 含這三個資料集的原始回應，資料庫角色無法把它擋掉。
+> **C3 的範圍（第二次更正，2026-11-07）**：提案的 `aqt_research` 角色現在對五張表——`institutional_trades`、`margin_trades`、`valuations`、`raw_payloads`、`data_quality_issues`——**完全沒有任何權限**（`backend/ops/research_role.sql`，靜態測試固定）。前一版曾對後兩張授與 SELECT，已移除。代價：應用層窄介面（`observed_payloads`、`quality_view`）透過呼叫者的連線讀這兩張表，用研究登入就會 `permission denied`，所以回測、評估、因子研究在這個角色下**全部無法執行**，直到資料庫端窄介面（`research_api` 函式，`DB_SIDE_INTERFACE_PROPOSAL.md`、`backend/alembic/proposed/0005c_research_api.py`）存在、審查、套用，而且應用程式改為呼叫它。
+> **C3 僅在「角色」與「資料庫端窄介面」兩者都真正套用後才成立。現在兩者都沒有套用，C3 不成立。**
 
 ### 目前各條件的實際狀態（2026-11-06）
 | 條件 | 狀態 |
 |---|---|
 | C1 | **只在本機分支**（`claude/pit-institutional`）與暫時整合。沒有推送，沒有合併 |
 | C2 | **不成立。** 正在執行的容器是 2026-11-03 建的舊映像（`68aa0369…`）；含防護的 main 映像還不存在 |
-| C3 | **不成立。** 角色只有提案 `backend/ops/research_role.sql`，沒有套用；研究命令的環境裡有應用程式登入 |
+| C3 | **不成立。** 角色（已改為對五張表 fail closed）與資料庫端窄介面（`research_api`）都只有提案，沒有套用；套用角色而沒有窄介面會讓所有研究命令停擺；研究命令的環境裡有應用程式登入 |
 
 **所以現在 production 沒有這個防護，任何文件都不可以寫成「production 已受 PIT 防護」。**
 

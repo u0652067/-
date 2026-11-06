@@ -1,6 +1,8 @@
 # 受控資料邊界與威脅模型
 
-**狀態：PIT 應用層防護已於暫時整合工作樹通過測試，等待獨立程式碼／衝突／證據審查；未部署、未套用 DB 角色、未完成程序隔離。**
+**狀態：PIT 防護未完成：資料庫角色與未測研究入口待處理。**
+
+本輪（第五輪）：資料庫角色提案已改為對五張受限／衍生表完全 fail closed（`backend/ops/research_role.sql`，不再對 `raw_payloads`、`data_quality_issues` 授與 SELECT），並提出未套用的資料庫端窄介面（`DB_SIDE_INTERFACE_PROPOSAL.md`、`backend/alembic/proposed/0005c_research_api.py`）。三個指令入口（`factor-study`、`research-registry`、`reconcile-job`）有了直接入口測試。**C3 僅在角色與資料庫端窄介面真正套用後才成立，現在不成立。**
 
 本輪（commit 見 `INDEPENDENT_REVIEW_REQUEST.md`）針對獨立審查的三項發現，並在新的暫時整合（`INTEGRATION_PIT2.md`：PR #7 → #9 → PIT → #8，PIT 360 passed、整合 436 passed）上重新驗證：
 1. `raw_payloads` 已移出研究允許清單，改為窄介面（見下「raw_payloads 與 data_quality_issues：窄介面」）——已實作，待再審。
@@ -170,7 +172,7 @@
 1. 兩個程序：**資料伺服器**（受信任，持有 Session 與憑證）與 **runner**（執行策略，不持有任何應用程式憑證）。runner 的環境變數為空，執行在沒有資料庫網路路徑的容器（獨立 compose 網路）、唯讀檔案系統、無網路。
 2. 兩者之間只有一條通道（pipe 或 Unix socket），只傳固定的 RPC：`DataView` 的公開方法（價格、指標、universe、`institutional_observed` 等）。runner 拿到的 `view` 是代理物件，沒有 `_s`；回傳值是純資料（DataFrame 序列化）。
 3. 回測引擎留在資料伺服器；每個決策日把「截至決策時間的 `view`」交給 runner 執行 `target_weights`，只取回權重。
-4. 資料庫端另有 `aqt_research` 角色（沒有三張表權限）作第二道，因為伺服器程序本身也只需要研究表。
+4. 資料庫端另有 `aqt_research` 角色（對五張表沒有任何權限）作第二道，因為伺服器程序本身也只需要研究表；它讀 `raw_payloads`／品質旗標的子集只能經 `research_api` 函式。
 5. 驗收測試：runner 內 `os.environ` 沒有任何連線字串；嘗試連資料庫逾時／拒絕；RPC 方法清單被測試固定；試圖呼叫清單外的方法被伺服器拒絕。
 代價：每個決策日的序列化與程序往返；`Strategy` 介面不變，所以現有策略可移植。這一輪不實作。
 
@@ -179,7 +181,7 @@
 2. **研究外的原生 SQL 不分類**：研究入口外、沒有 capability 的 `text("select * from margin_trades")` 目前不會被擋（有測試記錄）。補償是研究內拒絕所有原生 SQL，以及固定能提到這三張表與持有 capability 的模組。
 3. **原生 DBAPI 游標、`psql`、有資料庫權限的人**不經過任何 SQLAlchemy 事件。
 4. **研究與應用程式同程序、同環境變數**：真正的憑證移除需要程序分離或資料庫角色，未授權、未做。
-5. **資料庫角色提案仍對 `raw_payloads`、`data_quality_issues` 授與 SELECT**（窄介面需要讀它們）：這兩張表只受應用層保護，C3 落實後也不涵蓋。`raw_payloads` 含受限資料集的原始回應。
+5. **資料庫端窄介面只有提案**：角色現在對五張表完全沒有權限，但這讓應用層窄介面（透過呼叫者的連線讀 `raw_payloads`、`data_quality_issues`）在該角色下無法運作；套用角色之前必須先有 `research_api` 函式並改應用程式呼叫它。兩者都未套用，所以這兩張表目前只受應用層保護。
 5b. **`data_quality_issues` 沒有來源欄位**：先前研究會讀到由受限資料導出的旗標；現在整類排除（`dataset` 白名單），但要逐筆判斷（保留合法旗標）需要 schema 欄位，提案未套用。另：稽核服務仍會寫入這張表，研究只經 view 讀。
 6. **API**：`/api/stocks/{code}/institutional?purpose=display` 仍回傳原始值（有 `X-PIT-Not-For-Research` 標頭與 `pit_warning`），程序外的使用者無法控制。
 7. **鎖定檔的雜湊只涵蓋 linux/amd64**；基底映像 digest 若被移除則無法重建。

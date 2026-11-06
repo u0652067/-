@@ -1,12 +1,13 @@
-﻿ CHANGELOG.md                                       |   54 +
- TASKS.md                                           |   31 +-
+﻿ CHANGELOG.md                                       |   69 +
+ TASKS.md                                           |   33 +-
  backend/Dockerfile                                 |    9 +-
  backend/alembic/env.py                             |   12 +-
  .../proposed/0005b_institutional_observations.py   |   41 +
+ backend/alembic/proposed/0005c_research_api.py     |   76 +
  backend/alembic/versions/0006_factor_studies.py    |   42 +
  backend/aqt/api/main.py                            |   21 +-
  backend/aqt/capability.py                          |  489 ++
- backend/aqt/cli.py                                 |   39 +-
+ backend/aqt/cli.py                                 |   42 +-
  backend/aqt/config.py                              |    6 +-
  backend/aqt/data/fundamentals.py                   |    2 +
  backend/aqt/data/integrity.py                      |    2 +
@@ -14,6 +15,7 @@
  backend/aqt/data/pipeline.py                       |    5 +-
  backend/aqt/data/pit.py                            |    2 +
  backend/aqt/data/quality.py                        |    2 +
+ backend/aqt/data/reconcile.py                      |    4 +
  backend/aqt/data/repository.py                     |    2 +-
  backend/aqt/data/tradability.py                    |   13 +-
  backend/aqt/data/universe.py                       |   19 +-
@@ -24,48 +26,62 @@
  backend/aqt/research/dry_run.py                    |    2 +
  backend/aqt/research/engine.py                     |   14 +-
  backend/aqt/research/evaluation.py                 |   38 +-
- backend/aqt/research/factors.py                    |  274 +
+ backend/aqt/research/factors.py                    |  276 +
  backend/aqt/research/fingerprint.py                |   84 +-
  backend/aqt/research/promotion.py                  |  132 +
  backend/aqt/research/records.py                    |   13 +-
  backend/aqt/research/regimes.py                    |   74 +
  backend/aqt/research/registry.py                   |   59 +
  backend/aqt/research/research_run.py               |  137 +
- backend/ops/research_role.sql                      |   24 +
+ backend/aqt/table_audit.py                         |    3 +
+ backend/ops/research_role.sql                      |   37 +
  backend/requirements.lock                          |   87 +
  backend/tests/conftest.py                          |   14 +
  backend/tests/test_api_scheduler.py                |    2 +-
- backend/tests/test_observed_pit.py                 |  825 +++
+ backend/tests/test_cli_entry_rules.py              |  107 +
+ backend/tests/test_integration_cli_entries.py      |  220 +
+ backend/tests/test_observed_pit.py                 |  951 ++++
  backend/tests/test_pit_provenance.py               |  347 ++
+ backend/tests/test_reconciliation.py               |    4 +-
  backend/tests/test_research.py                     |  299 ++
  backend/tests/test_research_boundary.py            |  365 ++
+ backend/tests/test_research_role_sql.py            |  112 +
  docs/RESEARCH.md                                   |   60 +
  .../DESIGN_AND_LIMITS.md                           |   95 +
  .../ENTRY_COVERAGE_MATRIX.md                       |   25 +
  .../FUTURE_SOLUTION_DESIGN.md                      |   64 +
- .../INDEPENDENT_REVIEW_REQUEST.md                  |   63 +
+ .../INDEPENDENT_REVIEW_REQUEST.md                  |   72 +
+ .../INTEGRATION_CONFLICT_REVIEW.md                 |  114 +
  .../INTEGRATION_FAILURES.md                        |   57 +
+ .../INTEGRATION_PIT2.md                            |   64 +
  .../PIT_INTEGRATION_PLAN.md                        |  110 +
- .../PIT_ZIP_MANIFEST_VERIFICATION.md               |  108 +
- .../PROVENANCE_TESTS_OUTPUT.txt                    |   30 +
- .../2026-11-05_institutional_pit/REVIEW_STATUS.md  |   31 +
+ .../PIT_ZIP_MANIFEST_VERIFICATION.md               |  122 +
+ .../PROVENANCE_TESTS_OUTPUT.txt                    |   36 +
+ .../2026-11-05_institutional_pit/REVIEW_STATUS.md  |   34 +
  .../RISK_ACCEPTANCE_NOTE.md                        |   45 +
  .../ROOT_CAUSE_AND_REPRODUCIBILITY.md              |  306 ++
- .../SOURCE_OF_TRUTH.md                             |   65 +
- .../2026-11-05_institutional_pit/TEST_SET_DIFF.md  |  239 +
- .../THREAT_MODEL_AND_BOUNDARY.md                   |  182 +
+ .../SOURCE_OF_TRUTH.md                             |   68 +
+ .../2026-11-05_institutional_pit/TEST_SET_DIFF.md  |  245 +
+ .../THREAT_MODEL_AND_BOUNDARY.md                   |  187 +
  .../2026-11-05_institutional_pit/inst_evidence.py  |   85 +
  .../institutional_20261102_evidence.json           |  251 +
  .../institutional_20261102_field_changes.csv       |  146 +
  .../integration_all_passed_full.txt                |  409 ++
  .../integration_audit_allow_tests.txt              |   58 +
  .../integration_fixes.patch                        |  309 ++
+ .../integration_pit2/combined_vs_PR9_stat.txt      |  125 +
+ .../conflict_resolution_step3_PIT.diff             |  215 +
+ .../conflict_resolution_step4_PR8.diff             |  262 +
+ .../integration_pit2/integ_pit2_fixups.patch       |  264 +
+ .../integration_test_output_full.txt               |  444 ++
+ .../integration_pit2/merge_log.txt                 |  103 +
+ .../integration_pit2/test_list_comparison.txt      |   80 +
  .../integration_pit_plus_pr8_test_output_full.txt  |  255 +
  .../integration_pit_plus_pr9_test_output_full.txt  |  498 ++
  .../integration_research_refusal_tests.txt         |  189 +
  .../lock_rebuild_identical.txt                     |    8 +
  .../lock_tamper_build_refused.txt                  |    9 +
- .../pit_test_output_full.txt                       |  362 ++
+ .../pit_test_output_full.txt                       |  368 ++
  .../runtime_refusal_log.txt                        |   92 +
  .../runtime_refusal_script.py                      |  135 +
  .../2026-11-05_institutional_pit/seed_runs/env.txt |   45 +
@@ -119,7 +135,31 @@
  .../seed_runs_v4/pit/raw_39.txt                    |  374 ++
  .../seed_runs_v4/pit/raw_unset.txt                 |  371 ++
  .../seed_runs_v4/seed_matrix_raw.txt               |   11 +
+ .../seed_runs_v5/integ/full_seed_0.txt             |  444 ++
+ .../seed_runs_v5/integ/full_seed_1.txt             |  444 ++
+ .../seed_runs_v5/integ/full_seed_15.txt            |  444 ++
+ .../seed_runs_v5/integ/full_seed_39.txt            |  444 ++
+ .../seed_runs_v5/integ/full_seed_unset.txt         |  444 ++
+ .../seed_runs_v5/integ/raw_0.txt                   |  456 ++
+ .../seed_runs_v5/integ/raw_1.txt                   |  456 ++
+ .../seed_runs_v5/integ/raw_15.txt                  |  456 ++
+ .../seed_runs_v5/integ/raw_39.txt                  |  456 ++
+ .../seed_runs_v5/integ/raw_unset.txt               |  456 ++
+ .../seed_runs_v5/pit/full_seed_0.txt               |  368 ++
+ .../seed_runs_v5/pit/full_seed_1.txt               |  368 ++
+ .../seed_runs_v5/pit/full_seed_15.txt              |  368 ++
+ .../seed_runs_v5/pit/full_seed_39.txt              |  368 ++
+ .../seed_runs_v5/pit/full_seed_unset.txt           |  368 ++
+ .../seed_runs_v5/pit/raw_0.txt                     |  380 ++
+ .../seed_runs_v5/pit/raw_1.txt                     |  380 ++
+ .../seed_runs_v5/pit/raw_15.txt                    |  380 ++
+ .../seed_runs_v5/pit/raw_39.txt                    |  380 ++
+ .../seed_runs_v5/pit/raw_unset.txt                 |  377 ++
+ .../seed_runs_v5/seed_matrix_raw.txt               |   22 +
  .../test_ids_main_pr7_pr8_pr9_pit.txt              |  811 +++
+ .../verifier/verify_review_package.py              |  264 +
+ .../verifier_output/blob_identical_files.txt       |  207 +
+ .../verifier_output/verifier_output.txt            |   77 +
  .../research_run_20261105.json                     | 5414 ++++++++++++++++++++
  evidence/PHASE2_research_report.md                 |   83 +
- 124 files changed, 28947 insertions(+), 89 deletions(-)
+ 164 files changed, 40162 insertions(+), 91 deletions(-)

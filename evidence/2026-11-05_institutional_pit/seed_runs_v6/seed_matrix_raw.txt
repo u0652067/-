@@ -1,0 +1,22 @@
+target=pit head=79860d30ba652b084664356ab4d20c19b663afcb branch=claude/pit-institutional dirty=0
+pit seed=unset start 01:53:39
+pit seed=unset exit=0 command=docker compose --profile test run --rm -T  test python -m pytest -v --no-header -p no:cacheprovider result=================== 379 passed, 1 warning in 288.83s (0:04:48) ==================
+pit seed=0 start 01:58:36
+pit seed=0 exit=0 command=docker compose --profile test run --rm -T -e PYTHONHASHSEED=0 test python -m pytest -v --no-header -p no:cacheprovider result=================== 379 passed, 1 warning in 289.72s (0:04:49) ==================
+pit seed=1 start 02:03:34
+pit seed=1 exit=0 command=docker compose --profile test run --rm -T -e PYTHONHASHSEED=1 test python -m pytest -v --no-header -p no:cacheprovider result=================== 379 passed, 1 warning in 269.56s (0:04:29) ==================
+pit seed=15 start 02:08:13
+pit seed=15 exit=0 command=docker compose --profile test run --rm -T -e PYTHONHASHSEED=15 test python -m pytest -v --no-header -p no:cacheprovider result=================== 379 passed, 1 warning in 282.38s (0:04:42) ==================
+pit seed=39 start 02:13:04
+pit seed=39 exit=0 command=docker compose --profile test run --rm -T -e PYTHONHASHSEED=39 test python -m pytest -v --no-header -p no:cacheprovider result=================== 379 passed, 1 warning in 283.40s (0:04:43) ==================
+target=integ head=939c3be00561311f8fae489db8a13afad70ee93e branch=tmp/integ-pit2 dirty=0
+integ seed=unset start 02:18:00
+integ seed=unset exit=0 command=docker compose --profile test run --rm -T  test python -m pytest -v --no-header -p no:cacheprovider result=================== 462 passed, 1 warning in 474.17s (0:07:54) ==================
+integ seed=0 start 02:26:03
+integ seed=0 exit=0 command=docker compose --profile test run --rm -T -e PYTHONHASHSEED=0 test python -m pytest -v --no-header -p no:cacheprovider result=================== 462 passed, 1 warning in 483.55s (0:08:03) ==================
+integ seed=1 start 02:34:15
+integ seed=1 exit=0 command=docker compose --profile test run --rm -T -e PYTHONHASHSEED=1 test python -m pytest -v --no-header -p no:cacheprovider result=================== 462 passed, 1 warning in 462.72s (0:07:42) ==================
+integ seed=15 start 02:42:07
+integ seed=15 exit=0 command=docker compose --profile test run --rm -T -e PYTHONHASHSEED=15 test python -m pytest -v --no-header -p no:cacheprovider result=================== 462 passed, 1 warning in 460.96s (0:07:40) ==================
+integ seed=39 start 02:49:56
+integ seed=39 exit=0 command=docker compose --profile test run --rm -T -e PYTHONHASHSEED=39 test python -m pytest -v --no-header -p no:cacheprovider result=================== 462 passed, 1 warning in 488.70s (0:08:08) ==================

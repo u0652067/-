@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## [未發布] — 2026-11-07 — 資料庫角色 fail closed、CLI 入口直接測試（本機分支，風險未關閉）
+- 狀態：PIT 防護未完成：資料庫角色與未測研究入口待處理。
+- `backend/ops/research_role.sql`：研究角色對 `institutional_trades`、`margin_trades`、`valuations`、`raw_payloads`、`data_quality_issues` 完全沒有權限（移除對後兩張的 SELECT）。**套用它會讓現有研究命令 `permission denied`，因此不可套用**，直到資料庫端窄介面存在。
+- 新增提案（未套用、不在 alembic 版本鏈）：`backend/alembic/proposed/0005c_research_api.py`（`research_api.observed_payloads`、`raw_payload_marker`、`quality_issues`，`SECURITY DEFINER`）與 `DB_SIDE_INTERFACE_PROPOSAL.md`。C3 僅在角色與資料庫端窄介面真正套用後才成立，現在不成立。
+- 新測試：`tests/test_research_role_sql.py`（12 項，靜態）、`tests/test_cli_entry_rules.py`（7 項，每個指令必須分類；研究指令只用 `research_engine()`；PR #8／#9 指令在其模組出現前被固定為不存在）。
+- 整合（`E:/aqt-integ-pit2`）：併入更新後的 PIT；整合修補 2 讓 `factor-study`、`research-registry` 把 session 包成 `ResearchSession`；整合專屬 `tests/test_integration_cli_entries.py` 7 項直接驅動 `cli.main`（factor-study、research-registry、reconcile-job）。
+- 測試：PIT 379 passed、整合 462 passed，各以未設定／0／1／15／39 五個獨立程序（循序）執行。
+
 ## [未發布] — 2026-11-07 — 整合可重查性：衝突審查與獨立 verifier（僅文件與驗證工具，沒有改程式、測試或整合 commit）
 - 狀態：PIT 應用層防護已於暫時整合工作樹通過測試，等待獨立程式碼／衝突／證據審查；未部署、未套用 DB 角色、未完成程序隔離。
 - 新增 `INTEGRATION_CONFLICT_REVIEW.md`：8 個手動衝突的三方 blob、採用邏輯、可能丟失的行為、對應測試，以及整合修補每一段的檔案／函式／行號／hunk 雜湊與補丁 SHA-256。

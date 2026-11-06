@@ -2,7 +2,7 @@
 
 **這是供獨立審查者重查的證據，不是合併或部署的授權。** 本文件只描述已存在的整合 commit，沒有修改任何程式、測試或整合 commit。
 
-整合順序與結果 commit：main `cbd07ba` → PR #7 `972d9e7`（快轉）→ PR #9 `85f9457`（快轉）→ PIT `b2f7b91` 合併為 `60e73f4`（步驟 3）→ PR #8 `5c894ae` 合併為 `db3b1ef`（步驟 4）→ 整合修補 `4d11b6e`。三方基準（merge-base）兩次都是 main `cbd07ba6773285cfe12cc49aa014f157542da988`。
+整合順序與結果 commit：main `cbd07ba` → PR #7 `972d9e7`（快轉）→ PR #9 `85f9457`（快轉）→ PIT `b2f7b91` 合併為 `60e73f4`（步驟 3）→ PR #8 `5c894ae` 合併為 `db3b1ef`（步驟 4）→ 整合修補 `4d11b6e` → 步驟 5 併入更新後的 PIT `79860d3`（合併為 `1456b7b`，1 個衝突）→ 整合修補 2 `939c3be`（第五輪新增，見最後一節）。三方基準（merge-base）兩次都是 main `cbd07ba6773285cfe12cc49aa014f157542da988`。
 
 重查方式（唯讀）：
 ```
@@ -52,8 +52,8 @@ git -C E:/aqt-integ-pit2 rev-parse <commit>:<path>   # 下表的 blob
 - 採用邏輯：三個分支全部保留（ours 在前、theirs 在後）。PR #8 的 `factor-study`、`research-registry` 原本用 `get_engine()` 的 session；整合改為 `research_engine()`（第 267–268、299–300、317–319 行）——這是 PIT 對所有研究命令的既有規則（有 `AQT_RESEARCH_DATABASE_URL` 就用研究登入，沒有就使用應用程式登入並大聲警告）。
 - 可能丟失／行為改變：
   1. 這兩個命令在設了 `AQT_RESEARCH_DATABASE_URL` 時改用研究登入；沒設時行為與原來相同，多一個警告。
-  2. **PR #8 的 `factor-study` 與 `research-registry` 命令本身沒有任何測試**（`grep` 整個 tests 目錄沒有命中），`reconcile-job` 的 CLI 分派也沒有測試（只測 `reconcile.record` 函式）。這一段由人工讀碼確認，不是由測試保證。
-  3. 研究角色提案（`backend/ops/research_role.sql`）的 SELECT 清單含 `factor_studies`、`market_regimes`、`strategies`、`strategy_versions` 等；但角色尚未套用，所以用研究登入跑這兩個命令的路徑沒有真實驗證，我也沒有逐一核對 INSERT 清單是否涵蓋因子研究要寫的表。
+  2. **（第五輪更新）** 先前這三個入口沒有任何直接測試；現在 `tests/test_integration_cli_entries.py`（整合專屬，7 項）用 `aqt.cli.main` 直接驅動：`factor-study`、`research-registry` 必須用 `research_engine()`、拿到 `ResearchSession`（purpose＝research），並拒絕受限三表、`raw_payloads`、`data_quality_issues`、未知資料表、原生 SQL 與帶有稽核結果的參數；`reconcile-job` 只能在研究之外以應用程式引擎執行，研究內被拒絕，輸出只有摘要。為了讓測試成立，整合修補 2 讓這兩個命令把 session 包成 `ResearchSession`（原本 `check_readiness`、`save_studies`、`registry_listing` 拿到的是原始 Session）。
+  3. 研究角色提案現在對五張表完全沒有權限（見 `DB_SIDE_INTERFACE_PROPOSAL.md`）；角色尚未套用，用研究登入跑這兩個命令的路徑也沒有真實驗證。
 - 為何不破壞：`reconcile-job` 的區塊與 PR #9 逐字相同；`require_schema`（PR #7）在 `main()` 開頭呼叫的程式不在衝突範圍；PR #8 的因子研究函式 `run_study` 本身沒變（只多 `@guarded`，見下）。
 
 **#6 dataview.py `DataView.__init__`**（final 第 33–36 行）
@@ -107,8 +107,26 @@ git -C E:/aqt-integ-pit2 rev-parse <commit>:<path>   # 下表的 blob
 
 **PR #8 研究層**
 - 因子、制度、登錄、晉級模組沒有被修改（`git diff 5c894ae 4d11b6e --numstat -- backend/aqt/research` 只列出 `dataview.py`、`dry_run.py`、`engine.py`、`evaluation.py`、`factors.py`、`fingerprint.py`、`records.py`，其中 `factors.py` 只多 2 行）；PR #8 的 16 項測試在整合中通過。
-- 限制：CLI 的 `factor-study` 與 `research-registry` 沒有測試（上述 #5）。
+- 限制：這兩個命令現在有直接入口測試（整合修補 2 之後）；用真實研究登入執行的路徑沒有驗證（角色未套用）。
+
+## 步驟 5 與整合修補 2（第五輪新增；舊的 8 個衝突與 `4d11b6e` 的內容不變）
+**步驟 5：併入更新後的 PIT（`79860d3`，含 `ops/research_role.sql` 重寫、`0005c` 提案、`test_research_role_sql.py`、`test_cli_entry_rules.py`）**
+- ours `4d11b6e`，theirs `79860d3`，結果 `1456b7bcdb0efd64ab759efc164285b8d492c892`；衝突 1 個：
+- **#9 `CHANGELOG.md`**：兩邊都在最上面新增條目 → 兩邊條目全部保留，只移除標記。無程式、無丟失。`TASKS.md` 與其他檔案自動合併，沒有衝突標記（由完整測試覆蓋，沒有逐檔人工複查）。完整差異：`integration_pit2/conflict_resolution_step5_PIT2.diff`。
+
+**整合修補 2（commit `939c3be00561311f8fae489db8a13afad70ee93e`）**
+補丁檔：`integration_pit2/integ_pit2_fixup2.patch`，SHA-256 `c607510b0351ef050691dede21ca4da06f4d1cc33dc063d989642d79aa13d6da`（等於從 git 重新執行 `git diff 1456b7b 939c3be` 的輸出）。hunk 雜湊同前述方法；行號是修補後的行號。
+
+| 檔案 | 函式／位置 | 行（final） | 變更 | hunk SHA-256（前 12 碼） |
+|---|---|---|---|---|
+| `backend/aqt/cli.py` | `main()` 的 `factor-study` 分支 | 296–305（`as_research_session` 在 299、302） | `with session_scope(research_engine()) as raw:` ＋ `s = as_research_session(raw)`；`check_readiness`、`run_study`、`save_studies` 都用 `s` | `996bdb92747b` |
+| 同上 | `main()` 的 `research-registry` 分支 | 316–326（319、323） | `registry_listing(as_research_session(raw))` | `7d5ad94299df` |
+| `backend/tests/test_cli_entry_rules.py` | 模組常數 `AUDIT`、`OTHER` | 20–29 | 把 PR #7、#9 新增的指令分類：`AUDIT` 加 `reconcile-ledger-verify`、`table-audit`、`table-compare`；`OTHER` 加 `schema-status`、`rollback-check`（PIT 分支沒有這些指令，所以測試的分類表在整合裡要補） | `4526fb67460c` |
+| `backend/tests/test_integration_cli_entries.py` | 新檔（7 項） | 1–220 | 直接入口測試；副本在 `integration_pit2/test_integration_cli_entries.py` | `d2ff2ce51c5b` |
+
+- 可能丟失／行為改變：`factor-study`、`research-registry` 的 `check_readiness`、`save_studies`、`registry_listing` 現在經 `ResearchSession`（只有 execute／scalars／scalar／get／add／add_all／flush，限允許清單的表）；它們用到的只有 `execute`、`add`、`flush`（已讀碼並由 `test_factor_study_cli_saves_through_a_research_session_too` 與 `test_research_registry_cli_*` 實跑確認）。
+- 變異檢查：把兩個命令改回原始 Session，測試各自失敗。
 
 ## 另外要讓審查者知道的事（與衝突無關，但同樣屬於整合的風險）
-- **資料庫角色提案仍對 `raw_payloads` 與 `data_quality_issues` 授與 SELECT**（`backend/ops/research_role.sql`）。窄介面 `observed_payloads`／`quality_view` 需要讀這兩張表，所以角色無法在資料庫層把它們擋掉：這兩張表只受應用層（`ResearchSession`）保護，**C3 即使落實，也不涵蓋它們**（它只涵蓋 `institutional_trades`、`margin_trades`、`valuations` 三張）。這個提案我沒有修改。
-- 自動合併（沒有衝突標記）的檔案也有可能改變語意；步驟 3、4 之間由 git 自動合併的程式檔列在 `git diff --name-only 85f9457 60e73f4 -- backend/aqt`。整體由完整測試（PIT 360、整合 436，各 5 個種子）覆蓋，沒有逐檔人工複查。
+- **資料庫角色提案已改為對五張表完全沒有權限**，但這代表：套用該角色而沒有資料庫端窄介面，所有研究命令會 `permission denied`。所以 C3 現在不成立（`SOURCE_OF_TRUTH.md`、`DB_SIDE_INTERFACE_PROPOSAL.md`）。
+- 自動合併（沒有衝突標記）的檔案也有可能改變語意；步驟 3、4 之間由 git 自動合併的程式檔列在 `git diff --name-only 85f9457 60e73f4 -- backend/aqt`。整體由完整測試覆蓋，沒有逐檔人工複查。
