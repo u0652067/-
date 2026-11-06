@@ -1,19 +1,19 @@
 PIT review package verifier (independent, read-only)
 zip      : E:\自我成長股票分析\data\reports\PIT_institutional_review.zip
-zip size : 1481895
-zip SHA-256 : 07fe118db27697023715170a1d919a9c7d1d875c4f4882da3f0a2ce74d10d6f7
-commit   : 27596ded3ed4aa5f554f95e88b2c229dcb13d425
+zip size : 1908748
+zip SHA-256 : 416d673daaeeda78b016d10909569c4e81f1fbd4de749ba14d3cbbdd11ba4eae
+commit   : 15315647f4c5a1495ac90bde478f749ee6c47b9b
 python   : 3.12.10  isolated=1
 
 [PASS] zip CRC (testzip)
-[PASS] no duplicate member names  -- 208 members
+[PASS] no duplicate member names  -- 247 members
 
 == files expected by each rule
-   02_changed_files (git diff --name-only origin/main...commit): expected 144, present 144
-   24_seed_runs_v5 (git ls-tree): expected 21, present 21
-   23_integration_pit2 (git ls-tree): expected 7, present 7
-   27_code (fixed list of 10): expected 10, present 10
-   top-level documents and evidence (fixed list): expected 21, present 21
+   02_changed_files (git diff --name-only origin/main...commit): expected 175, present 175
+   24_seed_runs_v6 (git ls-tree): expected 21, present 21
+   23_integration_pit2 (git ls-tree): expected 10, present 10
+   27_code (fixed list of 13): expected 13, present 13
+   top-level documents and evidence (fixed list): expected 23, present 23
    14_proposed_migration_0005b.py: expected 1, present 1
    01 diff: expected 0, present 0
 [PASS] no MISSING files (expected by a rule, absent from the zip)  -- missing=[]
@@ -21,42 +21,52 @@ python   : 3.12.10  isolated=1
    generated members with no source to compare: ['README.md', 'REVIEW_SUMMARY.md', 'SHA256SUMS.txt'] (listed, hashed, not blob-compared)
 
 == byte-for-byte comparison with the git blob at the commit
-[PASS] 204 members are byte-identical to their git blob  -- differing=[]
-[PASS] 01 diff equals a freshly generated `git diff origin/main...commit`  -- 3007690 bytes
-   list written: C:\Users\ak870\AppData\Local\Temp\verifier_final\blob_identical_files.txt (204 entries)
+[PASS] 243 members are byte-identical to their git blob  -- differing=[]
+[PASS] 01 diff equals a freshly generated `git diff origin/main...commit`  -- 4046987 bytes
+   list written: C:\Users\ak870\AppData\Local\Temp\verifier_run3\blob_identical_files.txt (243 entries)
 
 == SHA256SUMS.txt inside the zip, compared with the recomputed hashes
 [PASS] SHA256SUMS.txt matches the recomputed hash of every member  -- wrong=[] unlisted=[] not-in-zip=[]
 
 == test outputs (five seeds, PIT and integration)
-[PASS] pit seed=unset: summary line, no FAILED/ERROR/SKIPPED lines  -- summary=360 passed, 1 warning in 296.77s (0:04:56) PASSED-lines=360 bad=0
-[PASS] pit seed=0: summary line, no FAILED/ERROR/SKIPPED lines  -- summary=360 passed, 1 warning in 306.64s (0:05:06) PASSED-lines=360 bad=0
-[PASS] pit seed=1: summary line, no FAILED/ERROR/SKIPPED lines  -- summary=360 passed, 1 warning in 306.77s (0:05:06) PASSED-lines=360 bad=0
-[PASS] pit seed=15: summary line, no FAILED/ERROR/SKIPPED lines  -- summary=360 passed, 1 warning in 303.20s (0:05:03) PASSED-lines=360 bad=0
-[PASS] pit seed=39: summary line, no FAILED/ERROR/SKIPPED lines  -- summary=360 passed, 1 warning in 271.03s (0:04:31) PASSED-lines=360 bad=0
-[PASS] pit: the five seeds ran the same 360 tests
-[PASS] integ seed=unset: summary line, no FAILED/ERROR/SKIPPED lines  -- summary=436 passed, 1 warning in 496.02s (0:08:16) PASSED-lines=436 bad=0
-[PASS] integ seed=0: summary line, no FAILED/ERROR/SKIPPED lines  -- summary=436 passed, 1 warning in 494.60s (0:08:14) PASSED-lines=436 bad=0
-[PASS] integ seed=1: summary line, no FAILED/ERROR/SKIPPED lines  -- summary=436 passed, 1 warning in 495.81s (0:08:15) PASSED-lines=436 bad=0
-[PASS] integ seed=15: summary line, no FAILED/ERROR/SKIPPED lines  -- summary=436 passed, 1 warning in 498.05s (0:08:18) PASSED-lines=436 bad=0
-[PASS] integ seed=39: summary line, no FAILED/ERROR/SKIPPED lines  -- summary=436 passed, 1 warning in 459.93s (0:07:39) PASSED-lines=436 bad=0
-[PASS] integ: the five seeds ran the same 436 tests
-[PASS] every PIT test is also in the integration run (PIT minus integration is empty)  -- pit-only=0 integration-only=76
+[PASS] pit seed=unset: summary line, no FAILED/ERROR/SKIPPED lines  -- summary=379 passed, 1 warning in 288.83s (0:04:48) PASSED-lines=379 bad=0
+[PASS] pit seed=0: summary line, no FAILED/ERROR/SKIPPED lines  -- summary=379 passed, 1 warning in 289.72s (0:04:49) PASSED-lines=379 bad=0
+[PASS] pit seed=1: summary line, no FAILED/ERROR/SKIPPED lines  -- summary=379 passed, 1 warning in 269.56s (0:04:29) PASSED-lines=379 bad=0
+[PASS] pit seed=15: summary line, no FAILED/ERROR/SKIPPED lines  -- summary=379 passed, 1 warning in 282.38s (0:04:42) PASSED-lines=379 bad=0
+[PASS] pit seed=39: summary line, no FAILED/ERROR/SKIPPED lines  -- summary=379 passed, 1 warning in 283.40s (0:04:43) PASSED-lines=379 bad=0
+[PASS] pit: the five seeds ran the same 379 tests
+[PASS] integ seed=unset: summary line, no FAILED/ERROR/SKIPPED lines  -- summary=462 passed, 1 warning in 474.17s (0:07:54) PASSED-lines=462 bad=0
+[PASS] integ seed=0: summary line, no FAILED/ERROR/SKIPPED lines  -- summary=462 passed, 1 warning in 483.55s (0:08:03) PASSED-lines=462 bad=0
+[PASS] integ seed=1: summary line, no FAILED/ERROR/SKIPPED lines  -- summary=462 passed, 1 warning in 462.72s (0:07:42) PASSED-lines=462 bad=0
+[PASS] integ seed=15: summary line, no FAILED/ERROR/SKIPPED lines  -- summary=462 passed, 1 warning in 460.96s (0:07:40) PASSED-lines=462 bad=0
+[PASS] integ seed=39: summary line, no FAILED/ERROR/SKIPPED lines  -- summary=462 passed, 1 warning in 488.70s (0:08:08) PASSED-lines=462 bad=0
+[PASS] integ: the five seeds ran the same 462 tests
+[PASS] every PIT test is also in the integration run (PIT minus integration is empty)  -- pit-only=0 integration-only=83
 [PASS] the stored 10_ output equals seed=unset PIT output
 
+== proposed research role (27_code/ops/research_role.sql inside the zip)
+[PASS] the role SQL has GRANT statements to aqt_research (the check is not vacuous)  -- 4 grants
+[PASS] none of the five restricted or derived tables appears in any GRANT to aqt_research  -- offending=[]
+[PASS] no blanket 'ALL TABLES' grant
+
 == temporary integration worktree
-[PASS] integration HEAD is 4d11b6e6fd1818156fef1532ec6b3166dada0387  -- 4d11b6e6fd1818156fef1532ec6b3166dada0387
+[PASS] integration HEAD is 939c3be00561311f8fae489db8a13afad70ee93e  -- 939c3be00561311f8fae489db8a13afad70ee93e
 [PASS] integration worktree is clean (tracked and untracked, ignored files excluded)
 [PASS] integration branch is tmp/integ-pit2
 [PASS] step 3 merge parents are PR #9 85f9457 and PIT b2f7b91  -- ['85f9457', 'b2f7b91']
 [PASS] step 4 merge parents are step 3 and PR #8 5c894ae  -- ['60e73f4', '5c894ae']
 [PASS] fix-up commit 4d11b6e has parent db3b1ef
+[PASS] step 5 merge 1456b7b has parents 4d11b6e and PIT 79860d3  -- ['4d11b6e', '79860d3']
+[PASS] fix-up 2 commit 939c3be has parent 1456b7b and is the integration HEAD
 [PASS] PR #9 contains PR #7 (fast-forward order is real)
 [PASS] merge-base of both steps is main cbd07ba
 [PASS] fix-up patch regenerated from git equals the stored patch (after CRLF/BOM normalisation)  -- regenerated sha256=32d956d4b6ee487512f2cfc14581669bc82381ddf0be6fae86b2a4d77392aade stored(as-is)=9c83bcc7a1a4663a0049cc57f932113641e9b4e2759c7c24b53f84de199a3324 stored(normalised)=32d956d4b6ee487512f2cfc14581669bc82381ddf0be6fae86b2a4d77392aade
 [PASS] stored patch file SHA-256 is 9c83bcc7a1a4663a0049cc57f932113641e9b4e2759c7c24b53f84de199a3324
+[PASS] fix-up 2 patch regenerated from git equals the stored patch (after CRLF/BOM normalisation)  -- regenerated sha256=c607510b0351ef050691dede21ca4da06f4d1cc33dc063d989642d79aa13d6da stored(as-is)=c607510b0351ef050691dede21ca4da06f4d1cc33dc063d989642d79aa13d6da
+[PASS] the integration CLI entry test file in the zip equals the one in the integration worktree
 [PASS] conflict resolution step3_PIT regenerated from `git show --cc` equals the stored copy  -- regenerated=448e3c56062444f2 stored=448e3c56062444f2
 [PASS] conflict resolution step4_PR8 regenerated from `git show --cc` equals the stored copy  -- regenerated=669c3c76d3264098 stored=669c3c76d3264098
+[PASS] conflict resolution step5_PIT2 regenerated from `git show --cc` equals the stored copy  -- regenerated=8cd54216dad1c7bc stored=8cd54216dad1c7bc
 
 == 'unchanged versus the PR' claims (recomputed in the integration worktree)
 [PASS] scripts/ is identical to PR #7 972d9e7

@@ -7,6 +7,7 @@
 - 新測試：`tests/test_research_role_sql.py`（12 項，靜態）、`tests/test_cli_entry_rules.py`（7 項，每個指令必須分類；研究指令只用 `research_engine()`；PR #8／#9 指令在其模組出現前被固定為不存在）。
 - 整合（`E:/aqt-integ-pit2`）：併入更新後的 PIT；整合修補 2 讓 `factor-study`、`research-registry` 把 session 包成 `ResearchSession`；整合專屬 `tests/test_integration_cli_entries.py` 7 項直接驅動 `cli.main`（factor-study、research-registry、reconcile-job）。
 - 測試：PIT 379 passed、整合 462 passed，各以未設定／0／1／15／39 五個獨立程序（循序）執行。
+- zip SHA-256 `416d673d…ba4eae`（建置 commit `1531564`）；獨立 verifier 對它全部通過（243 項 blob 相同，零 MISSING／EXTRA）。verifier 第一次執行就抓到我漏列的一個成員，已修正。
 
 ## [未發布] — 2026-11-07 — 整合可重查性：衝突審查與獨立 verifier（僅文件與驗證工具，沒有改程式、測試或整合 commit）
 - 狀態：PIT 應用層防護已於暫時整合工作樹通過測試，等待獨立程式碼／衝突／證據審查；未部署、未套用 DB 角色、未完成程序隔離。
