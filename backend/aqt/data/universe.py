@@ -10,7 +10,8 @@ from aqt.capability import guarded
 from aqt.data.universe_rules import MIN_AVG_TURNOVER_TWD, MIN_PRICE_TWD
 from aqt.data.pit import DECISION_TIME, at_tpe
 from aqt.data.tradability import blocked_securities
-from aqt.models import DailyPrice, DataQualityIssue, Security
+from aqt.capability import quality_view
+from aqt.models import DailyPrice, Security
 
 MIN_HISTORY_DAYS = 60
 LOOKBACK = 20
@@ -48,11 +49,10 @@ def build_universe(session: Session, as_of: date, min_turnover: float | None = N
     u = Universe(as_of)
     if df.empty:
         return u
+    qi = quality_view(known_at)  # provenance + known_at/effective_at rule applied inside the view
     bad = {sid for (sid,) in session.execute(
-        select(DataQualityIssue.security_id).where(DataQualityIssue.trade_date == as_of,
-                                                   DataQualityIssue.severity == "ERROR",
-                                                   DataQualityIssue.effective_at <= known_at,
-                                                   DataQualityIssue.security_id.is_not(None)))}
+        select(qi.c.security_id).where(qi.c.trade_date == as_of, qi.c.severity == "ERROR",
+                                       qi.c.security_id.is_not(None)))}
     restricted = blocked_securities(session, as_of, known_at)
     for sid, g in df.groupby("sid"):
         g = g.sort_values("d")

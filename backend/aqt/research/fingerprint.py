@@ -8,7 +8,8 @@ one quality classification — changes the fingerprint; counts or max ids alone 
 
 The queries are SQLAlchemy constructs on mapped tables, not raw SQL: a research entry point refuses statements that
 cannot be classified by their table objects (aqt.capability). The text they produce is the same as the earlier raw
-version (tests compare the two).
+version (tests compare the two) for every table except data_quality_issues, which is read through the provenance
+view: issues about restricted datasets are not part of what a backtest can see, so they are not part of its data version.
 """
 import hashlib
 import json
@@ -18,6 +19,7 @@ from sqlalchemy import and_, func, literal, or_, select
 from sqlalchemy.dialects.postgresql import aggregate_order_by
 from sqlalchemy.orm import Session
 
+from aqt.capability import quality_view
 from aqt.models import CorporateAction, DailyPrice, DataQualityIssue, MarketIndex, Security, TradingRestriction
 
 LOOKBACK_DAYS = 400  # universe history (130 d) + indicator windows + walk-forward warm-up, generously
@@ -58,7 +60,8 @@ def data_fingerprint(session: Session, start: date, end: date) -> dict:
     lo = start - timedelta(days=LOOKBACK_DAYS)
     manifest: dict[str, dict[str, str]] = {}
     for name, (model, dcol, order, cols) in _TABLES.items():
-        t = model.__table__
+        # quality issues enter the data version only through the provenance view (no restricted-derived flags)
+        t = quality_view() if name == "data_quality_issues" else model.__table__
         month = func.to_char(t.c[dcol], literal("YYYY-MM"))
         q = (select(month.label("m"), func.count().label("n"), _sha(_agg(t, cols, order)).label("h"))
              .where(t.c[dcol].between(lo, end)).group_by(month).order_by(month))

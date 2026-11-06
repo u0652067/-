@@ -719,6 +719,11 @@ _LEGACY = {
 }
 
 
+# the one deliberate difference from the pre-guard version: quality issues enter the data version through the provenance
+# view (declared datasets only, none derived from the restricted tables); every other table is byte-for-byte the same
+_LEGACY_EXTRA = {"data_quality_issues": "AND dataset IN ('corporate_actions','daily_prices','market_indices','trading_restrictions')"}
+
+
 def _legacy_fingerprint(session, start, end):
     """The raw-SQL version from before the guard, kept only to prove the new one produces the same hashes."""
     from datetime import timedelta
@@ -728,7 +733,8 @@ def _legacy_fingerprint(session, start, end):
         rows = session.execute(text(
             f"SELECT to_char({dcol}, 'YYYY-MM') AS m, count(*) AS n, "
             f"encode(sha256(convert_to(string_agg({row}, E'\\n' ORDER BY {order}), 'UTF8')), 'hex') AS h "
-            f"FROM {tbl} WHERE {dcol} BETWEEN :lo AND :hi GROUP BY 1 ORDER BY 1"), {"lo": lo, "hi": end}).all()
+            f"FROM {tbl} WHERE {dcol} BETWEEN :lo AND :hi {_LEGACY_EXTRA.get(tbl, '')} GROUP BY 1 ORDER BY 1"),
+            {"lo": lo, "hi": end}).all()
         manifest[tbl] = {m: f"{n}:{h}" for m, n, h in rows}
     rows = session.execute(text(
         "SELECT count(*), encode(sha256(convert_to(coalesce(string_agg(concat_ws('|', security_id, restriction_type, "
@@ -757,8 +763,10 @@ def test_core_fingerprint_equals_the_raw_sql_version(engine, market):
                                announced_date=d, source="t", available_at=at_tpe(d, time(18, 0))),
             TradingRestriction(security_id=sid, restriction_type="DISPOSITION", start_date=d - timedelta(days=500),
                                end_date=None, source="t2", available_at=at_tpe(d, time(18, 0))),
-            DataQualityIssue(check_name="x", severity="WARN", dataset="d", security_id=sid, trade_date=d, detail={},
+            DataQualityIssue(check_name="x", severity="WARN", dataset="daily_prices", security_id=sid, trade_date=d, detail={},
                              known_at=at_tpe(d, time(17, 45)), effective_at=at_tpe(d, time(17, 45))),
+            DataQualityIssue(check_name="y", severity="WARN", dataset="institutional_trades", security_id=sid, trade_date=d,
+                             detail={}, known_at=at_tpe(d, time(22, 15)), effective_at=at_tpe(d, time(22, 15))),
             MarketIndex(index_code="TEST", trade_date=d, name="t", close=1.5, source="t", available_at=at_tpe(d, time(18, 0))),
             CorporateAction(security_id=sid, ex_date=d, action_type="DIVIDEND", prev_close=10, ref_price=9, cash_dividend=1, source="t",
                             available_at=at_tpe(d, time(18, 0)))])

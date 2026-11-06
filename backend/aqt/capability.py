@@ -36,6 +36,19 @@ Threat model: this protects against normal code using the wrong data by mistake.
 Python process that goes out of its way (reading a private attribute, `gc`, `ctypes`). That needs a separate process or
 a database role without the tables (`backend/ops/research_role.sql`, a proposal, not applied).
 
+HARD LIMIT: code that is not trusted must not run in the same process as a Session. `ResearchSession._session` is an
+ordinary private attribute, and from it a connection, the bind and every table are reachable; `gc`, `ctypes` and the
+environment are reachable as well. Normal strategy code written in this repository and reviewed is the supported case.
+Strategy code from outside (a plugin, generated code, anything not reviewed) needs a separate runner process that holds
+no application credentials and talks to a controlled proxy (minimal design: docs of the review package,
+THREAT_MODEL "Minimal design of a separate runner"). Until that exists, no document may call this boundary protection
+against such code.
+
+Research reads of raw_payloads and data_quality_issues have no generic door either: raw_payloads can hold original
+responses of the restricted datasets, quality issues can be derived from them. Research gets
+`ResearchSession.observed_payloads` (two reviewed datasets, the fetched_at cutoff applied inside) and `quality_view()`
+(declared datasets only, known_at/effective_at applied inside). Anything else is refused.
+
 Residual trust boundary (documented in the review package): raw SQL outside a research entry, raw driver cursors, a
 person with database access, and a plain copy made by code that is allowed to hold audit results.
 """
@@ -250,8 +263,10 @@ class Purpose(str, enum.Enum):
 # tables a research entry may read (by table name; a name that has no table yet is harmless)
 RESEARCH_READ_TABLES = frozenset({
     "daily_prices", "technical_indicators", "securities", "corporate_actions", "trading_restrictions",
-    "data_quality_issues", "market_indices", "trading_calendar", "financial_statements", "system_state",
-    "raw_payloads",  # only through institutional_as_observed, which reads fetched_at versions
+    "market_indices", "trading_calendar", "financial_statements", "system_state",
+    # NOT here on purpose: raw_payloads (may hold the original responses of the restricted datasets) and
+    # data_quality_issues (may be derived from them). Both are reachable only through the narrow, reviewed
+    # interfaces below: ResearchSession.observed_payloads / raw_payload_marker and quality_view().
     "backtest_runs", "backtest_trades", "backtest_run_invalidations", "strategies", "strategy_versions",
     "strategy_stage_changes", "research_proposals", "market_regimes", "factor_studies",
 })
@@ -262,11 +277,46 @@ RESEARCH_WRITE_TABLES = frozenset({
 })
 
 
+# raw_payloads: the only datasets research may read, with the source that fetched them. The newest version of each
+# day fetched at or before the decision time, nothing else (observed.institutional_as_observed is the user).
+OBSERVED_DATASETS = {"twse_institutional": "twse", "tpex_institutional": "tpex"}
+
+# data_quality_issues provenance. An issue is visible to research only if its `dataset` is declared here as NOT
+# derived from a restricted table, and (when a decision time is given) it was both known and in effect by then.
+# Issues about institutional_trades/margin_trades/valuations are checks on revisable data: a flag raised after a
+# revision must not touch an earlier decision, and the table has no column that says which version it was derived
+# from, so the whole class is invisible to research until it carries that provenance (proposal: 0005b).
+RESEARCH_QUALITY_DATASETS = frozenset({"daily_prices", "corporate_actions", "trading_restrictions", "market_indices"})
+_VIEW_TOKEN = object()
+
+
+def quality_view(known_at=None):
+    """The only way research reads data_quality_issues: a subquery with the provenance rule applied inside it."""
+    from sqlalchemy import select
+    from aqt.models import DataQualityIssue
+    t = DataQualityIssue.__table__
+    q = select(t).where(t.c.dataset.in_(sorted(RESEARCH_QUALITY_DATASETS)))
+    if known_at is not None:
+        q = q.where(t.c.known_at <= known_at, t.c.effective_at <= known_at)
+    sub = q.subquery("research_quality_issues")
+    sub._aqt_research_view = _VIEW_TOKEN
+    return sub
+
+
+def _walk(node):
+    """Like visitors.iterate, but a view built by quality_view() is one opaque, already-reviewed node."""
+    yield node
+    if getattr(node, "_aqt_research_view", None) is _VIEW_TOKEN:
+        return
+    for child in node.get_children():
+        yield from _walk(child)
+
+
 def _tables_of(clause) -> tuple[set[str], bool]:
     names, raw = set(), False
     if isinstance(clause, (str, bytes)):
         return names, True
-    for node in visitors.iterate(clause):
+    for node in _walk(clause):
         if isinstance(node, TextClause):
             raw = True
         elif isinstance(node, TableClause):
@@ -352,6 +402,33 @@ class ResearchSession:
 
     def flush(self):
         return self._session.flush()
+
+    def observed_payloads(self, dataset: str, *, since, as_of, decision_at):
+        """The newest stored response of each day for one reviewed dataset, fetched at or before `decision_at`.
+        Nothing else of raw_payloads is reachable: a different dataset, a missing or naive cutoff, or any other
+        shape of read is refused. The cutoff is applied here, not by the caller."""
+        from sqlalchemy import select
+        from sqlalchemy.dialects.postgresql import distinct_on
+        from aqt.models import RawPayload
+        if dataset not in OBSERVED_DATASETS:
+            raise DatasetNotAllowed(f"raw_payloads dataset {dataset!r} may not be read by research: PIT revision-time "
+                                    f"risk (only {sorted(OBSERVED_DATASETS)} through the observed-data path)")
+        if decision_at is None or getattr(decision_at, "tzinfo", None) is None:
+            raise DatasetNotAllowed("observed_payloads needs a timezone-aware decision_at: PIT revision-time risk")
+        q = (select(RawPayload.id, RawPayload.data_date, RawPayload.fetched_at, RawPayload.content_gz)
+             .where(RawPayload.source == OBSERVED_DATASETS[dataset], RawPayload.dataset == dataset,
+                    RawPayload.data_date > since, RawPayload.data_date <= as_of,
+                    RawPayload.fetched_at <= decision_at, RawPayload.http_status == 200,
+                    RawPayload.parse_status == "OK")
+             .ext(distinct_on(RawPayload.data_date))
+             .order_by(RawPayload.data_date, RawPayload.fetched_at.desc(), RawPayload.id.desc()))
+        return self._session.execute(q).all()
+
+    def raw_payload_marker(self):
+        """Highest archived payload id: a data-version marker for run records. A number, never content."""
+        from sqlalchemy import func, select
+        from aqt.models import RawPayload
+        return self._session.scalar(select(func.max(RawPayload.id)))
 
     def __repr__(self):
         return "ResearchSession(<capability-aware repository: no connection, bind or raw SQL>)"
