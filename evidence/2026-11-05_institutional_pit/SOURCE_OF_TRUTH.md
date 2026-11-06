@@ -7,9 +7,11 @@
 
 | | 條件 | 怎麼確認 |
 |---|---|---|
-| **C1** | 研究只走受控的 `ResearchSession` 路徑（含 raw_payloads、data_quality_issues 的窄介面；狀態：「PIT 防護未完成：raw_payloads／quality provenance／同程序策略信任邊界待處理」，前兩項已實作待再審，第三項為硬限制） | 程式在 main 上（PIT 已合併）；`tests/test_research_boundary.py` 與 `tests/test_observed_pit.py` 在 CI／本機通過 |
+| **C1** | 研究只走受控的 `ResearchSession` 路徑（含 raw_payloads、data_quality_issues 的窄介面；狀態：「PIT 應用層防護已於暫時整合工作樹通過測試，等待獨立程式碼／衝突／證據審查；未部署、未套用 DB 角色、未完成程序隔離」） | 程式在 main 上（PIT 已合併）；`tests/test_research_boundary.py` 與 `tests/test_observed_pit.py` 在 CI／本機通過 |
 | **C2** | 正在執行的是特定的容器映像：由合併後的 main commit 建出的 `aqt-backend:main-<commit>`，基底映像以 digest 釘住，`requirements.lock` 含雜湊並以 `--require-hashes` 安裝 | `/api/health` 的 `build_commit` 與 `schema.match`；`docker image inspect` 的 revision 標籤；`pip freeze` 與鎖定檔相同 |
 | **C3** | 研究命令使用資料庫角色 `aqt_research`（沒有三張受限表的權限），而且**研究在沒有應用程式登入的環境裡執行** | 角色已建立；研究服務的環境變數只有 `AQT_RESEARCH_DATABASE_URL`；沙箱與正式環境各做過「用該登入讀三張表被資料庫拒絕」的驗證 |
+
+> **C3 的範圍（更正）**：提案的 `aqt_research` 角色在資料庫層擋下的是 `institutional_trades`、`margin_trades`、`valuations` 三張表。它仍對 `raw_payloads` 與 `data_quality_issues` 授與 SELECT（窄介面 `observed_payloads`／`quality_view` 需要讀它們）。所以這兩張表即使 C3 落實，仍然只受應用層（`ResearchSession`）保護；`raw_payloads` 含這三個資料集的原始回應，資料庫角色無法把它擋掉。
 
 ### 目前各條件的實際狀態（2026-11-06）
 | 條件 | 狀態 |

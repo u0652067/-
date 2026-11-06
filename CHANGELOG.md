@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## [未發布] — 2026-11-07 — 整合可重查性：衝突審查與獨立 verifier（僅文件與驗證工具，沒有改程式、測試或整合 commit）
+- 狀態：PIT 應用層防護已於暫時整合工作樹通過測試，等待獨立程式碼／衝突／證據審查；未部署、未套用 DB 角色、未完成程序隔離。
+- 新增 `INTEGRATION_CONFLICT_REVIEW.md`：8 個手動衝突的三方 blob、採用邏輯、可能丟失的行為、對應測試，以及整合修補每一段的檔案／函式／行號／hunk 雜湊與補丁 SHA-256。
+- 新增獨立唯讀 verifier `verifier/verify_review_package.py`：不讀既有 manifest，自行重算 zip 成員與 git blob 的 SHA-256，列出 MISSING／EXTRA，並從 git 重新產生補丁與衝突解法比對；完整輸出與「blob 相同」清單存於 `verifier_output/`。
+- 揭露：資料庫角色提案仍對 `raw_payloads`、`data_quality_issues` 授與 SELECT，這兩張表只受應用層保護；PR #8 的 `factor-study`、`research-registry` CLI 與 `reconcile-job` 分派沒有測試。
+
 ## [未發布] — 2026-11-07 — 新暫時整合與防回歸（本機分支，風險未關閉）
 - 狀態：PIT 防護未完成：raw_payloads／quality provenance／同程序策略信任邊界待處理。
 - `RESEARCH_FORBIDDEN_TABLES`（受限三表、`raw_payloads`、`data_quality_issues`）先於允許清單檢查：把名稱加回 `RESEARCH_READ_TABLES` 不會重新開洞。

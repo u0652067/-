@@ -3,7 +3,7 @@
 - **這是 2026-11-07 第三輪的審查快照**。即時報告是本機的 `data/reports/STATUS_FOR_CHATGPT.md`（`data/` 被 `.gitignore` 忽略，會隨工作更新，可能與本快照不同）。兩者衝突時，以本快照與 `SOURCE_OF_TRUTH.md` 為準。
 
 ## 狀態
-**PIT 防護未完成：raw_payloads／quality provenance／同程序策略信任邊界待處理。**
+**PIT 應用層防護已於暫時整合工作樹通過測試，等待獨立程式碼／衝突／證據審查；未部署、未套用 DB 角色、未完成程序隔離。**
 前兩項已實作，並在新的暫時整合（PR #7 → #9 → PIT → #8）上重新驗證，等待再審；第三項維持文件化硬限制。這不是正式環境防護；`SOURCE_OF_TRUTH.md` 的 C2（映像／lockfile）、C3（資料庫角色）不成立。
 
 ## 精確版本

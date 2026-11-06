@@ -1,6 +1,6 @@
 # 受控資料邊界與威脅模型
 
-**狀態：PIT 防護未完成：raw_payloads／quality provenance／同程序策略信任邊界待處理。**
+**狀態：PIT 應用層防護已於暫時整合工作樹通過測試，等待獨立程式碼／衝突／證據審查；未部署、未套用 DB 角色、未完成程序隔離。**
 
 本輪（commit 見 `INDEPENDENT_REVIEW_REQUEST.md`）針對獨立審查的三項發現，並在新的暫時整合（`INTEGRATION_PIT2.md`：PR #7 → #9 → PIT → #8，PIT 360 passed、整合 436 passed）上重新驗證：
 1. `raw_payloads` 已移出研究允許清單，改為窄介面（見下「raw_payloads 與 data_quality_issues：窄介面」）——已實作，待再審。
@@ -179,7 +179,8 @@
 2. **研究外的原生 SQL 不分類**：研究入口外、沒有 capability 的 `text("select * from margin_trades")` 目前不會被擋（有測試記錄）。補償是研究內拒絕所有原生 SQL，以及固定能提到這三張表與持有 capability 的模組。
 3. **原生 DBAPI 游標、`psql`、有資料庫權限的人**不經過任何 SQLAlchemy 事件。
 4. **研究與應用程式同程序、同環境變數**：真正的憑證移除需要程序分離或資料庫角色，未授權、未做。
-5. **`data_quality_issues` 沒有來源欄位**：先前研究會讀到由受限資料導出的旗標；現在整類排除（`dataset` 白名單），但要逐筆判斷（保留合法旗標）需要 schema 欄位，提案未套用。另：稽核服務仍會寫入這張表，研究只經 view 讀。
+5. **資料庫角色提案仍對 `raw_payloads`、`data_quality_issues` 授與 SELECT**（窄介面需要讀它們）：這兩張表只受應用層保護，C3 落實後也不涵蓋。`raw_payloads` 含受限資料集的原始回應。
+5b. **`data_quality_issues` 沒有來源欄位**：先前研究會讀到由受限資料導出的旗標；現在整類排除（`dataset` 白名單），但要逐筆判斷（保留合法旗標）需要 schema 欄位，提案未套用。另：稽核服務仍會寫入這張表，研究只經 view 讀。
 6. **API**：`/api/stocks/{code}/institutional?purpose=display` 仍回傳原始值（有 `X-PIT-Not-For-Research` 標頭與 `pit_warning`），程序外的使用者無法控制。
 7. **鎖定檔的雜湊只涵蓋 linux/amd64**；基底映像 digest 若被移除則無法重建。
 8. **五組一致不是證明沒有其他非決定性。**
