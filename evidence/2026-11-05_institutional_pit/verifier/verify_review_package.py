@@ -125,7 +125,7 @@ DOCS = {"ROOT_CAUSE_AND_REPRODUCIBILITY.md": "ROOT_CAUSE_AND_REPRODUCIBILITY.md"
         "07_institutional_20261102_evidence.json": "institutional_20261102_evidence.json",
         "08_institutional_20261102_field_changes.csv": "institutional_20261102_field_changes.csv",
         "09_read_only_evidence_script.py": "inst_evidence.py", "10_pit_test_output_full.txt": "pit_test_output_full.txt",
-        "11_provenance_tests_output.txt": "PROVENANCE_TESTS_OUTPUT.txt", "13_ENTRY_COVERAGE_MATRIX.md": "ENTRY_COVERAGE_MATRIX.md",
+        "11_provenance_tests_output.txt": "PROVENANCE_TESTS_OUTPUT.txt", "12_role_and_cli_tests_output.txt": "ROLE_AND_CLI_TESTS_OUTPUT.txt", "13_ENTRY_COVERAGE_MATRIX.md": "ENTRY_COVERAGE_MATRIX.md",
         "15_runtime_refusal_log_PREVIOUS_COMMIT.txt": "runtime_refusal_log.txt",
         "16_runtime_refusal_script_PREVIOUS_COMMIT.py": "runtime_refusal_script.py",
         "29_lock_tamper_build_refused.txt": "lock_tamper_build_refused.txt", "30_lock_rebuild_identical.txt": "lock_rebuild_identical.txt",
