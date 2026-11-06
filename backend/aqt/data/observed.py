@@ -18,9 +18,11 @@ from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.orm import Session
 
 from aqt.capability import RESTRICTED_TABLES, DatasetNotAllowed, guarded, refusal, research_guard  # noqa: F401
+from aqt.data.sources import tpex, twse
 from aqt.models import RawPayload, Security
 
 _TAGS = {"TWSE": "twse_institutional", "TPEX": "tpex_institutional"}
+_PARSERS = {"TWSE": twse.parse_institutional, "TPEX": tpex.parse_institutional}  # pure parsers, no pipeline
 COLUMNS = ["sid", "d", "foreign_net", "trust_net", "dealer_net", "total_net", "observed_at", "raw_payload_id"]
 
 
@@ -29,7 +31,6 @@ def institutional_as_observed(session: Session, security_ids: list[int], as_of: 
     """Newest version of each trading day's response that had been fetched by `decision_at`."""
     if decision_at.tzinfo is None:
         raise ValueError("decision_at must be timezone-aware")
-    from aqt.data.pipeline import DAILY  # the pipeline imports the data layer; keep research imports light
     if not security_ids:
         return pd.DataFrame(columns=COLUMNS)
     since = as_of - timedelta(days=lookback_days * 2 + 10)
@@ -45,7 +46,7 @@ def institutional_as_observed(session: Session, security_ids: list[int], as_of: 
                    RawPayload.fetched_at <= decision_at, RawPayload.http_status == 200, RawPayload.parse_status == "OK")
             .ext(distinct_on(RawPayload.data_date))
             .order_by(RawPayload.data_date, RawPayload.fetched_at.desc(), RawPayload.id.desc())).all()
-        parse = DAILY[(market, "institutional")][2]
+        parse = _PARSERS[market]
         for raw in raws:
             for r in parse(json.loads(gzip.decompress(raw.content_gz)), raw.data_date).records:
                 if r.code in codes:

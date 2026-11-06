@@ -15,6 +15,9 @@ class Settings(BaseSettings):
         default="postgresql+psycopg://postgres@127.0.0.1:5432/aqt",
         description="SQLAlchemy URL of the PostgreSQL database",
     )
+    # Optional separate login for research commands (a database role without the rule-timed tables, see
+    # backend/ops/research_role.sql). Unset = the application login, with a warning.
+    research_database_url: str | None = None
     # Trading mode is hard-wired: this codebase contains no live-broker code path.
     trading_mode: str = "SIMULATION"
 
@@ -29,8 +32,7 @@ class Settings(BaseSettings):
     anthropic_api_key: str | None = None
 
     # Data-quality / liquidity thresholds used by the universe filter
-    min_avg_turnover_twd: float = 10_000_000  # 20-day average traded value
-    min_price_twd: float = 10.0
+    # universe thresholds are code constants (aqt.data.universe_rules): research parameters do not read the environment
     stale_data_max_age_hours: float = 36.0
 
     timezone: str = "Asia/Taipei"

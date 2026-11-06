@@ -15,7 +15,7 @@ import pandas as pd
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from aqt.capability import RESTRICTED_TABLES, DatasetNotAllowed, guarded, refusal
+from aqt.capability import RESTRICTED_TABLES, DatasetNotAllowed, as_research_session, guarded, refusal
 from aqt.data.observed import institutional_as_observed
 from aqt.data.pit import DECISION_TIME, TPE
 from aqt.data.universe import Universe, build_universe
@@ -32,7 +32,7 @@ class FundamentalsNotAllowed(RuntimeError):
 class DataView:
     def __init__(self, session: Session, as_of: date, decision_time: time = DEFAULT_DECISION_TIME,
                  allow_fundamentals: bool = False, markets: tuple[str, ...] = ALL_MARKETS):
-        self._s = session
+        self._s = as_research_session(session)
         self.markets = tuple(markets)
         self.as_of = as_of
         self.decision_at = datetime.combine(as_of, decision_time, tzinfo=TPE)

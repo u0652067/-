@@ -7,7 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from aqt.capability import guarded
-from aqt.config import get_settings
+from aqt.data.universe_rules import MIN_AVG_TURNOVER_TWD, MIN_PRICE_TWD
 from aqt.data.pit import DECISION_TIME, at_tpe
 from aqt.data.tradability import blocked_securities
 from aqt.models import DailyPrice, DataQualityIssue, Security
@@ -34,10 +34,9 @@ def build_universe(session: Session, as_of: date, min_turnover: float | None = N
                    min_price: float | None = None, known_at: datetime | None = None) -> Universe:
     """Uses only rows with trade_date <= as_of known at `known_at` (default: as_of 18:00, the decision
     time). Includes later-delisted stocks."""
-    s = get_settings()
     known_at = known_at or at_tpe(as_of, DECISION_TIME)
-    min_turnover = s.min_avg_turnover_twd if min_turnover is None else min_turnover
-    min_price = s.min_price_twd if min_price is None else min_price
+    min_turnover = MIN_AVG_TURNOVER_TWD if min_turnover is None else min_turnover  # code constants, not env: research
+    min_price = MIN_PRICE_TWD if min_price is None else min_price  # parameters must not change with a .env file
 
     q = (select(DailyPrice.security_id, DailyPrice.trade_date, DailyPrice.close, DailyPrice.turnover,
                 DailyPrice.volume, Security.security_type)

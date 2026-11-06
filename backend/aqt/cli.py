@@ -166,7 +166,8 @@ def main(argv=None) -> None:
         from aqt.research import DISCLAIMER
         from aqt.research.engine import BacktestConfig
         from aqt.research import evaluation as ev_mod
-        with session_scope(engine) as s:
+        from aqt.db import research_engine
+        with session_scope(research_engine()) as s:  # a separate login when AQT_RESEARCH_DATABASE_URL is set
             if args.cmd == "backtest":
                 cfg = BacktestConfig(args.start, args.end, initial_cash=args.cash)
                 rid, res = ev_mod.run_and_save(s, args.strategy, json.loads(args.params), cfg, "IN_SAMPLE",

@@ -33,7 +33,7 @@ from decimal import Decimal
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from aqt.capability import guarded
+from aqt.capability import as_research_session, guarded
 from aqt.data.pit import MARKET_OPEN_TIME, TPE, at_tpe
 from aqt.data.tradability import blocked_securities
 from aqt.models import CorporateAction, DailyPrice, MarketIndex, Security
@@ -182,8 +182,9 @@ def check_readiness(session: Session, allow_fundamentals: bool = False) -> dict:
 class Backtester:
     def __init__(self, session: Session, strategy: Strategy, config: BacktestConfig,
                  initial_state: PortfolioState | None = None):
+        session = as_research_session(session)
         self.readiness = check_readiness(session, config.allow_fundamentals)
-        self.s, self.strategy, self.cfg = session, strategy, config
+        self.s, self.strategy, self.cfg = as_research_session(session), strategy, config
         self.cm = config.cost_model
         st = deepcopy(initial_state) if initial_state else PortfolioState(Decimal(str(config.initial_cash)))
         self.cash, self.pos, self.pending = st.cash, st.positions, st.pending

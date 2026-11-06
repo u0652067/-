@@ -25,6 +25,17 @@ stop code outside these services from copying a value into a plain object, so th
 process boundary of an audit service only as summaries, and the modules allowed to open these datasets are fixed and
 checked by tests.
 
+Research reads go through `ResearchSession`, the capability-aware repository handed to every research entry point
+(@guarded wraps any Session argument; DataView and Backtester wrap theirs). It exposes execute/scalars/scalar/get/add/
+add_all/flush and nothing else: no connection, bind, driver cursor, raw SQL, commit or query object. Each statement must be
+built from mapped tables on the research allowlist, so an unknown dataset fails closed like a restricted one. Research
+code also cannot import the database or the configuration (checked on the import graph by a test), so the connection
+credentials are not reachable by normal imports.
+
+Threat model: this protects against normal code using the wrong data by mistake. It does not isolate code in the same
+Python process that goes out of its way (reading a private attribute, `gc`, `ctypes`). That needs a separate process or
+a database role without the tables (`backend/ops/research_role.sql`, a proposal, not applied).
+
 Residual trust boundary (documented in the review package): raw SQL outside a research entry, raw driver cursors, a
 person with database access, and a plain copy made by code that is allowed to hold audit results.
 """
@@ -222,6 +233,130 @@ def assert_summary(x, path: str = "result", depth: int = 8) -> None:
                     "is not allowed (rows, frames, arrays, ORM objects, results and query handles stay inside)")
 
 
+class Purpose(str, enum.Enum):
+    RESEARCH = "research"
+
+
+# tables a research entry may read (by table name; a name that has no table yet is harmless)
+RESEARCH_READ_TABLES = frozenset({
+    "daily_prices", "technical_indicators", "securities", "corporate_actions", "trading_restrictions",
+    "data_quality_issues", "market_indices", "trading_calendar", "financial_statements", "system_state",
+    "raw_payloads",  # only through institutional_as_observed, which reads fetched_at versions
+    "backtest_runs", "backtest_trades", "backtest_run_invalidations", "strategies", "strategy_versions",
+    "strategy_stage_changes", "research_proposals", "market_regimes", "factor_studies",
+})
+# tables a research entry may write: its own records, all append-only
+RESEARCH_WRITE_TABLES = frozenset({
+    "backtest_runs", "backtest_trades", "strategies", "strategy_versions", "strategy_stage_changes",
+    "research_proposals", "factor_studies", "market_regimes",
+})
+
+
+def _tables_of(clause) -> tuple[set[str], bool]:
+    names, raw = set(), False
+    if isinstance(clause, (str, bytes)):
+        return names, True
+    for node in visitors.iterate(clause):
+        if isinstance(node, TextClause):
+            raw = True
+        elif isinstance(node, TableClause):
+            names.add((node.name or "").lower())
+        elif isinstance(node, ColumnClause) and getattr(node, "is_literal", False):
+            if not _TRIVIAL_LITERAL.match(str(node.name)):
+                raw = True
+        elif type(node).__module__.startswith("sqlalchemy.sql.ddl") or type(node).__name__ == "DDL":
+            raw = True
+    return names, raw
+
+
+def _refuse_unknown(table: str) -> str:
+    return (f"{table} is not on the research allowlist: PIT revision-time risk (a dataset nobody declared for research "
+            "fails closed). Add it to RESEARCH_READ_TABLES on purpose, with a review.")
+
+
+class ResearchSession:
+    """The only handle research code gets. Wraps a Session; nothing else of it is reachable by attribute."""
+    __slots__ = ("_session", "_purpose")
+
+    def __init__(self, session, *, purpose: Purpose):
+        if purpose is not Purpose.RESEARCH:
+            raise DatasetNotAllowed("a read without a declared purpose fails closed: PIT revision-time risk")
+        object.__setattr__(self, "_session", session)
+        object.__setattr__(self, "_purpose", purpose)
+
+    def __setattr__(self, name, value):
+        raise AttributeError("ResearchSession is read-only")
+
+    def _check(self, statement, params=None, write=False) -> None:
+        if _carries_audit(params):
+            raise DatasetNotAllowed(AUDIT_REFUSAL)
+        names, raw = _tables_of(statement)
+        if raw:
+            raise DatasetNotAllowed(raw_refusal())
+        for name in sorted(names):
+            if name in RESTRICTED_TABLES:
+                raise DatasetNotAllowed(refusal(name))
+            if name not in RESEARCH_READ_TABLES:
+                raise DatasetNotAllowed(_refuse_unknown(name))
+        if write or getattr(statement, "is_dml", False):
+            for name in sorted(names):
+                if name not in RESEARCH_WRITE_TABLES:
+                    raise DatasetNotAllowed(f"{name} may not be written by research: PIT revision-time risk "
+                                            "(research writes only its own append-only records)")
+
+    def execute(self, statement, params=None):
+        self._check(statement, params)
+        return self._session.execute(statement, params)
+
+    def scalars(self, statement, params=None):
+        self._check(statement, params)
+        return self._session.scalars(statement, params)
+
+    def scalar(self, statement, params=None):
+        self._check(statement, params)
+        return self._session.scalar(statement, params)
+
+    def get(self, entity, ident, **kw):
+        name = getattr(getattr(entity, "__table__", None), "name", None)
+        if name is None:
+            raise DatasetNotAllowed(raw_refusal())
+        self._check(entity.__table__)
+        return self._session.get(entity, ident, **kw)
+
+    def add(self, obj):
+        self._check_object(obj)
+        return self._session.add(obj)
+
+    def add_all(self, objs):
+        objs = list(objs)
+        for o in objs:
+            self._check_object(o)
+        return self._session.add_all(objs)
+
+    def _check_object(self, obj) -> None:
+        if _carries_audit(vars(obj)):
+            raise DatasetNotAllowed(AUDIT_REFUSAL)
+        table = getattr(type(obj), "__table__", None)
+        if table is None or table.name not in RESEARCH_WRITE_TABLES:
+            raise DatasetNotAllowed(f"{type(obj).__name__} may not be written by research: PIT revision-time risk")
+
+    def flush(self):
+        return self._session.flush()
+
+    def __repr__(self):
+        return "ResearchSession(<capability-aware repository: no connection, bind or raw SQL>)"
+
+
+def as_research_session(session):
+    """Idempotent. Anything that is neither a Session nor already wrapped is refused."""
+    from sqlalchemy.orm import Session
+    if isinstance(session, ResearchSession):
+        return session
+    if isinstance(session, Session):
+        return ResearchSession(session, purpose=Purpose.RESEARCH)
+    raise DatasetNotAllowed("research needs a ResearchSession: PIT revision-time risk (no other data handle is accepted)")
+
+
 def audit_only(fn):
     """A controlled audit service: refused inside research, summary-only result, result marked for research entries."""
     @functools.wraps(fn)
@@ -246,6 +381,9 @@ def guarded(fn):
     def run(*a, **k):
         if any(_carries_audit(x) for x in (*a, *k.values())):
             raise DatasetNotAllowed(AUDIT_REFUSAL)
+        from sqlalchemy.orm import Session  # a real Session never enters research code: it gets the repository
+        a = tuple(ResearchSession(x, purpose=Purpose.RESEARCH) if isinstance(x, Session) else x for x in a)
+        k = {n: (ResearchSession(x, purpose=Purpose.RESEARCH) if isinstance(x, Session) else x) for n, x in k.items()}
         with research_guard():
             return fn(*a, **k)
     run.research_guarded = True

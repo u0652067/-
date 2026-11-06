@@ -1,3 +1,4 @@
+import logging
 from collections.abc import Iterator
 from contextlib import contextmanager
 
@@ -20,6 +21,15 @@ def get_engine(url: str | None = None) -> Engine:
         _engine = create_engine(get_settings().database_url, pool_pre_ping=True, future=True)
         _SessionLocal = sessionmaker(bind=_engine, expire_on_commit=False)
     return _engine
+
+
+def research_engine() -> Engine:
+    """The engine for backtest, evaluate and factor-study. With AQT_RESEARCH_DATABASE_URL it is a different login."""
+    url = get_settings().research_database_url
+    if not url:
+        logging.getLogger("aqt").warning("no separate research database role: the PIT guard is application-level only")
+        return get_engine()
+    return get_engine(url)
 
 
 @contextmanager
