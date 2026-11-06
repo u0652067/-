@@ -777,14 +777,28 @@ def test_fingerprint_runs_inside_research_without_raw_sql(engine, market):
 
 
 # ------------------------------------------------------------------ reproducible dependency baseline
-def _lock():
-    out = {}
+def _lock(with_hashes=False):
+    out, hashes, cur = {}, {}, None
     for line in open(os.path.join(BACKEND, "requirements.lock"), encoding="utf-8").read().splitlines():
-        if line.strip() and not line.startswith("#"):
-            assert re.fullmatch(r"[A-Za-z0-9_.\-]+==[A-Za-z0-9_.!+\-]+", line), f"not an exact pin: {line}"
-            name, version = line.split("==")
-            out[re.sub(r"[-_.]+", "-", name).lower()] = version
-    return out
+        if not line.strip() or line.startswith("#"):
+            continue
+        txt = line.rstrip()
+        if txt.endswith(chr(92)):  # a continuation line
+            txt = txt[:-1].rstrip()
+        m = re.fullmatch(r"([A-Za-z0-9_.-]+)==([A-Za-z0-9_.!+-]+)", txt)
+        if m:
+            cur = re.sub(r"[-_.]+", "-", m.group(1)).lower()
+            out[cur], hashes[cur] = m.group(2), []
+            continue
+        h = re.fullmatch(r"--hash=sha256:([0-9a-f]{64})", txt.strip())
+        assert h and cur, f"not an exact pin or a sha256 hash: {line}"
+        hashes[cur].append(h.group(1))
+    return (out, hashes) if with_hashes else out
+
+
+def test_every_locked_package_carries_a_content_hash():
+    pins, hashes = _lock(with_hashes=True)
+    assert len(pins) >= 40 and all(len(v) >= 1 for v in hashes.values()), [k for k, v in hashes.items() if not v]
 
 
 def test_lockfile_matches_the_environment_the_tests_run_in():
@@ -798,5 +812,6 @@ def test_lockfile_matches_the_environment_the_tests_run_in():
 def test_dockerfile_pins_the_base_image_and_installs_with_the_lock():
     docker = open(os.path.join(BACKEND, "Dockerfile"), encoding="utf-8").read()
     assert re.search(r"^FROM python:3\.12-slim@sha256:[0-9a-f]{64}$", docker, re.M)
-    assert "-c requirements.lock" in docker and "COPY pyproject.toml requirements.lock" in docker
+    assert "pip install --no-cache-dir --require-hashes -r requirements.lock" in docker
+    assert "COPY pyproject.toml requirements.lock" in docker
     assert sys.version_info[:2] == (3, 12)

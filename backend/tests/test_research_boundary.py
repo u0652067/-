@@ -330,3 +330,35 @@ def test_universe_thresholds_do_not_come_from_the_environment():
     assert not hasattr(Settings(), "min_price_twd") and not hasattr(Settings(), "min_avg_turnover_twd")
     from aqt.data import universe_rules
     assert universe_rules.MIN_PRICE_TWD == 10.0 and universe_rules.MIN_AVG_TURNOVER_TWD == 10_000_000.0
+
+
+# ------------------------------------------------------------------ audit results stay out of research, end to end
+def test_audit_results_are_not_copyable_inside_research():
+    import copy
+    import pickle
+    for rec in (cap.AuditRecord(a=1), cap.AuditList([1])):
+        assert copy.deepcopy(rec) == rec and pickle.loads(pickle.dumps(rec)) == rec  # fine for the auditor
+        with cap.research_guard():
+            for fn in (copy.copy, copy.deepcopy, pickle.dumps):
+                with pytest.raises(DatasetNotAllowed, match="PIT revision-time risk"):
+                    fn(rec)
+
+
+def test_real_audit_services_feed_nothing_into_research(engine, market, tmp_path):
+    from aqt.data import quality
+    from aqt.data.integrity import run_integrity_check
+    with session_scope(engine) as s:
+        results = {"integrity": run_integrity_check(engine, market.dates[0], market.dates[3], str(tmp_path), sha_sample=1),
+                   "quality": quality.check_institutional(s, market.dates[0])}
+        from aqt.jobs.runtime import set_state  # the integrity check rewrote the readiness record for its short window
+        set_state(engine, "data_readiness", {"technical_backtest_ready": True, "fundamental_backtest_ready": False,
+                                             "coverage_complete": True, "quality_status": "REVIEWED_WITH_EXCLUSIONS",
+                                             "window": "2019-01-01..2099-12-31"})
+        cfg = BacktestConfig(start=market.dates[0], end=market.dates[3])
+        for name, res in results.items():
+            assert isinstance(res, (cap.AuditRecord, cap.AuditList)), name
+            for sink in (lambda r=res: run_backtest(s, MaTrendMomentum(params={"hint": r}), cfg),
+                         lambda r=res: guarded(lambda x: x)(r),
+                         lambda r=res: as_research_session(s).execute(select(DailyPrice).where(DailyPrice.security_id == 1), {"x": r})):
+                with pytest.raises(DatasetNotAllowed, match="PIT revision-time risk"):
+                    sink()

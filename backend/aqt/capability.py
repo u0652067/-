@@ -183,9 +183,19 @@ class AuditOnly:
 class AuditRecord(dict):
     """A normal dict for audit callers, marked so that research entry points refuse it."""
 
+    def __reduce_ex__(self, protocol):  # copy.copy, deepcopy and pickle: never inside research
+        if _RESEARCH.get():
+            raise DatasetNotAllowed(AUDIT_REFUSAL)
+        return super().__reduce_ex__(protocol)
+
 
 class AuditList(list):
     """A normal list for audit callers, marked so that research entry points refuse it."""
+
+    def __reduce_ex__(self, protocol):
+        if _RESEARCH.get():
+            raise DatasetNotAllowed(AUDIT_REFUSAL)
+        return super().__reduce_ex__(protocol)
 
 
 def _carries_audit(x, depth: int = 4) -> bool:
