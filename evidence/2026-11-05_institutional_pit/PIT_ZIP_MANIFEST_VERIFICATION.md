@@ -85,3 +85,21 @@
 - 證明：zip 內每個檔案的 SHA-256 與清單一致；每個證據、程式、鎖定檔都等於 git 在該 commit 的內容；測試輸出完整（摘要數 = PASSED 行數、0 失敗、0 skip）；十組 seed 輸出的測試名單相同；鎖定檔的版本等於當時記錄的 `pip freeze`，基底映像 digest 在 Dockerfile 與所有文件中一致。
 - **不證明**：映像 ID（記錄值，重建後會變，無法離線重驗）；鎖定檔的雜湊是否仍等於套件庫現在發佈的 wheel（需要連網下載，這次沒有做）；基底映像的 digest 現在是否仍可從登錄庫取得；測試輸出是否真的由那個 commit 執行出來（只能證明輸出自洽且與記錄的命令、commit 一致）。
 - 包內的 `STATUS` 不在 zip 裡，zip 對應 commit `678b280`；之後的 commit 只增加文件，不在包內。
+
+## 暫時整合工作樹 `E:/aqt-integ`（保留，不得清理）
+記錄時間：2026-11-06。以下為唯讀查詢結果，沒有修改工作樹。
+
+| 項目 | 值 |
+|---|---|
+| 路徑／分支 | `E:/aqt-integ`／`tmp/integ-all`（只在本機） |
+| HEAD | `d602d11dcbb431eeb28861d82169e741a7830140`（tmp integration step 2；父 `8eb3203`） |
+| 基準 | 從 PIT 程式 commit `34e6721`（`678b280` 的祖先，之後只加證據文件）起，依序併入：step 1＝PR #9 `85f9457`（PR #7 `972d9e7` 為其祖先）；step 2＝PR #8 `5c894ae` |
+| 工作樹狀態 | **未提交修改 10 個檔案**（143 增／10 減，`git diff HEAD` 共 309 行，git blob hash `8caba5c1623df91c6c70b40c108b970f00370f79`）：`0006_factor_studies.py`、`cli.py`、`reconcile.py`、`dataview.py`、`engine.py`、`factors.py`、`table_audit.py`、`test_observed_pit.py`、`test_reconciliation.py`、`test_research.py` |
+| 這些修改的副本 | 整合修正補丁 `integration_fixes.patch`（SHA-256 `CC84FFFB4190B80CBD4D313CDBDAE577254A6C1F6A11F4188CCBF469526789E4`） |
+| 結果 | 401 passed，5 組 PYTHONHASHSEED 一致 |
+
+保留理由：這是暫時整合的證據。未提交的修正只存在於這個工作樹與補丁；刪除工作樹會失去重跑 401 項測試的現場。保留到獨立審查完成並由使用者明確授權清理為止。
+
+重跑方式（不改動工作樹以外的東西）：在 `E:/aqt-integ\backend` 以和 PIT 相同的命令跑測試（見 `INDEPENDENT_REVIEW_REQUEST.md`），預期 401 passed。若工作樹遺失，可由 `tmp/integ-all` 的兩個提交加上 `integration_fixes.patch` 重建，但需先確認補丁 SHA-256。
+
+**更正：** 先前回覆曾提示可用 `git worktree remove --force E:/aqt-integ` 移除工作樹。該建議撤回；未執行，工作樹完整保留。

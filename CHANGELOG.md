@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## [未發布] — 2026-11-06 — 審查可追溯性文件（僅文件）
+- 新增版本控制內的 `REVIEW_STATUS.md`（審查快照；本機 `data/reports/STATUS_FOR_CHATGPT.md` 是即時報告且被忽略）與 `INDEPENDENT_REVIEW_REQUEST.md`（精確 commit、zip SHA-256、待審聲明、不得接受的殘餘風險、驗證命令；不是核准）。
+- `PIT_ZIP_MANIFEST_VERIFICATION.md` 補上 `E:/aqt-integ`（`tmp/integ-all` `d602d11`，10 個未提交修改）的基準與保留理由；撤回先前「移除工作樹」的建議。
+- 下一步：等待獨立程式碼與證據審查；任何合併、migration、部署或刪除工作樹均需使用者另行核准。
+
 ## [未發布] — 2026-11-06 — PIT 整合前規劃與交接（僅文件，無程式與測試變更）
 - 狀態：PIT 正常研究路徑已防護，等待獨立審查與未來安全整合（非 production 防護；威脅模型未解決部分保留）。
 - 新增 `evidence/2026-11-05_institutional_pit/PIT_INTEGRATION_PLAN.md`（PR #7→#9→PIT→#8 順序、驗收、備份、migration、回退；不授權任何合併或部署）。
