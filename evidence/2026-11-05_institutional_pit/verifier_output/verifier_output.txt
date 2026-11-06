@@ -1,0 +1,77 @@
+PIT review package verifier (independent, read-only)
+zip      : E:\自我成長股票分析\data\reports\PIT_institutional_review.zip
+zip size : 1481621
+zip SHA-256 : 474ed90ebf90204fdaae136cdabd7063fbadcd8bc99112b06f540bad43642c32
+commit   : 2b9910b924f03934daf3307e326402c26468a2b5
+python   : 3.12.10  isolated=1
+
+[PASS] zip CRC (testzip)
+[PASS] no duplicate member names  -- 208 members
+
+== files expected by each rule
+   02_changed_files (git diff --name-only origin/main...commit): expected 144, present 144
+   24_seed_runs_v5 (git ls-tree): expected 21, present 21
+   23_integration_pit2 (git ls-tree): expected 7, present 7
+   27_code (fixed list of 10): expected 10, present 10
+   top-level documents and evidence (fixed list): expected 21, present 21
+   14_proposed_migration_0005b.py: expected 1, present 1
+   01 diff: expected 0, present 0
+[PASS] no MISSING files (expected by a rule, absent from the zip)  -- missing=[]
+[PASS] no EXTRA files (in the zip, claimed by no rule)  -- extra=[]
+   generated members with no source to compare: ['README.md', 'REVIEW_SUMMARY.md', 'SHA256SUMS.txt'] (listed, hashed, not blob-compared)
+
+== byte-for-byte comparison with the git blob at the commit
+[PASS] 204 members are byte-identical to their git blob  -- differing=[]
+[PASS] 01 diff equals a freshly generated `git diff origin/main...commit`  -- 3007525 bytes
+   list written: E:\自我成長股票分析\evidence\2026-11-05_institutional_pit\verifier_output\blob_identical_files.txt (204 entries)
+
+== SHA256SUMS.txt inside the zip, compared with the recomputed hashes
+[PASS] SHA256SUMS.txt matches the recomputed hash of every member  -- wrong=[] unlisted=[] not-in-zip=[]
+
+== test outputs (five seeds, PIT and integration)
+[PASS] pit seed=unset: summary line, no FAILED/ERROR/SKIPPED lines  -- summary=360 passed, 1 warning in 296.77s (0:04:56) PASSED-lines=360 bad=0
+[PASS] pit seed=0: summary line, no FAILED/ERROR/SKIPPED lines  -- summary=360 passed, 1 warning in 306.64s (0:05:06) PASSED-lines=360 bad=0
+[PASS] pit seed=1: summary line, no FAILED/ERROR/SKIPPED lines  -- summary=360 passed, 1 warning in 306.77s (0:05:06) PASSED-lines=360 bad=0
+[PASS] pit seed=15: summary line, no FAILED/ERROR/SKIPPED lines  -- summary=360 passed, 1 warning in 303.20s (0:05:03) PASSED-lines=360 bad=0
+[PASS] pit seed=39: summary line, no FAILED/ERROR/SKIPPED lines  -- summary=360 passed, 1 warning in 271.03s (0:04:31) PASSED-lines=360 bad=0
+[PASS] pit: the five seeds ran the same 360 tests
+[PASS] integ seed=unset: summary line, no FAILED/ERROR/SKIPPED lines  -- summary=436 passed, 1 warning in 496.02s (0:08:16) PASSED-lines=436 bad=0
+[PASS] integ seed=0: summary line, no FAILED/ERROR/SKIPPED lines  -- summary=436 passed, 1 warning in 494.60s (0:08:14) PASSED-lines=436 bad=0
+[PASS] integ seed=1: summary line, no FAILED/ERROR/SKIPPED lines  -- summary=436 passed, 1 warning in 495.81s (0:08:15) PASSED-lines=436 bad=0
+[PASS] integ seed=15: summary line, no FAILED/ERROR/SKIPPED lines  -- summary=436 passed, 1 warning in 498.05s (0:08:18) PASSED-lines=436 bad=0
+[PASS] integ seed=39: summary line, no FAILED/ERROR/SKIPPED lines  -- summary=436 passed, 1 warning in 459.93s (0:07:39) PASSED-lines=436 bad=0
+[PASS] integ: the five seeds ran the same 436 tests
+[PASS] every PIT test is also in the integration run (PIT minus integration is empty)  -- pit-only=0 integration-only=76
+[PASS] the stored 10_ output equals seed=unset PIT output
+
+== temporary integration worktree
+[PASS] integration HEAD is 4d11b6e6fd1818156fef1532ec6b3166dada0387  -- 4d11b6e6fd1818156fef1532ec6b3166dada0387
+[PASS] integration worktree is clean (tracked and untracked, ignored files excluded)
+[PASS] integration branch is tmp/integ-pit2
+[PASS] step 3 merge parents are PR #9 85f9457 and PIT b2f7b91  -- ['85f9457', 'b2f7b91']
+[PASS] step 4 merge parents are step 3 and PR #8 5c894ae  -- ['60e73f4', '5c894ae']
+[PASS] fix-up commit 4d11b6e has parent db3b1ef
+[PASS] PR #9 contains PR #7 (fast-forward order is real)
+[PASS] merge-base of both steps is main cbd07ba
+[PASS] fix-up patch regenerated from git equals the stored patch (after CRLF/BOM normalisation)  -- regenerated sha256=32d956d4b6ee487512f2cfc14581669bc82381ddf0be6fae86b2a4d77392aade stored(as-is)=9c83bcc7a1a4663a0049cc57f932113641e9b4e2759c7c24b53f84de199a3324 stored(normalised)=32d956d4b6ee487512f2cfc14581669bc82381ddf0be6fae86b2a4d77392aade
+[PASS] stored patch file SHA-256 is 9c83bcc7a1a4663a0049cc57f932113641e9b4e2759c7c24b53f84de199a3324
+[PASS] conflict resolution step3_PIT regenerated from `git show --cc` equals the stored copy  -- regenerated=448e3c56062444f2 stored=448e3c56062444f2
+[PASS] conflict resolution step4_PR8 regenerated from `git show --cc` equals the stored copy  -- regenerated=669c3c76d3264098 stored=669c3c76d3264098
+
+== 'unchanged versus the PR' claims (recomputed in the integration worktree)
+[PASS] scripts/ is identical to PR #7 972d9e7
+[PASS] 0005a_job_reconciliations.py is identical to PR #9 85f9457
+[PASS] reconcile.py differs from PR #9 by exactly 4 added, 0 removed lines  -- ['4', '0', 'backend/aqt/data/reconcile.py']
+[PASS] factors.py differs from PR #8 by exactly 2 added, 0 removed lines  -- ['2', '0', 'backend/aqt/research/factors.py']
+[PASS] research/regimes.py is identical to PR #8 5c894ae
+[PASS] research/registry.py is identical to PR #8 5c894ae
+[PASS] research/promotion.py is identical to PR #8 5c894ae
+[PASS] research/research_run.py is identical to PR #8 5c894ae
+[PASS] 0006 now follows 0005a
+
+== previous integration worktree (must be untouched)
+[PASS] E:/aqt-integ HEAD is d602d11dcbb431eeb28861d82169e741a7830140
+[PASS] E:/aqt-integ still has exactly its 10 uncommitted modifications (and nothing else)  -- 10 entries
+   read-only: git status/diff/rev-parse/show/ls-tree/log/merge-base only
+
+SUMMARY: ALL CHECKS PASSED

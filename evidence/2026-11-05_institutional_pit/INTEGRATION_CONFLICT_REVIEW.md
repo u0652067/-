@@ -76,11 +76,11 @@ git -C E:/aqt-integ-pit2 rev-parse <commit>:<path>   # 下表的 blob
 - 為何不破壞 PR #7：PR #7 的部署計畫完整保留。`git diff 972d9e7 4d11b6e --stat -- scripts` 沒有輸出（部署腳本逐位元不變）。
 
 ## 整合修補（commit `4d11b6e`）
-補丁檔：`integration_pit2/integ_pit2_fixups.patch`，**SHA-256 `9c83bcc7a1a4663a0049cc57f932113641e9b4e2759c7c24b53f84de199a3324`**（檔案原樣）；把 CRLF 正規化為 LF 後是 `008c62b58675f75ff345e4e8ed244026cc088eb4329f34b9690757cf405c4a38`。每段 hunk 的雜湊是對 LF 正規化後的 hunk 文字（含 `@@` 行）算的。行號是修補後（final）的行號。
+補丁檔：`integration_pit2/integ_pit2_fixups.patch`，**SHA-256 `9c83bcc7a1a4663a0049cc57f932113641e9b4e2759c7c24b53f84de199a3324`**（檔案原樣）；去掉檔頭 BOM 並把 CRLF 正規化為 LF 後是 `32d956d4b6ee487512f2cfc14581669bc82381ddf0be6fae86b2a4d77392aade`，這也是從 git 重新執行 `git diff db3b1ef 4d11b6e` 得到的輸出的 SHA-256（獨立 verifier 重新產生並比對過）。每段 hunk 的雜湊是對該次 `git diff` 輸出中 hunk 文字（含 `@@` 行，LF）算的。行號是修補後（final）的行號。
 
 | 檔案 | 函式／位置 | 行（final） | 變更 | hunk SHA-256（前 12 碼） |
 |---|---|---|---|---|
-| `backend/alembic/versions/0006_factor_studies.py` | 檔頭 docstring `Revises`、模組變數 `down_revision` | 4、11 | `0005` → `0005a`（避免和 `0005a` 形成兩個 head） | `ea0050e5f269` |
+| `backend/alembic/versions/0006_factor_studies.py` | 檔頭 docstring `Revises`、模組變數 `down_revision` | 4、11 | `0005` → `0005a`（避免和 `0005a` 形成兩個 head） | `148e538814a8` |
 | `backend/aqt/data/reconcile.py` | 模組 import | 23 | 新增 `from aqt.capability import audit_only` | `be28caefac72` |
 | 同上 | `verify_daily_job` | 127 | 加 `@audit_only` | `33926bc6a49a` |
 | 同上 | `ledger_verify` | 204 | 加 `@audit_only` | `fc3e1531032e` |
