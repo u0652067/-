@@ -4,6 +4,7 @@
 - 狀態：PIT 應用層防護已於暫時整合工作樹通過測試，等待獨立程式碼／衝突／證據審查；未部署、未套用 DB 角色、未完成程序隔離。
 - 新增 `INTEGRATION_CONFLICT_REVIEW.md`：8 個手動衝突的三方 blob、採用邏輯、可能丟失的行為、對應測試，以及整合修補每一段的檔案／函式／行號／hunk 雜湊與補丁 SHA-256。
 - 新增獨立唯讀 verifier `verifier/verify_review_package.py`：不讀既有 manifest，自行重算 zip 成員與 git blob 的 SHA-256，列出 MISSING／EXTRA，並從 git 重新產生補丁與衝突解法比對；完整輸出與「blob 相同」清單存於 `verifier_output/`。
+- zip SHA-256 `07fe118d…10d6f7`（建置 commit `27596de`）；verifier 對它的檢查全部通過（204 項 blob 相同，無 MISSING／EXTRA）。
 - 揭露：資料庫角色提案仍對 `raw_payloads`、`data_quality_issues` 授與 SELECT，這兩張表只受應用層保護；PR #8 的 `factor-study`、`research-registry` CLI 與 `reconcile-job` 分派沒有測試。
 
 ## [未發布] — 2026-11-07 — 新暫時整合與防回歸（本機分支，風險未關閉）

@@ -11,13 +11,16 @@
 |---|---|
 | 分支 | `claude/pit-institutional`（本機，未推送；基於 main `cbd07ba`） |
 | PIT 程式 commit | `b2f7b9168fc287402412c6e24f8d2e3680d3632e` |
-| 證據 commit | `cc9dc15`（zip 建於此）；其後只有文件 |
-| review zip | `data/reports/PIT_institutional_review.zip`，SHA-256 `240f851ef861998325d0b37791b7a32fe97bbef1c4bdaa7f508faf5706cc8c66` |
+| zip 建置 commit | `27596ded3ed4aa5f554f95e88b2c229dcb13d425`；其後只有 verifier 輸出與文件 |
+| review zip | `data/reports/PIT_institutional_review.zip`，SHA-256 `07fe118db27697023715170a1d919a9c7d1d875c4f4882da3f0a2ce74d10d6f7` |
 | PIT 測試 | **360 passed**，未設定／0／1／15／39 各一次，名單一致，0 失敗、0 skip |
 | 新暫時整合 | `E:/aqt-integ-pit2`（`tmp/integ-pit2`，HEAD `4d11b6e`）：PR #7 `972d9e7` → PR #9 `85f9457` → PIT `b2f7b91` → PR #8 `5c894ae`；**436 passed**，五個種子，名單一致；PIT 有整合沒有：0；整合多 76 項 |
+| 衝突審查／verifier | `INTEGRATION_CONFLICT_REVIEW.md`；`verifier/verify_review_package.py`；輸出 `verifier_output/`（全部檢查通過，204 項 blob 相同，無 MISSING／EXTRA） |
 | 舊暫時整合 | `E:/aqt-integ`（`d602d11`，舊 PIT，401 項）：保留，不適用於新版 |
 
 ## 未解決的威脅模型（保留）
+- 資料庫角色提案仍對 `raw_payloads`、`data_quality_issues` 授與 SELECT：這兩張表只受應用層保護，C3 落實後也不涵蓋。
+- PR #8 的 `factor-study`、`research-registry` CLI 與 `reconcile-job` 分派沒有測試。
 - 同一程序內有意繞過的程式碼：無法隔離（`ResearchSession._session` 可取用；不受信任策略不可在同程序執行）。獨立 runner／資料庫角色是未授權的正式解法。
 - 直接使用資料庫帳號：C3 未落實時完全不保護。
 - quality 旗標整類排除而非逐筆判斷（缺來源欄位，提案未套用）。
