@@ -2,7 +2,9 @@
 
 最後更新：2026-11-03｜目前階段：**PHASE 1 條件式驗收候選＋缺口修正 PR 待審（未進入 PHASE 2）**｜測試：124 passed（PHASE 2 分支，本機 Docker）
 
-## 未關閉風險：future-data-leak（法人資料修訂時間）— 狀態：PIT 防護部分完成：正常研究路徑已無繞過入口，待獨立審查（修正尚未進入 PR #7、#8、#9）
+## 未關閉風險：future-data-leak（法人資料修訂時間）— 狀態：PIT 正常研究路徑已防護，等待獨立審查與未來安全整合（非 production 防護；見 SOURCE_OF_TRUTH.md；同程序惡意程式與直接資料庫帳號威脅未解決；PIT 實作凍結；修正尚未進入 PR #7、#8、#9）
+- [x] 整合前交接：`PIT_INTEGRATION_PLAN.md`、`SOURCE_OF_TRUTH.md`、`PIT_ZIP_MANIFEST_VERIFICATION.md`（71/71 相符）
+- [ ] 等待獨立審查；之後的合併／推送／migration／資料庫角色皆需使用者逐項核准
 - [x] 查明 2026-11-02 差異（`evidence/2026-11-05_institutional_pit/`）
 - [x] 暫時封鎖：`institutional_trades`、`margin_trades`、`valuations` 不得用於任何研究
 - [x] `institutional_as_observed` 與回歸測試

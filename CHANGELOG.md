@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## [未發布] — 2026-11-06 — PIT 整合前規劃與交接（僅文件，無程式與測試變更）
+- 狀態：PIT 正常研究路徑已防護，等待獨立審查與未來安全整合（非 production 防護；威脅模型未解決部分保留）。
+- 新增 `evidence/2026-11-05_institutional_pit/PIT_INTEGRATION_PLAN.md`（PR #7→#9→PIT→#8 順序、驗收、備份、migration、回退；不授權任何合併或部署）。
+- 新增 `SOURCE_OF_TRUTH.md`（防護成立的三個條件 C1/C2/C3、三種威脅模型的保護／不保護範圍）。
+- 新增 `PIT_ZIP_MANIFEST_VERIFICATION.md`：對 review zip（SHA-256 `6b9af1f8…bd6cb`，PIT commit `678b280`）純讀取驗證，71/71 相符。
+
 ## [未發布] — 2026-11-05 — 法人資料未來資料洩漏防護（本機分支 `claude/pit-institutional`，待審，**風險未關閉**）
 - 查核：2026-11-02 同一交易日的法人資料在 17:45 與 22:15 不同（41 檔、145 個欄位值），`institutional_trades` 只留最新版，`available_at` 仍是 16:30。
 - 法人、融資券、估值三張表不得用於回測、因子研究或選股，靜態測試固定這個限制。
