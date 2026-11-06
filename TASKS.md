@@ -6,7 +6,8 @@
 - [x] 整合前交接：`PIT_INTEGRATION_PLAN.md`、`SOURCE_OF_TRUTH.md`、`PIT_ZIP_MANIFEST_VERIFICATION.md`（71/71 相符）
 - [x] 審查可追溯性：`REVIEW_STATUS.md`（版本控制版快照）、`INDEPENDENT_REVIEW_REQUEST.md`（審查請求，非核准）、manifest 文件補上 `E:/aqt-integ` 基準與保留理由
 - [x] 審查發現處理：`raw_payloads`、`data_quality_issues` 移出研究允許清單，改窄介面（`observed_payloads`、`quality_view`），+29 項測試（PIT 354 passed，五組 seed 一致）
-- [ ] 仍待處理：同程序策略信任邊界（硬限制，獨立 runner 只有設計）；quality 來源欄位（提案）；本版未重新整合
+- [x] 新暫時整合 `E:/aqt-integ-pit2`（PR #7 → #9 → PIT `b2f7b91` → PR #8）：PIT 360 passed、整合 436 passed（各 5 個種子）；禁止表集合優先於允許清單；observed-data 逐向量測試
+- [ ] 仍待處理：同程序策略信任邊界（文件化硬限制，獨立 runner／資料庫角色未授權）；quality 來源欄位（提案）；整合修補尚未成為 PR commit
 - [ ] **下一步：等待獨立程式碼與證據再審；任何合併、migration、部署或刪除工作樹均需使用者另行核准**（`E:/aqt-integ` 須保留）
 - [x] 查明 2026-11-02 差異（`evidence/2026-11-05_institutional_pit/`）
 - [x] 暫時封鎖：`institutional_trades`、`margin_trades`、`valuations` 不得用於任何研究

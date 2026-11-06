@@ -1,6 +1,6 @@
 # PIT review zip：純讀取式 manifest 驗證
 
-> **2026-11-06 更新：這份驗證針對前一版 zip（程式 commit `678b280`，SHA-256 `6b9af1f8…bd6cb`），已被取代。** 獨立審查之後 PIT 程式變了（見 `INDEPENDENT_REVIEW_REQUEST.md`），新 zip 還沒有用同樣的獨立腳本逐項驗證；新 zip 的內部一致性只由建置時的斷言檢查。下面的 `E:/aqt-integ` 一節仍然有效（工作樹沒有動），但它含的是舊 PIT 程式。
+> **2026-11-07 更新：本檔最末新增第三輪 zip 的檢查（見「第三輪 zip」一節）。** 以下 2026-11-06 的內容針對前一版 zip（程式 commit `678b280`，SHA-256 `6b9af1f8…bd6cb`），已被取代。** 獨立審查之後 PIT 程式變了（見 `INDEPENDENT_REVIEW_REQUEST.md`），新 zip 還沒有用同樣的獨立腳本逐項驗證；新 zip 的內部一致性只由建置時的斷言檢查。下面的 `E:/aqt-integ` 一節仍然有效（工作樹沒有動），但它含的是舊 PIT 程式。
 
 
 - zip：`data/reports/PIT_institutional_review.zip`
@@ -106,3 +106,17 @@
 重跑方式（不改動工作樹以外的東西）：在 `E:/aqt-integ\backend` 以和 PIT 相同的命令跑測試（見 `INDEPENDENT_REVIEW_REQUEST.md`），預期 401 passed。若工作樹遺失，可由 `tmp/integ-all` 的兩個提交加上 `integration_fixes.patch` 重建，但需先確認補丁 SHA-256。
 
 **更正：** 先前回覆曾提示可用 `git worktree remove --force E:/aqt-integ` 移除工作樹。該建議撤回；未執行，工作樹完整保留。
+
+## 第三輪 zip（2026-11-07，建於 `cc9dc15`）
+由一支唯讀腳本在建置後檢查，**不是**前一輪那支獨立的 71 項腳本；因此是內部一致性檢查，不是獨立驗證。
+| 檢查 | 結果 |
+|---|---|
+| zip CRC（`testzip`） | 通過 |
+| zip SHA-256 | `240f851ef861998325d0b37791b7a32fe97bbef1c4bdaa7f508faf5706cc8c66` |
+| `SHA256SUMS.txt` 與所有成員 | 204 個成員（含 SHA256SUMS 自己）一致，沒有多或少 |
+| `02_changed_files/`、`27_code/`、`24_seed_runs_v5/`、`23_integration_pit2/`、證據文件與測試輸出 對 git 分支上的 blob | 192 項逐位元相同，0 不符 |
+| `01_diff_…diff` 對 `git diff origin/main...claude/pit-institutional` | 相同 |
+| 測試輸出 | PIT 五組都是 360 passed；整合五組都是 436 passed；各組名單一致；無 FAILED／ERROR |
+| `requirements.lock` SHA-256 | `00b637bcf4eeca3c10d70712f6a867f04373797a663be2fc8e40839b1df0fb7b`（與前一版相同） |
+| 舊工作樹 `E:/aqt-integ` | HEAD `d602d11dcbb431eeb28861d82169e741a7830140`，10 個未提交修改，與之前相同 |
+不證明的：容器映像本身（本輪沒有重建映像）、套件索引上的雜湊是否仍有效、測試輸出是否真實（只證明彼此一致）。

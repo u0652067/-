@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## [未發布] — 2026-11-07 — 新暫時整合與防回歸（本機分支，風險未關閉）
+- 狀態：PIT 防護未完成：raw_payloads／quality provenance／同程序策略信任邊界待處理。
+- `RESEARCH_FORBIDDEN_TABLES`（受限三表、`raw_payloads`、`data_quality_issues`）先於允許清單檢查：把名稱加回 `RESEARCH_READ_TABLES` 不會重新開洞。
+- `observed_payloads` 回傳 `sha256`；`institutional_as_observed` 在內容與 sha256 不符時 fail closed。
+- 新測試：禁止表優先（3 項）、observed-data 逐向量（來源、端點、版本時間、cutoff、內容雜湊；22:15 修訂值不到 17:45 決策，3 項）；`test_pit_provenance.py` 共 35 項；提交前做過三種變異檢查。
+- 新暫時整合 `E:/aqt-integ-pit2`：PR #7 → PR #9 → PIT `b2f7b91` → PR #8，8 個手動衝突與補丁 SHA-256 記錄於 `INTEGRATION_PIT2.md`。PIT 360 passed、整合 436 passed，各以未設定／0／1／15／39 五個獨立程序執行。舊 401 項（舊 PIT）不適用。
+- 程式 commit `b2f7b91`；review zip SHA-256 `240f851e…cc8c66`。
+
 ## [未發布] — 2026-11-06 — 處理獨立審查：raw_payloads 與 data_quality_issues 的研究讀取（本機分支，風險未關閉）
 - 狀態：PIT 防護未完成：raw_payloads／quality provenance／同程序策略信任邊界待處理（前兩項已實作待再審）。
 - `raw_payloads`、`data_quality_issues` 移出 `RESEARCH_READ_TABLES`；直接 select 一律被 `ResearchSession` 拒絕。
