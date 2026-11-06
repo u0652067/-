@@ -20,7 +20,7 @@ index 22bb727..8037a94 100644
  depends_on = None
  
 diff --git a/backend/aqt/cli.py b/backend/aqt/cli.py
-index 39e34a3..1155629 100644
+index 3649c50..1375b47 100644
 --- a/backend/aqt/cli.py
 +++ b/backend/aqt/cli.py
 @@ -313,6 +313,7 @@ def main(argv=None) -> None:
@@ -30,7 +30,7 @@ index 39e34a3..1155629 100644
 +        with session_scope(engine) as s:
              out = registry_listing(s)
      elif args.cmd == "integrity-check":
-         from aqt.capability import capability
+         from aqt.data.integrity import run_integrity_check
 diff --git a/backend/aqt/data/reconcile.py b/backend/aqt/data/reconcile.py
 index 5264ea2..b870906 100644
 --- a/backend/aqt/data/reconcile.py
@@ -108,13 +108,13 @@ index a0bf256..0b9e611 100644
      insp = inspect(engine)
      out: dict[str, dict] = {}
 diff --git a/backend/tests/test_observed_pit.py b/backend/tests/test_observed_pit.py
-index 4e86997..f1eb84a 100644
+index 1568e97..c874b87 100644
 --- a/backend/tests/test_observed_pit.py
 +++ b/backend/tests/test_observed_pit.py
-@@ -513,3 +513,130 @@ def test_security_ids_do_not_depend_on_the_hash_seed(engine):
-         outs[seed] = json.loads(r.stdout.strip().splitlines()[-1])
-     assert all(v == outs["0"] for v in outs.values()), outs  # a sequence survives a rollback: compare the order only
-     assert outs["0"] == sorted(outs["0"])  # ids follow code order
+@@ -800,3 +800,130 @@ def test_dockerfile_pins_the_base_image_and_installs_with_the_lock():
+     assert re.search(r"^FROM python:3\.12-slim@sha256:[0-9a-f]{64}$", docker, re.M)
+     assert "-c requirements.lock" in docker and "COPY pyproject.toml requirements.lock" in docker
+     assert sys.version_info[:2] == (3, 12)
 +
 +
 +def _stuck_job(engine, fetcher, market, monkeypatch):

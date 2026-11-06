@@ -1,18 +1,21 @@
 # 根因與可重現性
 
-**狀態：PIT 防護已完成，待獨立審查**——條件是 B 訂的：所有 seed 的獨立完整測試一致通過，且 AUDIT_ONLY 邊界有直接測試。兩項都成立。下面的「剩餘不確定性」不因此消失。
+**狀態：PIT 防護部分完成，三項缺口的修正已完成，待獨立審查。**
 
-## 1. 暫時整合的確切基準
+- 先前三項未關閉缺口（guard 以 SQL 文字比對、AUDIT_ONLY 只保護載體內結果、依賴未鎖定）都已修正並有直接測試；PIT 分支與暫時整合各以五個獨立程序（未設定、0、1、15、39）完整重跑，結果一致。
+- 仍標「部分完成」的原因：修正在本機分支與暫時整合，**尚未進入 PR #7、#8、#9**；正式環境沒有部署；第 9 節列出殘餘信任邊界。
+
+## 1. 基準 commit
 | 項目 | Commit |
 |---|---|
-| PIT `claude/pit-institutional` | `b67ea7611c75e4182fdf647f1112fb6ac4824b3b` |
+| PIT `claude/pit-institutional` | `940c18fe2112816839378ac6deeac2740e3ec264` |
 | main | `cbd07ba6773285cfe12cc49aa014f157542da988` |
 | PR #7 `claude/deploy-safety` | `972d9e7c745bee4254f2dbeb4dc7407963b55e93` |
 | PR #9 `claude/job-reconciliation` | `85f9457ca8d104e027160b640c58270a36bbd6fa` |
 | PR #8 `claude/phase2-research` | `5c894ae386aea8cd6c9e5cfb64c49541dea1e928` |
-| 暫時整合合併點（`git worktree`，已不推送） | `54a4d23697fc2af75480747c9d3fabd8a9528308` |
+| 暫時整合合併點（`git worktree`，不推送） | `fded09bbeaee0add4334e212db93acee9c72d1b1` |
 
-整合補丁 `integration_fixes.patch` 只含 8 個檔案；PR #7、#8、#9 沒有修改。
+整合補丁 `integration_fixes.patch`（8 個檔案）：PR #7、#8、#9 沒有修改。
 
 ## 2. 六項失敗的 traceback
 發生於 PIT `9a886ff` 合併 PR #9 `85f9457`。完整輸出：`21_six_failures_full_tracebacks.txt`。以下是每項的失敗段落（已略去 alembic 啟動訊息）。
@@ -258,78 +261,118 @@ tests/test_reconciliation.py:85: AssertionError
 - **正式庫不受影響：** id 已在實際回補時固定，備份與還原會保留；正式庫沒有重建。
 - 修正：新股票改按 `(code, name, market)` 排序寫入，這一次批次內 id 依代號順序。只修在 PIT 分支（`repository.py`），**main 與 PR #7、#8、#9 沒有**。
 
-**已改為穩定演算法，不再依賴 seed：** `test_security_ids_do_not_depend_on_the_hash_seed`（4 個獨立程序，各用一個 seed，呼叫真正的 `ensure_securities`，比較 id 順序）與 `test_new_security_ids_follow_code_order_whatever_the_input_order`。**我把這兩項測試放回舊程式碼，兩項都失敗**，證明它們抓得到。第一版的 seed 測試其實只比較 `sorted()`，不是真的測，已換掉。
+**已改為穩定演算法，不再依賴 seed（先前的修正，仍有效）：** `test_security_ids_do_not_depend_on_the_hash_seed`（4 個獨立程序，各用一個 seed，呼叫真正的 `ensure_securities`，比較 id 順序）與 `test_new_security_ids_follow_code_order_whatever_the_input_order`。**我把這兩項測試放回舊程式碼，兩項都失敗**，證明它們抓得到。第一版的 seed 測試其實只比較 `sorted()`，不是真的測，已換掉。
 
 **其他非決定性的掃描：** 搜尋 `aqt/` 中的 `set(`、集合／字典推導、`hash(`。字串集合只用於成員檢查（`pipeline.py:312` 的 `codes`）；整數集合的走訪順序固定；`repository.py:191` 的 dict 保留插入順序。這是 grep 掃描，**不是證明**。
 
 ## 4. Seed 測試矩陣
-每次都是獨立程序、全新的測試資料庫（`docker compose --profile test run --rm -T [-e PYTHONHASHSEED=N] test python -m pytest -v --no-header -p no:cacheprovider`），在 `git worktree` 的暫時整合上執行。
+每次都是獨立程序、全新的測試資料庫：`docker compose --profile test run --rm -T [-e PYTHONHASHSEED=N] test python -m pytest -v --no-header -p no:cacheprovider`。
 
-| seed | 結束碼 | 結果 | PASSED 數 | 失敗 | skip／xfail | 測試名單雜湊（前 16 碼） |
+**PIT 分支（303 項）**
+
+| seed | 結束碼 | 結果 | PASSED | 失敗 | skip／xfail | 測試名單雜湊（前 16 碼） |
 |---|---:|---|---:|---:|---:|---|
-| 未設定 | 0 | 301 passed, 1 warning in 341.96s (0:05:41) | 301 | 0 | 0 | `d895643fdc489cd0` |
-| 0 | 0 | 301 passed, 1 warning in 341.31s (0:05:41) | 301 | 0 | 0 | `d895643fdc489cd0` |
-| 1 | 0 | 301 passed, 1 warning in 331.31s (0:05:31) | 301 | 0 | 0 | `d895643fdc489cd0` |
-| 15 | 0 | 301 passed, 1 warning in 345.81s (0:05:45) | 301 | 0 | 0 | `d895643fdc489cd0` |
-| 39 | 0 | 301 passed, 1 warning in 338.49s (0:05:38) | 301 | 0 | 0 | `d895643fdc489cd0` |
+| 未設定 | 0 | 303 passed, 1 warning in 207.71s (0:03:27) | 303 | 0 | 0 | `f659188347ee29ca` |
+| 0 | 0 | 303 passed, 1 warning in 200.72s (0:03:20) | 303 | 0 | 0 | `f659188347ee29ca` |
+| 1 | 0 | 303 passed, 1 warning in 199.79s (0:03:19) | 303 | 0 | 0 | `f659188347ee29ca` |
+| 15 | 0 | 303 passed, 1 warning in 196.08s (0:03:16) | 303 | 0 | 0 | `f659188347ee29ca` |
+| 39 | 0 | 303 passed, 1 warning in 197.31s (0:03:17) | 303 | 0 | 0 | `f659188347ee29ca` |
 
-- 五組的 PASSED 測試名稱清單**逐字相同**（`ids_identical.txt`）。
-- 完整輸出：`seed_runs/full_seed_unset.txt`、`full_seed_0.txt`、`full_seed_1.txt`、`full_seed_15.txt`、`full_seed_39.txt`；命令與結果：`seed_matrix_raw.txt`。
-- 第一輪（301 項，當時的 seed 測試較弱，只比較 `sorted()`）的結果保留在 `seed_runs_v1/`，同樣五組一致。
-- **環境：** Python 3.12.16 (main, Nov  5 2026, 07:58:20) [GCC 14.2.0]；測試映像 `sha256:188f1236c5a9a75e0ca19b50dbf2d608a88c68d0935c6d00b937aae10502956a`；PostgreSQL 映像 `postgres:16 sha256:5db6dac2ef5dcff512f4f00a009c3c332b9f2f28f24277175bf3e4a3d02ef83a`。
-- **依賴鎖定：** 專案**沒有鎖定檔**，`Dockerfile` 用 `>=` 範圍安裝。這次的實際版本是映像建置當下 `pip freeze` 的結果（41 個套件，見 `seed_runs/env.txt`）。日後重建映像可能解析到不同版本。
+**暫時整合（PIT + PR #7 + PR #8 + PR #9，379 項）**
 
-## 5. 呼叫鏈
+| seed | 結束碼 | 結果 | PASSED | 失敗 | skip／xfail | 測試名單雜湊（前 16 碼） |
+|---|---:|---|---:|---:|---:|---|
+| 未設定 | 0 | 379 passed, 1 warning in 336.81s (0:05:36) | 379 | 0 | 0 | `651850c35e8ec95d` |
+| 0 | 0 | 379 passed, 1 warning in 337.68s (0:05:37) | 379 | 0 | 0 | `651850c35e8ec95d` |
+| 1 | 0 | 379 passed, 1 warning in 338.22s (0:05:38) | 379 | 0 | 0 | `651850c35e8ec95d` |
+| 15 | 0 | 379 passed, 1 warning in 337.71s (0:05:37) | 379 | 0 | 0 | `651850c35e8ec95d` |
+| 39 | 0 | 379 passed, 1 warning in 339.54s (0:05:39) | 379 | 0 | 0 | `651850c35e8ec95d` |
+
+- 每個目標的五組 PASSED 測試名單**逐字相同**。
+- 完整輸出：`seed_runs_v2/pit/full_seed_*.txt`、`seed_runs_v2/integ/full_seed_*.txt`；命令、起訖時間、commit：`seed_runs_v2/seed_matrix_raw.txt`。
+- 第一輪（301 項）與第二輪（舊版 guard）的結果保留在 `seed_runs_v1/`、`seed_runs/`。
+
+## 5. Guard 的新信任邊界與呼叫鏈
+**設計：資料集由 SQLAlchemy 的資料表物件辨識，不比對 SQL 文字。** 檔案：`backend/aqt/capability.py`（單一來源）。
+
 ```
-研究入口（@guarded，aqt/capability.py）
-  run_backtest → Backtester.run / evaluation.out_of_sample / walk_forward / run_and_save / dry_run.main
-  universe.build_universe / fundamentals.latest_statements_as_of / DataView.*  / factors.run_study（整合）
-    └─ guarded 包裝：
-         1. _carries_audit(參數)  ← 參數裡有 AuditOnly / AuditRecord（含巢狀、dataclass、aqt 物件）→ 拒絕
-         2. research_guard()  →  _RESEARCH = True
-         3. 之後任何 SQL → Engine before_cursor_execute → check_statement
-              SQL 提到三張表  →  _RESEARCH 為真  →  DatasetNotAllowed（含 PIT revision-time risk）
-
-稽核入口（@audit_only）
-  reconcile.verify_daily_job / ledger_verify / ledger_append、table_audit.audit_tables（整合）
-    └─ audit_only 包裝：
-         1. _RESEARCH 為真 → 拒絕（即使沒有任何 SQL，例如 ledger_verify 只讀檔案）
-         2. capability("AUDIT_ONLY") → 記錄「PIT revision-time risk 仍在這份資料」
-         3. 回傳值若是 dict → AuditRecord（研究入口收到會拒絕）
-
-營運（ingest、API 顯示、quality、integrity）
-  capability("INGEST"/"DISPLAY"/"OPERATIONS_METADATA"/"AUDIT_ONLY")，只開自己的表；研究內一律無效
+任何 Engine 的 before_execute(clauseelement)            ← aqt/db.py 匯入時安裝，涵蓋整個行程
+  capability.check_construct(clause)
+    classify(clause): visitors.iterate 走訪建構物件
+      TableClause／Table 節點的 name 在 Dataset 列舉內      → 受限資料集（別名、子查詢、CTE、JOIN、exists、union、DML 都會走到）
+      TextClause、非單純字面欄位、DDL                       → 無法分類（raw）
+    研究入口內（@guarded）
+      受限資料集                                            → 拒絕，任何 capability 都無效
+      raw／無法分類                                         → 拒絕（fail closed）
+    研究入口外
+      受限資料集                                            → 需持有涵蓋該資料集的 capability，否則拒絕
+      raw                                                   → 不分類（殘餘，第 9 節）
+before_cursor_execute：研究內若 context.compiled 為空（exec_driver_sql 等）→ 拒絕
 ```
+資料集與用途：`Dataset`（三個列舉值）；capability：`INGEST`、`DISPLAY`、`OPERATIONS_METADATA`、`MIGRATION`、`AUDIT_ONLY`，各自只涵蓋自己的資料集；`AUDIT_ONLY` 只由 `@audit_only` 服務取得。
 
-## 6. 測試
-**研究拒絕（整合 35 項以上，名單與輸出）：** `25_research_refusal_tests.txt`。
-**稽核允許與邊界（直接測試）：**
-- `test_audit_only_may_read_for_verification`
-- `test_audit_only_entries_work_through_the_context`
+**繞過測試（改寫空白、大小寫、別名、條件、包裝都不能繞過）：**
+- `test_other_raw_fragments_inside_research_fail_closed`
+- `test_raw_sql_inside_research_fails_closed_whatever_it_says`
+- `test_raw_sql_outside_research_is_not_classified__the_documented_residual_gap`
+- `test_reflected_table_is_found`
+- `test_restricted_dataset_is_found_however_the_statement_is_written`
+- `test_the_guard_does_not_read_sql_text_at_all`
+
+- 17 種寫法 × 3 張表：ORM select／count／單欄＋條件／aliased、Core table／alias／子查詢／CTE／JOIN／純量子查詢／exists／union、`table("x")` 小寫／大寫／帶 schema、DELETE、UPDATE；另有反射得到的資料表。研究內與研究外（無 capability）都拒絕。
+- 11 種原生 SQL（空白、換行、大小寫、schema、引號、註解、拼接名稱、CTE、完全不相關的 `select 1`）在研究內一律拒絕，連 `exec_driver_sql` 也是。
+- `test_the_guard_does_not_read_sql_text_at_all`：值或標籤叫 `margin_trades` 的合法查詢不會被誤擋；換一個無辜的別名名稱仍被擋。
+- `fingerprint.py` 改為 Core 建構後在研究內可用，雜湊與舊版原生 SQL 逐字相同（`test_core_fingerprint_equals_the_raw_sql_version`，兩邊的每張表都有資料；刻意改壞一處時該測試失敗）。
+
+## 6. AUDIT_ONLY 的收斂
+**稽核只能經由受控的服務 API**（`@audit_only`）：`quality.check_institutional`、`integrity.run_integrity_check`；整合中另有 `reconcile.*`、`table_audit.audit_tables`。
+
+1. 在研究入口內，服務**一律拒絕**執行，即使它根本沒有查詢（例如只讀檔案的 `ledger_verify`）。
+2. 服務**只能回傳摘要**：數字、字串、日期、旗標、雜湊，以及它們組成的 list／dict／aqt dataclass。回傳 DataFrame、Series、陣列、ORM 物件、Row、Result、Session、Connection、可呼叫物件（可重用的查詢句柄）、產生器，都會丟 `TypeError`。
+3. 回傳的 dict／list 會標記成 `AuditRecord`／`AuditList`；研究入口收到它們（含巢狀於 list、dict、dataclass、aqt 物件）一律拒絕。
+4. 序列化：`AuditOnly` 載體不能 pickle；`AuditRecord` 是 dict，可以 `json.dumps`（CLI 需要），這是**刻意保留**的出口，因為內容只是摘要。
+5. 哪些模組可以持有哪個 capability 由 `test_only_the_controlled_services_open_restricted_datasets` 固定：新增任何一處都會讓測試失敗。
+6. 研究程式不得匯入稽核模組（`test_research_code_does_not_import_audit_modules`）。
+
+**稽核測試：**
+- `test_audit_function_is_refused_inside_research_even_without_sql`
+- `test_audit_list_cannot_be_handed_to_research`
 - `test_audit_only_cannot_be_used_inside_research`
+- `test_audit_only_entries_work_through_the_context`
+- `test_audit_only_may_read_for_verification`
+- `test_audit_read_is_logged_with_the_risk`
+- `test_audit_record_cannot_be_handed_to_a_research_entry`
+- `test_audit_record_inside_strategy_params_is_refused`
 - `test_audit_result_cannot_be_opened_in_research`
 - `test_audit_result_cannot_be_passed_to_a_research_entry`
 - `test_audit_result_cannot_be_read_around_the_wrapper`
-- `test_research_entry_given_an_audit_result_is_refused`
-- `test_audit_function_is_refused_inside_research_even_without_sql`
-- `test_audit_record_cannot_be_handed_to_a_research_entry`
-- `test_audit_record_inside_strategy_params_is_refused`
-- `test_audit_read_is_logged_with_the_risk`
+- `test_audit_service_cannot_return_rows_sessions_or_query_handles`
+- `test_audit_service_returns_summaries_only`
+- `test_integrity_check_is_an_audit_service`
+- `test_quality_check_is_an_audit_service`
 - `test_research_code_does_not_import_audit_modules`
-- `test_audit_only_verifies_raw_data_and_ledger` （只在整合）
-- `test_strategy_context_cannot_reach_audit_data` （只在整合）
-- `test_selection_context_cannot_reach_audit_data` （只在整合）
-- `test_factor_context_cannot_reach_audit_data` （只在整合）
-- `test_reconcile_result_cannot_be_passed_to_research_entries` （只在整合）
-- `test_reconcile_audit_entry_is_allowed_and_refused_in_research` （只在整合）
-- `test_table_audit_entry_is_allowed_and_refused_in_research` （只在整合）
+- `test_research_entry_given_an_audit_result_is_refused`
 
-## 7. 剩餘不確定性
-1. **修正尚未進入 PR #7、#8、#9。** `reconcile.py`、`table_audit.py` 的 `@audit_only`、`factors.run_study` 的 `@guarded`、PR #9 兩項不穩定測試、PR #8 測試資料、`0006` 改接 `0005a`，全在 `integration_fixes.patch`。
-2. **產品上的 id 順序修正也只在 PIT 分支。**
-3. **`AuditOnly`／`AuditRecord` 只保護仍裝在載體裡的結果。** 值被取出成普通物件後無法追蹤；防線是研究程式不得匯入稽核模組的靜態測試。
-4. **Guard 比對 SQL 文字。** 經由資料庫 view、函式、動態 SQL 查詢擋不到；`psql` 不經過它；capability 是程式內約定，不是資料庫權限。
-5. **只測了 5 組執行。** 一致不等於證明沒有其他非決定性，只是沒有觀察到。
-6. **依賴未鎖定。**
-7. **正式環境沒有這些防護**：分支未合併，業務表仍是覆寫式，版本化 migration 未授權。
-8. **PIT 分支單獨**沒有跑 seed 矩陣，矩陣只跑在整合上。
+## 7. 依賴基準
+- `backend/requirements.lock`：41 個套件的精確版本，是**目前已安裝、已通過測試**的版本，沒有為此升級任何依賴。
+- `Dockerfile`：`FROM python:3.12-slim@sha256:e695ab189fa2d082b1c61c69a6b888a5adeca61ceeccad107b1ed2a125721a9e`；安裝時用 `-c requirements.lock`。
+- 驗證：以這份 Dockerfile 重建映像後 `pip freeze` 與鎖定檔**逐行相同**，`pip check` 無問題（`aqt-backend:lockcheck`）。
+- 環境：Python 3.12.16 (main, Nov  5 2026, 07:58:20) [GCC 14.2.0]；pip 25.0.1 from /usr/local/lib/python3.12/site-packages/pip (python 3.12)；測試映像 image sha256:e55dd796b2449a5f07fe23e25285aa7ede1d5586b2ce1cc58ed63371f9bb7c7e；postgres:16 sha256:5db6dac2ef5dcff512f4f00a009c3c332b9f2f28f24277175bf3e4a3d02ef83a。
+- `requirements.lock` 的 sha256：b86dac072cf7ebaed00b504bc5a6ab3363ebd414a88df6c51518604179243e24。
+- 測試：`test_dockerfile_pins_the_base_image_and_installs_with_the_lock`
+`test_lockfile_matches_the_environment_the_tests_run_in`（鎖定檔與執行環境的套件逐一相符；Dockerfile 釘住基底映像與鎖定檔）。
+- **限制：** 鎖定檔沒有套件雜湊（`--require-hashes`），所以防不了同版本號的內容被替換；基底映像用 digest 釘住。完整套件清單：`seed_runs_v2/env.txt`。
+
+## 8. 測試集合
+PIT 分支 303 項、暫時整合 379 項，各五組一致。先前的 225／301 是舊版 guard；新增的是繞過、稽核邊界、指紋等價與鎖定測試，既有測試只改了用原生 SQL 探測受限資料表的寫法（改成 SQLAlchemy 建構）。
+
+## 9. 殘餘信任邊界（如實記錄）
+1. **研究入口外的原生 SQL 不分類。** 例如 `text("select * from margin_trades")` 在研究入口外、沒有 capability 時**不會被擋**（`test_raw_sql_outside_research_is_not_classified__the_documented_residual_gap` 直接記錄了這點）。補償：研究入口內拒絕所有原生 SQL；靜態測試限制哪些模組可以提到這三張表、哪些可以持有 capability。
+2. **未標記的研究程式**：若新的研究入口忘了 `@guarded`，又用原生 SQL，擋不到。
+3. **原生 DBAPI 游標、`psql`、有資料庫權限的人**不經過任何 SQLAlchemy 事件。真正的封鎖需要資料庫層：研究用另一個沒有這三張表權限的資料庫角色。這需要 migration／帳號變更，**未授權、未做**。
+4. **宣告型的 capability 是程式內約定**，不是資料庫權限；`AuditRecord` 可以被轉成普通 dict 後交給別的程式（Python 無法阻止記憶體複製），所以限制收斂在：服務只回傳摘要、研究內拒絕稽核服務、固定哪些模組能開啟這些資料集。
+5. **稽核結果寫回資料庫的出口**：`quality.check_institutional` 的結果存進 `data_quality_issues`（研究會讀它來決定可交易性）。這是從受限資料導出的旗標，不是原始值；它是否阻擋回測由分類規則決定，這次沒有改。
+6. **API**：`/api/stocks/{code}/institutional?purpose=display` 仍會回傳原始值（帶 `X-PIT-Not-For-Research` 標頭與 `pit_warning`）；行程外的使用者無法控制。
+7. **鎖定檔沒有套件雜湊。**
+8. **五組一致不是證明沒有其他非決定性。**
+9. **修正未進入 PR #7、#8、#9，正式環境沒有部署。**

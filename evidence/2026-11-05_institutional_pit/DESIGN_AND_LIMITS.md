@@ -46,14 +46,14 @@
 | `pipeline.py`、`repository.py` | 寫入 | 保留 |
 
 ## 4. 暫時封鎖規則（已實作，不需要 migration）
-單一來源 `aqt/capability.py`：資料庫連線層預設拒絕三張表，研究入口內任何 capability 都無效。入口與限制見 `ENTRY_COVERAGE_MATRIX.md`。
+單一來源 `aqt/capability.py`：連線層辨識資料表物件，預設拒絕三張表；研究入口內任何 capability 都無效，研究內的原生 SQL 一律拒絕。入口與限制見 `ENTRY_COVERAGE_MATRIX.md`。
 
 1. 三張表不得用於任何回測、因子研究或選股。
 2. 法人資料唯一可用路徑是 `DataView.institutional_observed()`，只用 `raw_payloads.fetched_at <= 決策時間`。
 3. 沒有觀測就沒有資料，不回退到業務表。
 4. 2026-11-01 以前的交易日對當時決策一律是空資料。
 5. 融資券、估值沒有可用路徑。
-6. API 明細預設 403，`purpose=display` 才回傳，且帶 `pit_warning`。
+6. API 明細預設 403，`purpose=display` 才回傳，且帶 `pit_warning` 與 `X-PIT-Not-For-Research`。
 
 ## 5. 需要的 schema 方案
 **不做 migration 也能成立的部分：** 封鎖規則與 as-observed 讀取都已生效，因為第一版仍在 `raw_payloads`，而它只能新增。
