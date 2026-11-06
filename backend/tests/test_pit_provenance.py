@@ -124,8 +124,8 @@ def test_observed_payloads_needs_an_aware_cutoff(engine, market, cutoff):
 
 def test_raw_payload_marker_is_only_a_number(engine, market):
     with session_scope(engine) as s:
-        v = as_research_session(s).raw_payload_marker()
-        assert isinstance(v, int)
+        v = as_research_session(s).raw_payload_marker(at_tpe(market.dates[3], DECISION) + timedelta(days=400))
+        assert isinstance(v, (int, type(None)))
 
 
 def test_the_narrow_interface_is_exactly_this_list__a_new_door_needs_a_review(engine):
@@ -257,8 +257,9 @@ def test_the_forbidden_set_wins_over_the_allowlist(engine, market, monkeypatch):
                 with pytest.raises(DatasetNotAllowed, match="not on the research allowlist.*PIT revision-time risk"):
                     call()
         # the reviewed doors still work, because they do not go through the allowlist
-        assert isinstance(r.raw_payload_marker(), (int, type(None)))
-        r.execute(select(quality_view().c.id)).all()
+        cut = at_tpe(market.dates[3], DECISION)
+        assert isinstance(r.raw_payload_marker(cut), (int, type(None)))
+        r.execute(select(quality_view(cut).c.id)).all()
 
 
 def test_forbidden_and_allowed_sets_are_disjoint_and_cover_the_known_holes():

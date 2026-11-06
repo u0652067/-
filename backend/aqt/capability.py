@@ -290,14 +290,24 @@ RESEARCH_QUALITY_DATASETS = frozenset({"daily_prices", "corporate_actions", "tra
 _VIEW_TOKEN = object()
 
 
-def quality_view(known_at=None):
-    """The only way research reads data_quality_issues: a subquery with the provenance rule applied inside it."""
+def require_cutoff(value, what: str):
+    """A research read of revisable data needs a decision time: a timezone-aware datetime, never None or a naive one.
+    A missing cutoff must not mean 'everything, including what was learned later'."""
+    if value is None or not isinstance(value, _dt.datetime) or value.tzinfo is None:
+        raise DatasetNotAllowed(f"{what} needs a timezone-aware decision time (got {value!r}): PIT revision-time risk "
+                                "(a missing or naive cutoff would let later or revised data into an earlier decision)")
+    return value
+
+
+def quality_view(known_at):
+    """The only way research reads data_quality_issues: a subquery with the provenance rule applied inside it.
+    `known_at` is required: only issues known AND in effect by then, from declared datasets, are visible."""
     from sqlalchemy import select
     from aqt.models import DataQualityIssue
+    require_cutoff(known_at, "quality_view")
     t = DataQualityIssue.__table__
-    q = select(t).where(t.c.dataset.in_(sorted(RESEARCH_QUALITY_DATASETS)))
-    if known_at is not None:
-        q = q.where(t.c.known_at <= known_at, t.c.effective_at <= known_at)
+    q = select(t).where(t.c.dataset.in_(sorted(RESEARCH_QUALITY_DATASETS)),
+                        t.c.known_at <= known_at, t.c.effective_at <= known_at)
     sub = q.subquery("research_quality_issues")
     sub._aqt_research_view = _VIEW_TOKEN
     return sub
@@ -425,8 +435,7 @@ class ResearchSession:
         if dataset not in OBSERVED_DATASETS:
             raise DatasetNotAllowed(f"raw_payloads dataset {dataset!r} may not be read by research: PIT revision-time "
                                     f"risk (only {sorted(OBSERVED_DATASETS)} through the observed-data path)")
-        if decision_at is None or getattr(decision_at, "tzinfo", None) is None:
-            raise DatasetNotAllowed("observed_payloads needs a timezone-aware decision_at: PIT revision-time risk")
+        require_cutoff(decision_at, "observed_payloads")
         q = (select(RawPayload.id, RawPayload.data_date, RawPayload.fetched_at, RawPayload.content_gz, RawPayload.sha256)
              .where(RawPayload.source == OBSERVED_DATASETS[dataset], RawPayload.dataset == dataset,
                     RawPayload.data_date > since, RawPayload.data_date <= as_of,
@@ -436,11 +445,16 @@ class ResearchSession:
              .order_by(RawPayload.data_date, RawPayload.fetched_at.desc(), RawPayload.id.desc()))
         return self._session.execute(q).all()
 
-    def raw_payload_marker(self):
-        """Highest archived payload id: a data-version marker for run records. A number, never content."""
-        from sqlalchemy import func, select
+    def raw_payload_marker(self, decision_at):
+        """Highest id among the payloads observed_payloads could return by `decision_at` (same two datasets and sources,
+        fetched_at <= decision_at, status 200, parsed OK): a data-version marker for run records. A number, never content.
+        A payload fetched or revised later never changes the marker of an earlier decision."""
+        from sqlalchemy import and_, func, or_, select
         from aqt.models import RawPayload
-        return self._session.scalar(select(func.max(RawPayload.id)))
+        require_cutoff(decision_at, "raw_payload_marker")
+        scope = or_(*[and_(RawPayload.dataset == d, RawPayload.source == src) for d, src in sorted(OBSERVED_DATASETS.items())])
+        return self._session.scalar(select(func.max(RawPayload.id)).where(
+            scope, RawPayload.fetched_at <= decision_at, RawPayload.http_status == 200, RawPayload.parse_status == "OK"))
 
     def __repr__(self):
         return "ResearchSession(<capability-aware repository: no connection, bind or raw SQL>)"

@@ -109,4 +109,6 @@ def test_the_proposed_functions_keep_the_same_whitelists_as_the_application():
     m = re.search(r"q\.dataset IN \(([^)]*)\)", src)
     assert {x.strip().strip("'") for x in m.group(1).split(",")} == set(cap.RESEARCH_QUALITY_DATASETS)
     assert "r.fetched_at <= p_decision_at" in src and "r.http_status = 200" in src and "r.parse_status = 'OK'" in src
-    assert "p_known_at IS NULL OR (q.known_at <= p_known_at AND q.effective_at <= p_known_at)" in src
+    # every function refuses a missing cutoff instead of returning everything (behaviour is executed in tests/test_pit_cutoffs.py)
+    assert src.count("IS NULL THEN") == 3 and "q.known_at <= p_known_at AND q.effective_at <= p_known_at" in src
+    assert "p_known_at IS NULL OR" not in src

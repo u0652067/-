@@ -9,7 +9,8 @@ one quality classification — changes the fingerprint; counts or max ids alone 
 The queries are SQLAlchemy constructs on mapped tables, not raw SQL: a research entry point refuses statements that
 cannot be classified by their table objects (aqt.capability). The text they produce is the same as the earlier raw
 version (tests compare the two) for every table except data_quality_issues, which is read through the provenance
-view: issues about restricted datasets are not part of what a backtest can see, so they are not part of its data version.
+view: issues about restricted datasets, and issues known only after the last decision time of the window, are not part of what a
+backtest can see, so they are not part of its data version.
 """
 import hashlib
 import json
@@ -19,7 +20,8 @@ from sqlalchemy import and_, func, literal, or_, select
 from sqlalchemy.dialects.postgresql import aggregate_order_by
 from sqlalchemy.orm import Session
 
-from aqt.capability import quality_view
+from aqt.capability import quality_view, require_cutoff
+from aqt.data.pit import DECISION_TIME, at_tpe
 from aqt.models import CorporateAction, DailyPrice, DataQualityIssue, MarketIndex, Security, TradingRestriction
 
 LOOKBACK_DAYS = 400  # universe history (130 d) + indicator windows + walk-forward warm-up, generously
@@ -56,12 +58,16 @@ def _sha(expr):
     return func.encode(func.sha256(func.convert_to(expr, literal("UTF8"))), literal("hex"))
 
 
-def data_fingerprint(session: Session, start: date, end: date) -> dict:
+def data_fingerprint(session: Session, start: date, end: date, decision_at=None) -> dict:
+    """`decision_at` is the last decision time the data version covers; by default the decision time of `end`. Quality issues
+    known or in effect only after it are not part of this version: a later discovery cannot change an earlier run's data version
+    (stored runs it affects are flagged by run_validity instead)."""
+    decision_at = require_cutoff(decision_at if decision_at is not None else at_tpe(end, DECISION_TIME), "data_fingerprint")
     lo = start - timedelta(days=LOOKBACK_DAYS)
     manifest: dict[str, dict[str, str]] = {}
     for name, (model, dcol, order, cols) in _TABLES.items():
         # quality issues enter the data version only through the provenance view (no restricted-derived flags)
-        t = quality_view() if name == "data_quality_issues" else model.__table__
+        t = quality_view(decision_at) if name == "data_quality_issues" else model.__table__
         month = func.to_char(t.c[dcol], literal("YYYY-MM"))
         q = (select(month.label("m"), func.count().label("n"), _sha(_agg(t, cols, order)).label("h"))
              .where(t.c[dcol].between(lo, end)).group_by(month).order_by(month))

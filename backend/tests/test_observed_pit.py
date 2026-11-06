@@ -721,7 +721,8 @@ _LEGACY = {
 
 # the one deliberate difference from the pre-guard version: quality issues enter the data version through the provenance
 # view (declared datasets only, none derived from the restricted tables); every other table is byte-for-byte the same
-_LEGACY_EXTRA = {"data_quality_issues": "AND dataset IN ('corporate_actions','daily_prices','market_indices','trading_restrictions')"}
+_LEGACY_EXTRA = {"data_quality_issues": "AND dataset IN ('corporate_actions','daily_prices','market_indices','trading_restrictions') "
+                                        "AND known_at <= :cut AND effective_at <= :cut"}  # and the window's last decision time
 
 
 def _legacy_fingerprint(session, start, end):
@@ -734,7 +735,7 @@ def _legacy_fingerprint(session, start, end):
             f"SELECT to_char({dcol}, 'YYYY-MM') AS m, count(*) AS n, "
             f"encode(sha256(convert_to(string_agg({row}, E'\\n' ORDER BY {order}), 'UTF8')), 'hex') AS h "
             f"FROM {tbl} WHERE {dcol} BETWEEN :lo AND :hi {_LEGACY_EXTRA.get(tbl, '')} GROUP BY 1 ORDER BY 1"),
-            {"lo": lo, "hi": end}).all()
+            {"lo": lo, "hi": end, "cut": at_tpe(end, time(18, 0))}).all()
         manifest[tbl] = {m: f"{n}:{h}" for m, n, h in rows}
     rows = session.execute(text(
         "SELECT count(*), encode(sha256(convert_to(coalesce(string_agg(concat_ws('|', security_id, restriction_type, "

@@ -299,10 +299,12 @@ def test_anomaly_found_after_as_of_cannot_change_that_backtest_but_flags_stored_
         # the historical universe and the replayed backtest did not change...
         assert sid in build_universe(s, DAYS[65]).eligible
         assert run_backtest(s, strat, _cfg()).results_hash() == before.results_hash()
-        # ...the run is flagged, the data fingerprint moved, and from the discovery on it is excluded
+        # ...the run is flagged, the data fingerprint stayed, and from the discovery on it is excluded
         v = run_validity(s, rid)
         assert v["status"] == "NEEDS_RERUN" and v["flags"][0]["issue_id"] == out["issue_id"]
-        assert data_fingerprint(s, DAYS[0], DAYS[-1])["sha256"] != fp0["sha256"]
+        # the data version of the window does NOT move for a flag that was only learned 30 days after the window's last decision
+        # time (that is the point: a later discovery must not rewrite an earlier run's data version); the run is flagged instead
+        assert data_fingerprint(s, DAYS[0], DAYS[-1])["sha256"] == fp0["sha256"]
         assert s.get(BacktestRun, rid).results_hash == before.results_hash()  # the record itself is untouched
         assert sid in {k for k, r in build_universe(s, DAYS[79], known_at=discovered).excluded.items()
                        if r == "unexplained_price_anomaly"}
