@@ -18,11 +18,18 @@
 - 修正：新股票依 `(code, name, market)` 排序寫入，id 不再依 PYTHONHASHSEED。seed 測試改為在獨立程序呼叫真正的 `ensure_securities`；放回舊程式碼時兩項測試都失敗。
 - `@audit_only` 函式在研究內一律拒絕（含只讀檔案的 `ledger_verify`）；`AuditRecord` 不能當參數交給研究入口，巢狀也算。
 - 測試：PIT 225 passed；全部暫時整合 301 passed，未設定與種子 0、1、15、39 各一個獨立程序，結果與測試名單一致。
+- **受控研究資料邊界**：研究只拿 `ResearchSession`（capability-aware repository）：只有 execute／scalars／scalar／get／add／add_all／flush；每個陳述看資料表物件，原生 SQL、受限資料集、不在研究允許清單的資料表一律拒絕；沒有連線、bind、commit、query。`@guarded`、`DataView`、`Backtester` 會把 Session 換掉。
+- 研究邏輯的匯入圖碰不到 `aqt.db`、`aqt.config`、ingest、稽核模組、API；語法測試禁止驅動程式、環境變數、動態匯入、`eval`；`universe` 門檻改為程式常數；`observed.py` 改用純解析器。
+- `research_engine()` 與 `AQT_RESEARCH_DATABASE_URL`：研究命令可用另一個登入；`backend/ops/research_role.sql` 是**沒有套用的**資料庫角色提案。
+- `AuditRecord`／`AuditList` 在研究內不可複製或序列化；`ResearchSession` 拒絕帶稽核結果的參數與物件。
+- `requirements.lock` 加上 sha256，Dockerfile 改用 `--require-hashes`；從零重建的 `pip freeze` 與測試環境逐行相同；把雜湊改錯時建置失敗。
+- 威脅模型分兩種：防止正常程式碼誤用；對同一程序中有意繞過的程式碼無法隔離（`THREAT_MODEL_AND_BOUNDARY.md`）。
 - 重新設計 guard：改由 SQLAlchemy 資料表物件辨識資料集（`Dataset`），不再比對 SQL 文字；研究內的原生 SQL 與無法分類的語句一律拒絕；`fingerprint.py`、`observed.py` 改為 SQLAlchemy 建構（指紋雜湊與舊版逐字相同，有等價測試）。
 - 稽核收斂到受控服務 API：`@audit_only` 在研究內拒絕、只能回傳摘要（DataFrame、ORM 物件、Row、Result、Session、查詢句柄會 `TypeError`）、結果標記為 `AuditRecord`／`AuditList`；固定哪些模組可以持有哪個 capability。
 - 依賴基準：`backend/requirements.lock`（已安裝版本，未升級）、Dockerfile 以 digest 釘住基底映像並用 `-c requirements.lock` 安裝；重建後 `pip freeze` 逐行相同。
 - 測試：PIT 303 passed；暫時整合 379 passed；各以未設定與種子 0、1、15、39 五個獨立程序執行，結果與測試名單一致。
-- 狀態：PIT 防護部分完成，三項缺口的修正已完成，待獨立審查。殘餘信任邊界見 `ROOT_CAUSE_AND_REPRODUCIBILITY.md` 第 9 節（研究外的原生 SQL 不分類是最主要的一項）。
+- 測試：PIT 325 passed、暫時整合 401 passed，各以未設定與種子 0、1、15、39 五個獨立程序執行，一致。
+- 狀態：PIT 防護部分完成：正常研究路徑已無繞過入口，待獨立審查（對同一程序中惡意程式碼無法隔離；未整合至 PR #7／#8／#9 前不可宣稱正式防護）。
 
 ## [0.3.2] — 2026-11-04 — PHASE 2 第二輪審查修正（同分支 `claude/phase2-fixes`，PR #5 待審）
 - #1 `blocked_securities()` 的 `known_at` 改為必填；決策用 T 18:00，開盤成交用 T+1 09:00，且只看當日生效的限制。修正前有 30 筆委託被當晚才公告的處置擋下（時間洩漏）。

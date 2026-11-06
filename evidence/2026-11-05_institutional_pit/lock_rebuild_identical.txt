@@ -1,0 +1,8 @@
+# Rebuild from scratch (docker build --no-cache) of backend/ at the commit that holds this lockfile
+base: python:3.12-slim@sha256:e695ab189fa2d082b1c61c69a6b888a5adeca61ceeccad107b1ed2a125721a9e
+lockfile sha256: 00b637bcf4eeca3c10d70712f6a867f04373797a663be2fc8e40839b1df0fb7b
+rebuilt image: sha256:ae3f5da62ce7e734885903c3f4b48214fee6106f250043fd95286bd85fd24f4b
+tested environment image (compose build of the same Dockerfile): sha256:c882a18d5c87de57c22b2dbc73619c557bdadae938408fde29400c9db94ee660
+Python 3.12.16 (main, Nov  5 2026, 07:58:20) [GCC 14.2.0]
+pip freeze: IDENTICAL between the rebuilt image, the test image and the environment that was tested before the lock existed (41 packages)
+No broken requirements found.

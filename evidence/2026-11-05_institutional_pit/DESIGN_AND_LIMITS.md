@@ -46,7 +46,7 @@
 | `pipeline.py`、`repository.py` | 寫入 | 保留 |
 
 ## 4. 暫時封鎖規則（已實作，不需要 migration）
-單一來源 `aqt/capability.py`：連線層辨識資料表物件，預設拒絕三張表；研究入口內任何 capability 都無效，研究內的原生 SQL 一律拒絕。入口與限制見 `ENTRY_COVERAGE_MATRIX.md`。
+單一來源 `aqt/capability.py`：研究只拿受控的 `ResearchSession`（只准讀研究允許清單內的資料表，拒絕受限資料集、未知資料集與原生 SQL）；連線層再擋一次。邊界與威脅模型見 `THREAT_MODEL_AND_BOUNDARY.md`。
 
 1. 三張表不得用於任何回測、因子研究或選股。
 2. 法人資料唯一可用路徑是 `DataView.institutional_observed()`，只用 `raw_payloads.fetched_at <= 決策時間`。

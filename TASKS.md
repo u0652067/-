@@ -2,7 +2,7 @@
 
 最後更新：2026-11-03｜目前階段：**PHASE 1 條件式驗收候選＋缺口修正 PR 待審（未進入 PHASE 2）**｜測試：124 passed（PHASE 2 分支，本機 Docker）
 
-## 未關閉風險：future-data-leak（法人資料修訂時間）— 狀態：PIT 防護部分完成，三項缺口的修正已完成，待獨立審查（修正尚未進入 PR #7、#8、#9）
+## 未關閉風險：future-data-leak（法人資料修訂時間）— 狀態：PIT 防護部分完成：正常研究路徑已無繞過入口，待獨立審查（修正尚未進入 PR #7、#8、#9）
 - [x] 查明 2026-11-02 差異（`evidence/2026-11-05_institutional_pit/`）
 - [x] 暫時封鎖：`institutional_trades`、`margin_trades`、`valuations` 不得用於任何研究
 - [x] `institutional_as_observed` 與回歸測試
@@ -14,7 +14,9 @@
 - [x] 依賴基準：`requirements.lock` + 基底映像 digest（沒有套件雜湊）
 - [x] guard 改為資料表物件辨識；研究內原生 SQL fail closed
 - [x] 稽核收斂到 `@audit_only` 服務（只回摘要）
-- [ ] 研究外的原生 SQL 仍不分類；真正封鎖需要資料庫層角色，未授權
+- [x] 受控研究資料邊界（ResearchSession）、匯入圖與語法測試、研究登入掛鉤
+- [x] 鎖定檔加 sha256、從零重建驗證
+- [ ] 研究外的原生 SQL 仍不分類；同一程序有意繞過無法隔離；真正封鎖需要資料庫角色 `backend/ops/research_role.sql`（提案，未授權）
 - [ ] 正式解法：`FUTURE_SOLUTION_DESIGN.md`，只有設計
 - [ ] **風險未關閉**：`institutional_trades` 仍只留最新版，舊版只存在 `raw_payloads`
 - [ ] 歷史法人資料沒有修訂時間，目前不得用於任何研究

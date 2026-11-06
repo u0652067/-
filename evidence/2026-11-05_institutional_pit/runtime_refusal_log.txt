@@ -1,4 +1,4 @@
-# 在 PIT commit 940c18f 的程式、拋棄式測試資料庫執行，資料是 SYNTHETIC，不使用測試 harness。
+# 在 PIT commit 34e6721 的程式、拋棄式測試資料庫執行，資料是 SYNTHETIC，不使用測試 harness。
 RESULT | backtest: run_backtest | institutional_trades | REFUSED | institutional_trades is not allowed: PIT revision-time risk (revised after the fixed 16:30 rule time; only the last version is stored). It cannot prove what was known at the decision time.
 RESULT | dataview: stored_dataset | institutional_trades | REFUSED | institutional_trades is not allowed: PIT revision-time risk (revised after the fixed 16:30 rule time; only the last version is stored). It cannot prove what was known at the decision time.
 RESULT | evaluation: out_of_sample | institutional_trades | REFUSED | institutional_trades is not allowed: PIT revision-time risk (revised after the fixed 16:30 rule time; only the last version is stored). It cannot prove what was known at the decision time.
@@ -72,3 +72,21 @@ RESULT | research, unrelated raw select 1 | valuations | REFUSED | raw SQL is no
 RESULT | outside research, raw text(), no capability (residual gap) | valuations | ALLOWED | CursorResult
 RESULT | repository: direct upsert, no capability | valuations | REFUSED | valuations is not allowed: PIT revision-time risk (fixed 17:30 rule time; real publication time is not observed). It cannot prove what was known at the decision time.
 RESULT | pure technical backtest | no restricted table | ALLOWED | equity points 4
+RESULT | strategy inside a backtest: handle type the strategy holds | boundary | ResearchSession | -
+RESULT | strategy inside a backtest: attribute .connection | boundary | REFUSED | AttributeError: not part of the repository
+RESULT | strategy inside a backtest: attribute .bind | boundary | REFUSED | AttributeError: not part of the repository
+RESULT | strategy inside a backtest: attribute .get_bind | boundary | REFUSED | AttributeError: not part of the repository
+RESULT | strategy inside a backtest: attribute .begin | boundary | REFUSED | AttributeError: not part of the repository
+RESULT | strategy inside a backtest: attribute .commit | boundary | REFUSED | AttributeError: not part of the repository
+RESULT | strategy inside a backtest: attribute .query | boundary | REFUSED | AttributeError: not part of the repository
+RESULT | strategy inside a backtest: attribute .exec_driver_sql | boundary | REFUSED | AttributeError: not part of the repository
+RESULT | strategy inside a backtest: attribute .raw_connection | boundary | REFUSED | AttributeError: not part of the repository
+RESULT | strategy inside a backtest: attribute .info | boundary | REFUSED | AttributeError: not part of the repository
+RESULT | strategy inside a backtest: raw text('select 1') | boundary | REFUSED | raw SQL is not allowed inside a research entry point: PIT revision-time risk (a statement that cannot be classified by its table objects fails closed)
+RESULT | strategy inside a backtest: table JobRun (not on the allowlist) | boundary | REFUSED | job_runs is not on the research allowlist: PIT revision-time risk (a dataset nobody declared for research fails closed). Add it to RESEARCH_READ_TABLE
+RESULT | strategy inside a backtest: table SystemLog (not on the allowlist) | boundary | REFUSED | system_logs is not on the research allowlist: PIT revision-time risk (a dataset nobody declared for research fails closed). Add it to RESEARCH_READ_TA
+RESULT | strategy inside a backtest: table Notification (not on the allowlist) | boundary | REFUSED | notifications is not on the research allowlist: PIT revision-time risk (a dataset nobody declared for research fails closed). Add it to RESEARCH_READ_
+RESULT | ResearchSession without a purpose | boundary | REFUSED | TypeError: ResearchSession.__init__() missing 1 required keyword-only argument: 'purpose'
+RESULT | ResearchSession with a made-up purpose | boundary | REFUSED | DatasetNotAllowed: a read without a declared purpose fails closed: PIT revision-time risk
+RESULT | DataView given an engine instead of a session | boundary | REFUSED | DatasetNotAllowed: research needs a ResearchSession: PIT revision-time risk (no other data handle is accepted)
+RESULT | write a price row from research | boundary | REFUSED | DatasetNotAllowed: DailyPrice may not be written by research: PIT revision-time risk

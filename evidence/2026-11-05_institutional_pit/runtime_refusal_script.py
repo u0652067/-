@@ -76,3 +76,60 @@ def test_demo(engine, market, monkeypatch, tmp_path, table):
     with session_scope(engine) as s:
         res = run_backtest(s, MaTrendMomentum(), cfg)
     print(f"RESULT | pure technical backtest | no restricted table | ALLOWED | equity points {len(res.equity_curve)}", flush=True)
+
+
+# ------------------------------------------------------------------ the research data boundary (added for this package)
+from sqlalchemy import select as _select, text as _text  # noqa: E402
+
+from aqt import capability as _cap  # noqa: E402
+from aqt.models import JobRun, Notification, SystemLog  # noqa: E402
+from aqt.research.engine import BacktestConfig as _BC, run_backtest as _rb  # noqa: E402
+from aqt.research.strategies import Strategy as _Strategy  # noqa: E402
+
+
+class _Tries(_Strategy):
+    code = "tries"
+
+    def __init__(self):
+        super().__init__()
+        self.log = []
+
+    def is_decision_day(self, d, prev):
+        return True
+
+    def target_weights(self, view, holdings):
+        s = view._s
+        self.log.append(("handle type the strategy holds", type(s).__name__, "-"))
+        for name in ("connection", "bind", "get_bind", "begin", "commit", "query", "exec_driver_sql", "raw_connection", "info"):
+            try:
+                getattr(s, name)
+                self.log.append((f"attribute .{name}", "REACHABLE", "-"))
+            except AttributeError:
+                self.log.append((f"attribute .{name}", "REFUSED", "AttributeError: not part of the repository"))
+        for label, stmt in (("raw text('select 1')", _text("select 1")), ("table JobRun (not on the allowlist)", _select(JobRun)),
+                            ("table SystemLog (not on the allowlist)", _select(SystemLog)),
+                            ("table Notification (not on the allowlist)", _select(Notification))):
+            try:
+                s.execute(stmt)
+                self.log.append((label, "ALLOWED", "-"))
+            except _cap.DatasetNotAllowed as e:
+                self.log.append((label, "REFUSED", str(e)[:150]))
+        return {}
+
+
+def test_boundary_demo(engine, market):
+    strategy = _Tries()
+    with session_scope(engine) as s:
+        _rb(s, strategy, _BC(start=market.dates[0], end=market.dates[3]))
+    for a, b, c in dict.fromkeys(strategy.log):
+        print(f"RESULT | strategy inside a backtest: {a} | boundary | {b} | {c}", flush=True)
+    with session_scope(engine) as s:
+        for label, fn in (("ResearchSession without a purpose", lambda: _cap.ResearchSession(s)),
+                          ("ResearchSession with a made-up purpose", lambda: _cap.ResearchSession(s, purpose="x")),
+                          ("DataView given an engine instead of a session", lambda: DataView(engine, market.dates[3])),
+                          ("write a price row from research", lambda: _cap.as_research_session(s).add(DailyPrice(security_id=1, trade_date=market.dates[0])))):
+            try:
+                fn()
+                print(f"RESULT | {label} | boundary | ALLOWED | -", flush=True)
+            except (TypeError, _cap.DatasetNotAllowed) as e:
+                print(f"RESULT | {label} | boundary | REFUSED | {type(e).__name__}: {str(e)[:120]}", flush=True)

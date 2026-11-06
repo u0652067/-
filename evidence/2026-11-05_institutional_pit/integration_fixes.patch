@@ -20,10 +20,10 @@ index 22bb727..8037a94 100644
  depends_on = None
  
 diff --git a/backend/aqt/cli.py b/backend/aqt/cli.py
-index 3649c50..1375b47 100644
+index ee1df7e..2b9c240 100644
 --- a/backend/aqt/cli.py
 +++ b/backend/aqt/cli.py
-@@ -313,6 +313,7 @@ def main(argv=None) -> None:
+@@ -314,6 +314,7 @@ def main(argv=None) -> None:
              out = {"saved_to": path, "multiple_testing": mt, "study_ids": ids}
      elif args.cmd == "research-registry":
          from aqt.research.registry import registry_listing
@@ -67,6 +67,36 @@ index 5264ea2..b870906 100644
  def ledger_append(path: str, evidence: dict, evidence_sha256: str, reason: str, operator: str, tool_commit: str,
                    recorded_at: datetime | None = None) -> dict:
      """Interim record outside the database. Refuses to extend a chain that does not verify."""
+diff --git a/backend/aqt/research/dataview.py b/backend/aqt/research/dataview.py
+index e965cd3..6a12217 100644
+--- a/backend/aqt/research/dataview.py
++++ b/backend/aqt/research/dataview.py
+@@ -31,11 +31,9 @@ class FundamentalsNotAllowed(RuntimeError):
+ 
+ class DataView:
+     def __init__(self, session: Session, as_of: date, decision_time: time = DEFAULT_DECISION_TIME,
+-                 allow_fundamentals: bool = False, markets: tuple[str, ...] = ALL_MARKETS):
+-        self._s = as_research_session(session)
+                  allow_fundamentals: bool = False, markets: tuple[str, ...] = ALL_MARKETS,
+                  universe_cache: dict | None = None):
+-        self._s = session
++        self._s = as_research_session(session)  # PIT guard: research holds the repository, never the Session
+         self.markets = tuple(markets)
+         self._cache = universe_cache  # same as_of and decision time -> same universe, within one run
+         self.as_of = as_of
+diff --git a/backend/aqt/research/engine.py b/backend/aqt/research/engine.py
+index 97901ed..c5ca8dc 100644
+--- a/backend/aqt/research/engine.py
++++ b/backend/aqt/research/engine.py
+@@ -193,8 +193,6 @@ class Backtester:
+     def __init__(self, session: Session, strategy: Strategy, config: BacktestConfig,
+                  initial_state: PortfolioState | None = None):
+         session = as_research_session(session)
+-        self.readiness = check_readiness(session, config.allow_fundamentals)
+-        self.s, self.strategy, self.cfg = as_research_session(session), strategy, config
+         self.readiness = check_readiness(session, config.allow_fundamentals, config.end)
+         self.s, self.strategy, self.cfg = session, strategy, config
+         self.cm = config.cost_model
 diff --git a/backend/aqt/research/factors.py b/backend/aqt/research/factors.py
 index 3775a27..be5d7e5 100644
 --- a/backend/aqt/research/factors.py
@@ -108,12 +138,12 @@ index a0bf256..0b9e611 100644
      insp = inspect(engine)
      out: dict[str, dict] = {}
 diff --git a/backend/tests/test_observed_pit.py b/backend/tests/test_observed_pit.py
-index 1568e97..c874b87 100644
+index 86c150b..2e8f4aa 100644
 --- a/backend/tests/test_observed_pit.py
 +++ b/backend/tests/test_observed_pit.py
-@@ -800,3 +800,130 @@ def test_dockerfile_pins_the_base_image_and_installs_with_the_lock():
-     assert re.search(r"^FROM python:3\.12-slim@sha256:[0-9a-f]{64}$", docker, re.M)
-     assert "-c requirements.lock" in docker and "COPY pyproject.toml requirements.lock" in docker
+@@ -815,3 +815,130 @@ def test_dockerfile_pins_the_base_image_and_installs_with_the_lock():
+     assert "pip install --no-cache-dir --require-hashes -r requirements.lock" in docker
+     assert "COPY pyproject.toml requirements.lock" in docker
      assert sys.version_info[:2] == (3, 12)
 +
 +

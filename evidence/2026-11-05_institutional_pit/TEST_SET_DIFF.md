@@ -6,8 +6,8 @@
 | PR #7 | 153 | main + 15 |
 | PR #8 | 154 | main + 16 |
 | PR #9 | 180 | PR #7 + 27 |
-| PIT 本版 | 303 | main + 165（舊版 guard 的 225 加上繞過、稽核邊界、指紋等價、鎖定測試） |
-| 全部暫時整合 | 379 | PIT + PR #7 15 + PR #8 16 + PR #9 27 + 整合測試 |
+| PIT 本版 | 325 | main + 187（資料集辨識、稽核邊界、指紋等價、受控資料存取層與匯入圖、鎖定檔） |
+| 全部暫時整合 | 401 | PIT + PR #7 15 + PR #8 16 + PR #9 27 + 整合測試 |
 
 PIT 分支基於 main，不含 PR #7、#8、#9 的測試，所以不是 170 或 180。
 
@@ -20,11 +20,16 @@ PIT 分支基於 main，不含 PR #7、#8、#9 的測試，所以不是 170 或 
 ## 整合失敗
 見 `INTEGRATION_FAILURES.md`。
 
-## 新增測試清單（PIT 分支，165 項）
+## 新增測試清單（PIT 分支，187 項）
 - `test_a_capability_opens_only_its_own_tables[DISPLAY-margin_trades]`
 - `test_a_capability_opens_only_its_own_tables[DISPLAY-valuations]`
 - `test_a_capability_opens_only_its_own_tables[OPERATIONS_METADATA-margin_trades]`
 - `test_a_capability_opens_only_its_own_tables[OPERATIONS_METADATA-valuations]`
+- `test_a_read_without_a_purpose_or_with_a_foreign_handle_fails_closed`
+- `test_a_strategy_finds_no_connection_raw_sql_or_unknown_dataset`
+- `test_an_undeclared_dataset_fails_closed_like_a_restricted_one[JobRun]`
+- `test_an_undeclared_dataset_fails_closed_like_a_restricted_one[Notification]`
+- `test_an_undeclared_dataset_fails_closed_like_a_restricted_one[SystemLog]`
 - `test_any_query_without_a_capability_refuses[institutional_trades]`
 - `test_any_query_without_a_capability_refuses[margin_trades]`
 - `test_any_query_without_a_capability_refuses[valuations]`
@@ -47,6 +52,8 @@ PIT 分支基於 main，不含 PR #7、#8、#9 的測試，所以不是 170 或 
 - `test_audit_result_cannot_be_opened_in_research`
 - `test_audit_result_cannot_be_passed_to_a_research_entry`
 - `test_audit_result_cannot_be_read_around_the_wrapper`
+- `test_audit_results_are_not_copyable_inside_research`
+- `test_audit_results_cannot_be_persisted_by_research`
 - `test_audit_service_cannot_return_rows_sessions_or_query_handles`
 - `test_audit_service_returns_summaries_only`
 - `test_backtest_entry_refuses[institutional_trades]`
@@ -77,6 +84,7 @@ PIT 分支基於 main，不含 PR #7、#8、#9 的測試，所以不是 170 或 
 - `test_every_entry_point_is_guarded[out_of_sample]`
 - `test_every_entry_point_is_guarded[run_and_save]`
 - `test_every_entry_point_is_guarded[walk_forward]`
+- `test_every_locked_package_carries_a_content_hash`
 - `test_every_public_dataview_read_is_guarded`
 - `test_fingerprint_runs_inside_research_without_raw_sql`
 - `test_gap_day_is_not_filled_from_a_neighbouring_version`
@@ -87,9 +95,11 @@ PIT 分支基於 main，不含 PR #7、#8、#9 的測試，所以不是 170 或 
 - `test_naive_decision_time_is_refused`
 - `test_new_security_ids_follow_code_order_whatever_the_input_order`
 - `test_next_day_sees_the_revision_only_after_it_was_observed`
+- `test_no_research_command_builds_its_own_connection`
 - `test_no_scanner_exists_yet_outside_the_guard`
 - `test_only_the_controlled_services_open_restricted_datasets`
 - `test_only_the_named_operational_modules_mention_the_tables`
+- `test_only_the_runners_own_the_engine_and_the_settings`
 - `test_operations_keep_working_through_their_capability`
 - `test_other_raw_fragments_inside_research_fail_closed`
 - `test_proposed_migration_applies_and_reverts_without_touching_the_chain`
@@ -107,17 +117,22 @@ PIT 分支基於 main，不含 PR #7、#8、#9 的測試，所以不是 170 或 
 - `test_raw_sql_inside_research_fails_closed_whatever_it_says[select * from public.margin_trades]`
 - `test_raw_sql_inside_research_fails_closed_whatever_it_says[select 1]`
 - `test_raw_sql_outside_research_is_not_classified__the_documented_residual_gap`
+- `test_real_audit_services_feed_nothing_into_research`
 - `test_reflected_table_is_found[institutional_trades]`
 - `test_reflected_table_is_found[margin_trades]`
 - `test_reflected_table_is_found[valuations]`
 - `test_repository_direct_write_refuses[institutional]`
 - `test_repository_direct_write_refuses[margin]`
 - `test_repository_direct_write_refuses[valuation]`
+- `test_research_cannot_import_the_database_the_configuration_ingestion_or_an_audit_module`
 - `test_research_code_does_not_import_audit_modules`
+- `test_research_commands_use_the_research_login_when_one_is_configured`
 - `test_research_entry_given_an_audit_result_is_refused`
+- `test_research_modules_contain_no_driver_engine_environment_or_raw_sql_syntax`
 - `test_research_refuses_even_with_a_capability[institutional_trades]`
 - `test_research_refuses_even_with_a_capability[margin_trades]`
 - `test_research_refuses_even_with_a_capability[valuations]`
+- `test_research_writes_only_its_own_records`
 - `test_restricted_dataset_is_found_however_the_statement_is_written[core_alias-institutional_trades]`
 - `test_restricted_dataset_is_found_however_the_statement_is_written[core_alias-margin_trades]`
 - `test_restricted_dataset_is_found_however_the_statement_is_written[core_alias-valuations]`
@@ -176,13 +191,20 @@ PIT 分支基於 main，不含 PR #7、#8、#9 的測試，所以不是 170 或 
 - `test_same_day_decision_sees_only_what_was_observed[t3-first]`
 - `test_same_day_decision_sees_only_what_was_observed[t4-first]`
 - `test_same_day_decision_sees_only_what_was_observed[t5-second]`
+- `test_same_process_code_that_goes_out_of_its_way_is_not_isolated__documented_limit`
 - `test_security_ids_do_not_depend_on_the_hash_seed`
 - `test_selection_entry_refuses[institutional_trades]`
 - `test_selection_entry_refuses[margin_trades]`
 - `test_selection_entry_refuses[valuations]`
 - `test_stored_table_would_have_leaked_the_revision`
 - `test_technical_views_are_unchanged`
+- `test_the_api_does_not_reach_research_and_research_does_not_reach_the_api`
 - `test_the_guard_does_not_read_sql_text_at_all`
+- `test_the_proposed_research_role_never_grants_the_restricted_tables`
+- `test_the_real_session_never_enters_research_code`
+- `test_the_research_allowlist_holds_no_restricted_table_and_no_ingest_or_audit_data`
+- `test_universe_thresholds_do_not_come_from_the_environment`
 - `test_unknown_capability_grants_nothing`
 - `test_unknown_capability_name_still_grants_nothing`
 - `test_unusable_response_is_not_a_version`
+- `test_without_a_research_login_the_fallback_is_loud`
