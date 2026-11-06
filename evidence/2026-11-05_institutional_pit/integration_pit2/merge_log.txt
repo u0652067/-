@@ -1,0 +1,103 @@
+﻿* 4d11b6e db3b1ef | tmp integ-pit2 fix-ups: 0006 down_revision 0005a, @audit_only on reconcile/table_audit, @guarded on run_study, test data, integration-only tests
+*   db3b1ef 60e73f4 5c894ae | tmp integ-pit2 step 4: merge PR #8 (hand-resolved CHANGELOG.md, TASKS.md, cli.py, dataview.py, evaluation.py; MIGRATION_PLAN_0004_0005.md kept from PR #7)
+|\  
+| * 5c894ae af38704 | PHASE 2 research: first registered run, report and evidence
+| *   af38704 e105203 cbd07ba | Merge remote-tracking branch 'origin/main' into claude/phase2-research
+| |\  
+| * | e105203 babafb5 | Migration 0004/0005 rehearsal evidence and application plan
+| * | babafb5 3fdad77 | PHASE 2 research: candidate registry, factor studies, regimes, promotion gates
+* | |   60e73f4 85f9457 b2f7b91 | tmp integ-pit2 step 3: merge PIT b2f7b91 (hand-resolved CHANGELOG.md, engine.py)
+|\ \ \  
+| * | | b2f7b91 01bfe0f | Forbidden-table set wins over the allowlist; observed-data interface checks content hash
+| * | | 01bfe0f 6cffbe9 | Docs: second-round review request, review snapshot, tasks and changelog
+| * | | 6cffbe9 ec1e43a | Docs and evidence for the raw_payloads / quality provenance fix: threat model, source of truth, matrix, five-seed output
+| * | | ec1e43a 0f2fef4 | Close two PIT read paths: raw_payloads and data_quality_issues leave the research allowlist
+| * | | 0f2fef4 e674903 | Docs: review snapshot, independent review request, integration worktree record
+| * | | e674903 678b280 | Docs: PIT integration plan, source of truth, zip manifest verification, status update
+| * | | 678b280 34e6721 | Boundary evidence: threat model, ResearchSession, hashed lockfile rebuild, seed matrix for PIT and integration
+| * | | 34e6721 fa2e185 | Ban dynamic imports and eval in research modules
+| * | | fa2e185 7a869fe | Hashed lockfile with --require-hashes; audit containers not copyable in research; boundary end-to-end tests
+| * | | 7a869fe e322115 | Controlled research data boundary: ResearchSession repository, import-graph and syntax tests, research login hook, role proposal
+| * | | e322115 940c18f | Guard redesign evidence: seed matrix for PIT and integration, entry matrix, runtime log, trust boundary
+| * | | 940c18f 758132c | Use distinct_on instead of the deprecated distinct(expr)
+| * | | 758132c 0acf06d | Guard identifies datasets by table objects, not SQL text; audit services return summaries; lockfile and pinned base image
+| * | | 0acf06d b67ea76 | Root cause and reproducibility: seed matrix, tracebacks, audit boundary evidence
+| * | | b67ea76 11a9a70 | Seed test runs the real ensure_securities in separate processes
+| * | | 11a9a70 f100ea3 | Audit functions refused inside research; AuditRecord refused when handed to research; id-order tests
+| * | | f100ea3 9ee5235 | Stable security id order; audit functions refused in research; AuditRecord refused when handed to research
+| * | | 9ee5235 5bc128c | Six integration failures explained; integration evidence; status
+| * | | 5bc128c 9a886ff | AUDIT_ONLY context with an opaque carrier; fix hash-seed dependent test
+| * | | 9a886ff a13988c | Entry coverage matrix, refusal log, integration results, status: not finished
+| * | | a13988c 3ecbeb3 | Single default-deny capability guard on every engine; repository, API, quality, integrity wired; direct-call tests
+| * | | 3ecbeb3 41b4c1d | Correct the test-failure description
+| * | | 41b4c1d 3fbef1f | Test-set comparison and docs
+| * | | 3fbef1f d94aed2 | Risk note, future design, test-set comparison, integration evidence
+| * | | d94aed2 378a13e | Refuse rule-timed tables at every research entry point, whatever the query path; no fill-in tests
+| * | | 378a13e db93400 | Remove rule-time wording from dataview comment so the restriction scan is clean
+| * | | db93400 cbd07ba | Fail-closed guard for rule-timed datasets; institutional data as observed; proposed migration; evidence
+| | |/  
+| |/|   
+* | | 85f9457 b60ff75 | Ledger rejects duplicate ids and illegal states; known_at regression test; job 2065 incident record
+* | |   b60ff75 80b90f0 972d9e7 | Merge branch 'claude/deploy-safety' into claude/job-reconciliation
+|\ \ \  
+| * | | 972d9e7 7c1a2db | Plan section 7: separate interim file evidence from the unauthorised database reconciliation
+* | | | 80b90f0 35efebe | PR 9 review material: row comparison, ledger entry, 0005a design, readiness rules, docs
+* | | | 35efebe c5045f6 | Row-level comparison, hash-chained interim ledger, method version, unique evidence; more regression tests
+* | | | c5045f6 33056e2 | Interim append-only ledger entry for job 2065; docs
+* | | | 33056e2 f88b1cf 7c1a2db | Merge branch 'claude/deploy-safety' into claude/job-reconciliation
+|\| | | 
+| * | | 7c1a2db f839935 | Plan section 7: corrected row count, write scope, duplicates, interim ledger; post-merge sandbox plan and limitations
+* | | | f88b1cf f68864e | Job 2065: rerun evidence with final tool
+* | | | f68864e 3fef516 | Reconciliation evidence: write scope, duplicates, omissions, method; deployment-interrupt regression tests
+* | | | 3fef516 62be3da f839935 | Merge branch 'claude/deploy-safety' into claude/job-reconciliation
+|\| | | 
+| * | | f839935 dc2cdf0 | Migration plan: correct the cause of the stuck job, add its handling plan
+* | | | 62be3da 4acadfe | Job 2065 reconciliation evidence and docs
+* | | | 4acadfe dc2cdf0 | Reconcile stuck jobs through an append-only audit event; readiness no longer depends on the check end date
+|/ / /  
+* | | dc2cdf0 882e318 | Deployment safety: migration plan, rehearsal evidence, docs
+* | | 882e318 80f665a | Read image labels as JSON (PowerShell strips quotes); docs; rehearsal scripts
+* | | 80f665a f8f82bd | build-release: no temp files, label old commits; script fixes
+* | | f8f82bd cbd07ba | Deployment safety: no implicit migration, immutable release images, audit tooling
+|/ /  
+* | cbd07ba 7a89d6d 3fdad77 | Merge PR #6: PHASE 2 backtest skeleton into main
+|\| 
+| *   3fdad77 99de370 abcb47b | Merge PR #5: PHASE 2 review fixes (rounds 1 and 2)
+| |\  
+| | * abcb47b 0c920aa | PHASE 2 review round 2: report v3, docs, real-data evidence, rebalance day list
+| | * 0c920aa 191929f | PHASE 2 review round 2: explicit known_at for restrictions, auditable quality effective_at, rebalance calendar across windows, benchmark market scope
+| | * 191929f e84c20e | PHASE 2 fixes: docs, report v2, real-data rerun evidence
+| | * e84c20e 99de370 | PHASE 2 fixes: no fill-day volume, fail-closed readiness, no hindsight delisting exits, explicit dividend mode + total-return benchmark, continuous walk-forward capital, content fingerprint, PIT corporate actions
+| |/  
+| * 99de370 83f9b5b | PHASE 2 acceptance report and final dry-run evidence
+| * 83f9b5b 57f216f | PHASE 2: refuse backtests when technical_backtest_ready is false; record readiness per run
+| *   57f216f b709fef b417648 | Merge claude/local-deploy-phase1 (PR #2 merged) into PHASE 2 branch
+| |\  
+| * | b709fef 6008c63 | PHASE 2 docs, dry-run validation, universe-call optimisation
+| * | 6008c63 ce96394 | PHASE 2: event-driven daily technical backtest engine, PIT data view, Taiwan cost model, append-only records, OOS and walk-forward
+* | |   7a89d6d c799b88 b417648 | Merge PR #3: PHASE 1 integration (local deployment, full backfill, gap fixes)
+|\ \ \  
+| | |/  
+| |/|   
+| * |   b417648 b53a79b 813e90a | Merge PR #2: PHASE 1 gap fixes (G4/G6/G7/G8/G13, A7, integrity)
+| |\ \  
+| | * | 813e90a ce96394 | PR #2 wrap-up: G7 complete, daily classification of known checks, final evidence
+| | |/  
+| | * ce96394 5402f9d | Expose technical/fundamental readiness separately in system state and /api/health
+| | * 5402f9d 35600f9 | integrity: separate technical_backtest_ready and fundamental_backtest_ready
+| | * 35600f9 13257f4 | Normalize line endings (LF)
+| | * 13257f4 0f07c37 | PHASE 1 gap fixes: closed-day ex-dates, docs, evidence
+| | * 0f07c37 b53a79b | PHASE 1 gap fixes: corporate events, restrictions, financial PIT, anomaly review
+| |/  
+| * b53a79b 37a3d18 | Add PHASE 1 acceptance report
+| * 37a3d18 0b744c8 | Full 2019-2026 backfill complete: integrity report and docs
+| * 0b744c8 d2e0123 | Local persistent deployment (Windows + Docker Desktop) and PHASE 1 wrap-up
+| * d2e0123 c799b88 | TASKS: mopsov reachable but refuses cloud IP
+|/  
+*   c799b88 0915858 8da52d2 | Merge pull request #1 from u0652067/claude/project-thread-fe2thb
+|\  
+| * 8da52d2 aebd6e4 | Resume-safe backfill: treat TWSE security notice as refusal, --only-missing, slower throttle
+| * aebd6e4 5b0d85b | PHASE 1: validate parsers against real TWSE/TPEx responses
+| * 5b0d85b 0915858 | Record 2026-10-31 data-source validation attempt (network blocked)
+|/  
+* 0915858  | PHASE 0 + PHASE 1: architecture docs, full schema with audit triggers, Taiwan stock data center

@@ -54,6 +54,7 @@ Python 在同一個程序內做不到隔離。要有保證，只能把研究放�
 ## 三、特別資料表（本輪更正）
 前一版曾寫「`raw_payloads` 與 `data_quality_issues` 在研究允許清單內」。**那個設計有缺陷，已更正，待再審**：
 - `raw_payloads` **不在**研究允許清單。研究只能經 `ResearchSession.observed_payloads`（兩個法人資料集、來源比對、`fetched_at <= decision_at` 在方法內套用）與 `raw_payload_marker`（一個數字）。直接 select 一律被 `ResearchSession` 拒絕。這個限制由 `ResearchSession` 與測試強制，**不是**資料庫權限（C3 才是）。
+- 兩張表在 `RESEARCH_FORBIDDEN_TABLES`，該集合在允許清單之前檢查：把名稱加回 `RESEARCH_READ_TABLES` 不會重新開洞（有測試）。
 - `data_quality_issues` **不在**研究允許清單。研究只能經 `quality_view(known_at)`：`dataset` 白名單（`daily_prices`、`corporate_actions`、`trading_restrictions`、`market_indices`）加上 `known_at`／`effective_at` 截止。由受限資料導出的旗標與未宣告的來源一律不可見。限制：資料表沒有來源欄位，所以是整類排除。
 - 同程序：`ResearchSession._session` 可被同一程序的程式碼存取。**硬限制：不受信任的策略程式碼不可在持有 Session 的同一程序執行。** 只有本倉庫內經審查的策略是被支持的情況。
 - API 的 `?purpose=display` 仍會回傳原始法人值（帶 `X-PIT-Not-For-Research`）。

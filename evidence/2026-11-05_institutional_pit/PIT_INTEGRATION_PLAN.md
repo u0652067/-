@@ -2,11 +2,11 @@
 
 **這是計畫，不是授權。** 這份文件不合併任何分支、不推送、不套用 migration、不部署、不重啟服務。每個標「需要你核准」的步驟，沒有你在討論串裡的明確同意就不會做。
 
-> **2026-11-06 更新（獨立審查之後）：狀態改為「PIT 防護未完成：raw_payloads／quality provenance／同程序策略信任邊界待處理」。** 本計畫的所有步驟都以「PIT 通過再審」為前提，**目前不滿足**。
-> - PIT 程式 commit 變了：`ec1e43a`（`raw_payloads`、`data_quality_issues` 移出研究允許清單，改窄介面）。下表中 PIT 的 commit 與測試數、以及「暫時整合 401 項」都是**舊版**。
-> - 暫時整合（`E:/aqt-integ`，`tmp/integ-all`）是舊 PIT 程式（`34e6721`）加 PR #9、#8，**不含**這次修改，所以那 401 項**不適用於新版**，不能引用為新版的整合結果。它仍須完整保留作為舊證據。重新整合驗證要等審查通過、並經你核准後，在新的工作樹做（不改動 `E:/aqt-integ`）。
-> - 新介面對其他 PR 的影響（已檢查三個分支的原始碼）：PR #7／#8／#9 的 `records.py` 與 `fingerprint.py` 與 main 相同，所以會和 PIT 在同樣的檔案上有文字衝突；`reconcile.py`（PR #9）用原生 SQL 讀 `raw_payloads`／`data_quality_issues`，它是 `@audit_only` 稽核服務，不受影響，但整合時仍須加 `@audit_only`（如前表）。PR #8 沒有新增對這兩張表的研究讀取。
-> - 步驟 3（合併 PIT）的驗收新增：`tests/test_pit_provenance.py` 與 `ResearchSession` 公開方法清單測試必須通過；獨立 runner 設計（`THREAT_MODEL_AND_BOUNDARY.md`）若審查者要求實作，須先於步驟 3。
+> **2026-11-07 更新：**狀態是「PIT 防護未完成：raw_payloads／quality provenance／同程序策略信任邊界待處理」。本計畫的所有步驟都以「PIT 通過再審」為前提，**目前不滿足**。
+> - PIT 程式 commit 現在是 `b2f7b91`（`ec1e43a` 之後又加了禁止表集合優先、內容雜湊檢查與防回歸測試）。下表中 PIT 的 commit 與測試數是**舊版**；最新結果見 `INTEGRATION_PIT2.md`。
+> - **整合已在新的暫時工作樹 `E:/aqt-integ-pit2` 依本計畫順序（PR #7 → PR #9 → PIT → PR #8）重做並測試**：PIT 360 passed、整合 436 passed，各以未設定／0／1／15／39 五個獨立程序執行。基準 commit、手動衝突、補丁 SHA-256 與測試名單比較都在 `INTEGRATION_PIT2.md`。舊的 `E:/aqt-integ`（401 項，舊 PIT）仍保留，不適用於新版。
+> - 這只是本機暫時驗證，**不是合併或部署的授權**；整合修補尚未成為任何 PR 的 commit，下面各步驟仍須使用者逐項核准。
+> - 步驟 3（合併 PIT）的驗收新增：`tests/test_pit_provenance.py`（35 項）與 `ResearchSession` 公開方法清單測試必須通過；獨立 runner 設計（`THREAT_MODEL_AND_BOUNDARY.md`）若審查者要求實作，須先於步驟 3。
 
 ## 目前狀態（2026-11-06 22:20；PIT 一列為舊版，見上）
 | 項目 | 狀態 |

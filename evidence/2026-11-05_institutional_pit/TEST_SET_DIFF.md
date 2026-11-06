@@ -6,8 +6,8 @@
 | PR #7 | 153 | main + 15 |
 | PR #8 | 154 | main + 16 |
 | PR #9 | 180 | PR #7 + 27 |
-| PIT 本版（`ec1e43a`） | 354 | main + 216（資料集辨識、稽核邊界、指紋等價、受控資料存取層與匯入圖、鎖定檔，以及 raw_payloads／quality provenance 的 29 項） |
-| 全部暫時整合 | 401（**舊版，不適用於本版**） | 舊 PIT（`34e6721`）+ PR #7 15 + PR #8 16 + PR #9 27 + 整合測試；本版未重新整合 |
+| PIT 本版（`b2f7b91`） | 360 | main + 222（資料集辨識、稽核邊界、指紋等價、受控資料存取層與匯入圖、鎖定檔，以及 raw_payloads／quality provenance 的 35 項） |
+| 全部暫時整合（`4d11b6e`，含 `b2f7b91`） | 436 | PIT 360 + PR #7 15 + PR #8 16 + PR #9 27 + 整合專屬 18；名單比較見 `integration_pit2/test_list_comparison.txt`（PIT 有整合沒有：0） |
 
 PIT 分支基於 main，不含 PR #7、#8、#9 的測試，所以不是 170 或 180。
 
@@ -20,7 +20,7 @@ PIT 分支基於 main，不含 PR #7、#8、#9 的測試，所以不是 170 或 
 ## 整合失敗
 見 `INTEGRATION_FAILURES.md`。
 
-## 新增測試清單（PIT 分支，216 項）
+## 新增測試清單（PIT 分支，222 項）
 - `test_a_capability_opens_only_its_own_tables[DISPLAY-margin_trades]`
 - `test_a_capability_opens_only_its_own_tables[DISPLAY-valuations]`
 - `test_a_capability_opens_only_its_own_tables[OPERATIONS_METADATA-margin_trades]`
@@ -28,6 +28,7 @@ PIT 分支基於 main，不含 PR #7、#8、#9 的測試，所以不是 170 或 
 - `test_a_declared_dataset_issue_still_works`
 - `test_a_flag_known_only_after_the_decision_does_not_touch_the_earlier_decision`
 - `test_a_read_without_a_purpose_or_with_a_foreign_handle_fails_closed`
+- `test_a_stored_response_that_does_not_match_its_hash_fails_closed`
 - `test_a_strategy_finds_no_connection_raw_sql_or_unknown_dataset`
 - `test_an_undeclared_dataset_fails_closed_like_a_restricted_one[JobRun]`
 - `test_an_undeclared_dataset_fails_closed_like_a_restricted_one[Notification]`
@@ -89,8 +90,10 @@ PIT 分支基於 main，不含 PR #7、#8、#9 的測試，所以不是 170 或 
 - `test_every_locked_package_carries_a_content_hash`
 - `test_every_public_dataview_read_is_guarded`
 - `test_fingerprint_runs_inside_research_without_raw_sql`
+- `test_forbidden_and_allowed_sets_are_disjoint_and_cover_the_known_holes`
 - `test_gap_day_is_not_filled_from_a_neighbouring_version`
 - `test_history_fetched_later_is_empty_for_past_decisions`
+- `test_institutional_as_observed_gives_the_1745_value_at_1745_and_the_revision_after_2215`
 - `test_integrity_check_is_an_audit_service`
 - `test_lockfile_matches_the_environment_the_tests_run_in`
 - `test_missing_version_never_falls_back_to_current_value_or_rule_time`
@@ -224,8 +227,11 @@ PIT 分支基於 main，不含 PR #7、#8、#9 的測試，所以不是 170 或 
 - `test_selection_entry_refuses[valuations]`
 - `test_stored_table_would_have_leaked_the_revision`
 - `test_technical_views_are_unchanged`
+- `test_the_2215_revision_never_reaches_a_1745_decision`
 - `test_the_api_does_not_reach_research_and_research_does_not_reach_the_api`
 - `test_the_data_version_ignores_restricted_derived_issues_and_sees_declared_ones`
+- `test_the_forbidden_check_runs_before_the_allowlist_check_in_the_source`
+- `test_the_forbidden_set_wins_over_the_allowlist`
 - `test_the_guard_does_not_read_sql_text_at_all`
 - `test_the_narrow_interface_is_exactly_this_list__a_new_door_needs_a_review`
 - `test_the_proposed_research_role_never_grants_the_restricted_tables`

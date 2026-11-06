@@ -1,0 +1,262 @@
+﻿db3b1ef9f29a935056cb8870a806cc00ae0147e5 tmp integ-pit2 step 4: merge PR #8 (hand-resolved CHANGELOG.md, TASKS.md, cli.py, dataview.py, evaluation.py; MIGRATION_PLAN_0004_0005.md kept from PR #7)
+
+diff --cc CHANGELOG.md
+index b086824,cf021b8..b1a71e0
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@@ -1,79 -1,9 +1,83 @@@
+  # CHANGELOG
+  
+ +## [0.3.4] — 2026-11-05 — 殘留工作對帳與 readiness 截止日修正（分支 `claude/job-reconciliation`，待審）
+ +- 新增 `job_reconciliations`（migration 0005a，只能新增，尚未套用到正式庫）與 `reconcile-job`。不修改 `job_runs`。
+ +- `integrity-check` 只有在該工作有 `DATA_COMPLETE` 紀錄時才放行。
+ +- 新增 `technical_ready_through`；回測依結束日判斷資格，結束日晚於已檢查視窗時拒絕。
+ +- 正式庫唯讀查核：job 2065 的 8 組資料、8,838 列與原始回應完全相符，無遺漏、無重複，結論 DATA_COMPLETE。先前寫的 9,840 列是算錯，已更正。殘留原因是 2026-11-02 22:15:34 的 `start.ps1` 部署，更正先前的 Docker Desktop 說法。
+ +- 查核輸出實際寫入範圍、重複與遺漏、查核方法；`reconciliation_ledger.jsonl` 是 migration 授權前的暫行紀錄。
+ +- 新增部署中斷、殘留 RUNNING、未對帳時回測不可用的回歸測試。
+ +- 逐列比對輸出 `job_2065_row_by_row.csv`（8,838 列）、原始回應定位與內容雜湊。
+ +- ledger 改為雜湊鏈：`entry_id`、`entry_sha256`、`method_version`、`tool_commit`、查核時間與寫入者；`reconcile-ledger-verify`。ledger 不影響 readiness。
+ +- 0005a 新增 `method`、`method_version`、`verified_at` 與 `UNIQUE (job_run_id, evidence_sha256)`。設計見 `evidence/MIGRATION_0005A_DESIGN.md`。
+ +- 暫行檔案證據已完成；正式資料庫 reconciliation 尚未授權，未寫入。
+ +- ledger 驗證補上重複 entry_id、不合法狀態與結果；新增 known_at 回歸測試。
+ +- 發現：法人資料修訂值的 `available_at` 是規則時間，目前回測未讀取，未來使用前要處理（`JOB_2065_INCIDENT.md`）。
+ +- 測試 180 passed。
+ +
+ +## [0.3.3] — 2026-11-05 — 部署安全修正（分支 `claude/deploy-safety`，待審）
+ +- PR #6 已合併，main `cbd07ba`。正式庫維持 0003，正式容器未重啟或重建。
+ +- migration 只能經 `scripts\migrate.ps1`：需要 `-IHaveApproval` 與通過驗證的備份；`migrate` 服務移到 profile；`init-db` 需 `--apply-migrations`。
+ +- `aqt/schema_guard.py`：版本不符時服務與資料庫指令拒絕啟動；CLI `schema-status`、`rollback-check`。
+ +- 不可變映像：`build-release.ps1`、`AQT_IMAGE`、revision label；移除正式服務的 `build:`；`/api/health` 顯示 commit 與 schema。
+ +- `aqt/table_audit.py`：全部資料表的筆數與內容雜湊；`backup.ps1 -Verify` 改比對全部資料表；`restore.ps1` 不再 migrate，新增 `-NoStart`。
+ +- 回復政策：有紀錄後唯一標準回復是從備份還原。
+ +- 隔離沙箱演練通過。第一輪抓到 PowerShell 吃掉 `docker inspect` 格式字串引號的錯誤，修正後重跑腳本步驟。
+ +- 測試 153 passed。
+ +## [未發布] — 2026-11-06 — 處理獨立審查：raw_payloads 與 data_quality_issues 的研究讀取（本機分支，風險未關閉）
+ +- 狀態：PIT 防護未完成：raw_payloads／quality provenance／同程序策略信任邊界待處理（前兩項已實作待再審）。
+ +- `raw_payloads`、`data_quality_issues` 移出 `RESEARCH_READ_TABLES`；直接 select 一律被 `ResearchSession` 拒絕。
+ +- 新增 `ResearchSession.observed_payloads`（只限兩個法人資料集與對應來源，`fetched_at` 截止在方法內）與 `raw_payload_marker`；`institutional_as_observed` 改用它。
+ +- 新增 `quality_view(known_at)`：`dataset` 白名單加 `known_at`／`effective_at` 截止；受限資料導出的旗標與未宣告來源整類不可見；`universe`、`tradability`、`fingerprint` 改讀它（指紋因此不含受限導出旗標）。
+ +- 硬限制與文件：不受信任策略不可在持有 Session 的同程序執行；最小獨立 runner 設計（未實作）。
+ +- 測試：新增 `tests/test_pit_provenance.py` 29 項；PIT 354 passed，未設定／0／1／15／39 一致。暫時整合沒有重跑，舊 401 項不適用於本版。
+ +- 程式 commit `ec1e43a`；review zip SHA-256 `24ce89a3…f51f12`。
+ +
+ +## [未發布] — 2026-11-06 — 審查可追溯性文件（僅文件）
+ +- 新增版本控制內的 `REVIEW_STATUS.md`（審查快照；本機 `data/reports/STATUS_FOR_CHATGPT.md` 是即時報告且被忽略）與 `INDEPENDENT_REVIEW_REQUEST.md`（精確 commit、zip SHA-256、待審聲明、不得接受的殘餘風險、驗證命令；不是核准）。
+ +- `PIT_ZIP_MANIFEST_VERIFICATION.md` 補上 `E:/aqt-integ`（`tmp/integ-all` `d602d11`，10 個未提交修改）的基準與保留理由；撤回先前「移除工作樹」的建議。
+ +- 下一步：等待獨立程式碼與證據審查；任何合併、migration、部署或刪除工作樹均需使用者另行核准。
+ +
+ +## [未發布] — 2026-11-06 — PIT 整合前規劃與交接（僅文件，無程式與測試變更）
+ +- 狀態：PIT 正常研究路徑已防護，等待獨立審查與未來安全整合（非 production 防護；威脅模型未解決部分保留）。
+ +- 新增 `evidence/2026-11-05_institutional_pit/PIT_INTEGRATION_PLAN.md`（PR #7→#9→PIT→#8 順序、驗收、備份、migration、回退；不授權任何合併或部署）。
+ +- 新增 `SOURCE_OF_TRUTH.md`（防護成立的三個條件 C1/C2/C3、三種威脅模型的保護／不保護範圍）。
+ +- 新增 `PIT_ZIP_MANIFEST_VERIFICATION.md`：對 review zip（SHA-256 `6b9af1f8…bd6cb`，PIT commit `678b280`）純讀取驗證，71/71 相符。
+ +
+ +## [未發布] — 2026-11-05 — 法人資料未來資料洩漏防護（本機分支 `claude/pit-institutional`，待審，**風險未關閉**）
+ +- 查核：2026-11-02 同一交易日的法人資料在 17:45 與 22:15 不同（41 檔、145 個欄位值），`institutional_trades` 只留最新版，`available_at` 仍是 16:30。
+ +- 法人、融資券、估值三張表不得用於回測、因子研究或選股，靜態測試固定這個限制。
+ +- `institutional_as_observed`：只用 `raw_payloads.fetched_at` 重建決策當下實際收到的版本；沒有觀測就沒有資料。不需要 migration。
+ +- 提案 migration 放在 `alembic/proposed/`，不在版本鏈內，不會被套用。
+ +- 純技術面回測不受影響。
+ +- 連線層守門 `research_guard`：回測、樣本外、Walk-forward、選股、`DataView` 讀取三張表時，不論查詢怎麼寫都拒絕，錯誤訊息標示 PIT revision-time 風險。
+ +- 歷史缺版本一律不用，不以目前值或固定 16:30 填補。
+ +- 新增風險驗收說明、正式解法設計、測試集合差異。
+ +- 單一來源 `aqt/capability.py`：連線層預設拒絕三張表，未標記的程式也一樣；ingest、quality、integrity、API 改為明確持有 capability；研究入口內 capability 無效。
+ +- 行為改變：`/api/stocks/{code}/institutional` 預設 403，`purpose=display` 才回傳並帶 `pit_warning`。
+ +- AUDIT_ONLY：quality、integrity、reconcile、table audit 可在明確的稽核 context 讀取；`AuditOnly` 不透明載體不能進研究入口；稽核讀取記錄 PIT 風險。
+ +- 查明 PIT + PR #9 整合的 6 項失敗：5 項是測試依賴雜湊種子，1 項是 `reconcile.py` 要接 capability（`INTEGRATION_FAILURES.md`）。
+ +- `alembic/env.py` 不再停用既有 logger。
+ +- 新增 `ROOT_CAUSE_AND_REPRODUCIBILITY.md`：五項 hash-seed 失敗的最小重現、根因（`ensure_securities` 用 set 決定 id 順序）、影響範圍與 seed 矩陣。
+ +- 修正：新股票依 `(code, name, market)` 排序寫入，id 不再依 PYTHONHASHSEED。seed 測試改為在獨立程序呼叫真正的 `ensure_securities`；放回舊程式碼時兩項測試都失敗。
+ +- `@audit_only` 函式在研究內一律拒絕（含只讀檔案的 `ledger_verify`）；`AuditRecord` 不能當參數交給研究入口，巢狀也算。
+ +- 測試：PIT 225 passed；全部暫時整合 301 passed，未設定與種子 0、1、15、39 各一個獨立程序，結果與測試名單一致。
+ +- **受控研究資料邊界**：研究只拿 `ResearchSession`（capability-aware repository）：只有 execute／scalars／scalar／get／add／add_all／flush；每個陳述看資料表物件，原生 SQL、受限資料集、不在研究允許清單的資料表一律拒絕；沒有連線、bind、commit、query。`@guarded`、`DataView`、`Backtester` 會把 Session 換掉。
+ +- 研究邏輯的匯入圖碰不到 `aqt.db`、`aqt.config`、ingest、稽核模組、API；語法測試禁止驅動程式、環境變數、動態匯入、`eval`；`universe` 門檻改為程式常數；`observed.py` 改用純解析器。
+ +- `research_engine()` 與 `AQT_RESEARCH_DATABASE_URL`：研究命令可用另一個登入；`backend/ops/research_role.sql` 是**沒有套用的**資料庫角色提案。
+ +- `AuditRecord`／`AuditList` 在研究內不可複製或序列化；`ResearchSession` 拒絕帶稽核結果的參數與物件。
+ +- `requirements.lock` 加上 sha256，Dockerfile 改用 `--require-hashes`；從零重建的 `pip freeze` 與測試環境逐行相同；把雜湊改錯時建置失敗。
+ +- 威脅模型分兩種：防止正常程式碼誤用；對同一程序中有意繞過的程式碼無法隔離（`THREAT_MODEL_AND_BOUNDARY.md`）。
+ +- 重新設計 guard：改由 SQLAlchemy 資料表物件辨識資料集（`Dataset`），不再比對 SQL 文字；研究內的原生 SQL 與無法分類的語句一律拒絕；`fingerprint.py`、`observed.py` 改為 SQLAlchemy 建構（指紋雜湊與舊版逐字相同，有等價測試）。
+ +- 稽核收斂到受控服務 API：`@audit_only` 在研究內拒絕、只能回傳摘要（DataFrame、ORM 物件、Row、Result、Session、查詢句柄會 `TypeError`）、結果標記為 `AuditRecord`／`AuditList`；固定哪些模組可以持有哪個 capability。
+ +- 依賴基準：`backend/requirements.lock`（已安裝版本，未升級）、Dockerfile 以 digest 釘住基底映像並用 `-c requirements.lock` 安裝；重建後 `pip freeze` 逐行相同。
+ +- 測試：PIT 303 passed；暫時整合 379 passed；各以未設定與種子 0、1、15、39 五個獨立程序執行，結果與測試名單一致。
+ +- 測試：PIT 325 passed、暫時整合 401 passed，各以未設定與種子 0、1、15、39 五個獨立程序執行，一致。
+ +- 狀態：PIT 防護部分完成：正常研究路徑已無繞過入口，待獨立審查（對同一程序中惡意程式碼無法隔離；未整合至 PR #7／#8／#9 前不可宣稱正式防護）。
++ ## [0.4.0] — 2026-11-05 — PHASE 2 研究層（分支 `claude/phase2-research`，待審）
++ - 候選登錄、因子驗證（IC、分位、Holm）、市場環境分析、晉級規則；migration 0006（未套用到正式庫）。
++ - 登錄計畫在暫存複本執行：候選 `V1-bbe8a8a9` 未通過 BACKTESTED（全期淨 Sharpe -0.14），維持 CANDIDATE。不構成任何策略有效的宣稱。
++ - 測試 154 passed。
+  
+  ## [0.3.2] — 2026-11-04 — PHASE 2 第二輪審查修正（同分支 `claude/phase2-fixes`，PR #5 待審）
+  - #1 `blocked_securities()` 的 `known_at` 改為必填；決策用 T 18:00，開盤成交用 T+1 09:00，且只看當日生效的限制。修正前有 30 筆委託被當晚才公告的處置擋下（時間洩漏）。
+diff --cc TASKS.md
+index 04d2399,d60ff72..7af3c6c
+--- a/TASKS.md
++++ b/TASKS.md
+@@@ -1,47 -1,6 +1,48 @@@
+  # TASKS（進度追蹤 — 每次收工更新）
+  
+ +最後更新：2026-11-05｜目前階段：**PHASE 2 回測骨架已合併 main；部署安全修正 PR 待審；正式庫維持 0003，migration 未授權**｜測試：153 passed（本機 Docker）
+ +
+ +## 部署安全修正（`claude/deploy-safety`，待審）
+ +- [x] migration 不再由 start、compose up、重開機或服務重啟執行；版本不符時拒絕（`schema_guard.py`、`migrate.ps1`）
+ +- [x] 正式映像不可變：`aqt-backend:main-<commit>`（`build-release.ps1`），compose 正式服務無 `build:`
+ +- [x] 回復政策：有紀錄後只能從備份還原；`rollback-check` 把關；文件列出 downgrade 會遺失的稽核資料
+ +- [x] 全部資料表筆數與內容比對（`table-audit`、`table-compare`、`backup.ps1 -Verify`）
+ +- [x] 隔離沙箱演練：完整複本，migration、API、scheduler、補抓用 main `cbd07ba` 映像；防護與回復用 PR 映像（`evidence/2026-11-05_deploy_safety_rehearsal/`）
+ +- [ ] 使用者審查並合併本 PR
+ +- [ ] 合併後建立含防護的 main 映像，於沙箱重跑防護步驟
+ +- [ ] 使用者授權後才套用 0004／0005（`evidence/MIGRATION_PLAN_0004_0005.md`）
+ +- [x] 查明 job 2065 實際結果：DATA_COMPLETE（`evidence/2026-11-05_job_2065_reconciliation/`）
+ +- [x] **暫行檔案證據完成**：唯讀查核、逐列比對 8,838 列、雜湊鏈 `reconciliation_ledger.jsonl`（不會讓 integrity-check 放行）
+ +- [ ] **正式資料庫 reconciliation 尚未授權**：核准 0005a 後才寫入 job 2065 的事件（正式庫目前尚無此紀錄）
+ +- [ ] `save_issues` 每次重跑都新增相同品質問題（全庫 63 筆重複），另案處理
+ +- [ ] PR #8 的 0006 改接在 0005a 之後
+ +- [ ] 法人、融資券、估值的 `available_at` 是規則時間，修訂值可能晚於它；使用這些資料前要先處理
+ +
+ +## 未關閉風險：future-data-leak（法人資料修訂時間）— 狀態：PIT 防護未完成：raw_payloads／quality provenance／同程序策略信任邊界待處理（前兩項已實作待再審，第三項為硬限制；非 production 防護；見 SOURCE_OF_TRUTH.md；修正尚未進入 PR #7、#8、#9）
+ +- [x] 整合前交接：`PIT_INTEGRATION_PLAN.md`、`SOURCE_OF_TRUTH.md`、`PIT_ZIP_MANIFEST_VERIFICATION.md`（71/71 相符）
+ +- [x] 審查可追溯性：`REVIEW_STATUS.md`（版本控制版快照）、`INDEPENDENT_REVIEW_REQUEST.md`（審查請求，非核准）、manifest 文件補上 `E:/aqt-integ` 基準與保留理由
+ +- [x] 審查發現處理：`raw_payloads`、`data_quality_issues` 移出研究允許清單，改窄介面（`observed_payloads`、`quality_view`），+29 項測試（PIT 354 passed，五組 seed 一致）
+ +- [ ] 仍待處理：同程序策略信任邊界（硬限制，獨立 runner 只有設計）；quality 來源欄位（提案）；本版未重新整合
+ +- [ ] **下一步：等待獨立程式碼與證據再審；任何合併、migration、部署或刪除工作樹均需使用者另行核准**（`E:/aqt-integ` 須保留）
+ +- [x] 查明 2026-11-02 差異（`evidence/2026-11-05_institutional_pit/`）
+ +- [x] 暫時封鎖：`institutional_trades`、`margin_trades`、`valuations` 不得用於任何研究
+ +- [x] `institutional_as_observed` 與回歸測試
+ +- [x] 回測、樣本外、Walk-forward、選股、DataView 入口封鎖（186 passed）
+ +- [x] 單一來源 guard 接到 repository、API、quality、integrity；因子研究在本機整合中驗證，不需 patch
+ +- [x] 查明 PIT + PR #9 整合 6 項失敗；暫時整合 301 passed，5 組 seed 獨立執行一致
+ +- [x] `ensure_securities` 順序改為穩定排序（只在 PIT 分支，main 還沒有）
+ +- [ ] 把 `integration_fixes.patch` 帶進正式整合：PR #7、#8、#9 都還沒改
+ +- [x] 依賴基準：`requirements.lock` + 基底映像 digest（沒有套件雜湊）
+ +- [x] guard 改為資料表物件辨識；研究內原生 SQL fail closed
+ +- [x] 稽核收斂到 `@audit_only` 服務（只回摘要）
+ +- [x] 受控研究資料邊界（ResearchSession）、匯入圖與語法測試、研究登入掛鉤
+ +- [x] 鎖定檔加 sha256、從零重建驗證
+ +- [ ] 研究外的原生 SQL 仍不分類；同一程序有意繞過無法隔離；真正封鎖需要資料庫角色 `backend/ops/research_role.sql`（提案，未授權）
+ +- [ ] 正式解法：`FUTURE_SOLUTION_DESIGN.md`，只有設計
+ +- [ ] **風險未關閉**：`institutional_trades` 仍只留最新版，舊版只存在 `raw_payloads`
+ +- [ ] 歷史法人資料沒有修訂時間，目前不得用於任何研究
+ +- [ ] 審查、合併與 migration 都未授權
++ 最後更新：2026-11-05｜目前階段：**PHASE 2 研究登錄計畫第一次執行完成，待審；正式庫維持 0003；不得開始 PHASE 3**｜測試：154 passed（研究分支）
+  
+  ## PHASE 1 條件式驗收 — 狀態說明
+  「條件式」= 程式與部署流程完成、真實來源在本機（台灣家用 IP）驗證可用，但下列資料缺口尚未補齊或尚無官方來源。缺口補齊並經使用者驗收前，**不得進入 PHASE 2**。
+diff --cc backend/aqt/cli.py
+index 61d4238,bcda2a7..8f9a5a4
+--- a/backend/aqt/cli.py
++++ b/backend/aqt/cli.py
+@@@ -279,9 -194,33 +286,38 @@@ def main(argv=None) -> None
+              with open(path, "w", encoding="utf-8") as fh:
+                  json.dump(out, fh, ensure_ascii=False, indent=1, default=str)
+              out["saved_to"] = path
+ +    elif args.cmd == "reconcile-job":
+ +        from aqt.data.reconcile import record
+ +        out = record(engine, args.job_id, args.reason, args.by)
++     elif args.cmd == "factor-study":
++         from aqt.research import DISCLAIMER
++         from aqt.research import factors as fm
++         from aqt.research.engine import check_readiness
++         from aqt.research.records import code_fingerprint
++         cfg = fm.StudyConfig(args.start, args.end, horizon=args.horizon, markets=tuple(args.markets.split(",")),
++                              study_group=args.group)
+ -        with session_scope(engine) as s:
+++        from aqt.db import research_engine
+++        with session_scope(research_engine()) as s:  # a separate login when AQT_RESEARCH_DATABASE_URL is set
++             check_readiness(s)
++             results = fm.run_study(s, cfg)
++             ids = fm.save_studies(s, cfg, results, code_fingerprint()[:40])
++         mt = fm.multiple_testing(results)
++         out = {"study_ids": ids, "multiple_testing": mt, "disclaimer": DISCLAIMER, "factors": {
++             f: {**{k: v for k, v in r.items() if k != "per_date"},
++                 "evidence_label": fm.evidence_label(r, mt["factors"].get(f, {}).get("holm_p"))}
++             for f, r in results.items()}}
++         rd = get_settings().report_dir
++         if rd:
++             os.makedirs(os.path.join(rd, "research"), exist_ok=True)
++             path = os.path.join(rd, "research", f"factor_study_{args.group}_h{args.horizon}_{args.markets.replace(',', '-')}.json")
++             with open(path, "w", encoding="utf-8") as fh:
++                 json.dump(out, fh, ensure_ascii=False, indent=1, default=str)
++             out = {"saved_to": path, "multiple_testing": mt, "study_ids": ids}
++     elif args.cmd == "research-registry":
+++        from aqt.db import research_engine
++         from aqt.research.registry import registry_listing
+ -        with session_scope(engine) as s:
+++        with session_scope(research_engine()) as s:
++             out = registry_listing(s)
+      elif args.cmd == "integrity-check":
+          from aqt.data.integrity import run_integrity_check
+          out = run_integrity_check(engine, args.start, args.end, args.out)
+diff --cc backend/aqt/research/dataview.py
+index 4469330,6945318..6a12217
+--- a/backend/aqt/research/dataview.py
++++ b/backend/aqt/research/dataview.py
+@@@ -31,9 -29,11 +31,11 @@@ class FundamentalsNotAllowed(RuntimeErr
+  
+  class DataView:
+      def __init__(self, session: Session, as_of: date, decision_time: time = DEFAULT_DECISION_TIME,
+-                  allow_fundamentals: bool = False, markets: tuple[str, ...] = ALL_MARKETS):
+-         self._s = as_research_session(session)
++                  allow_fundamentals: bool = False, markets: tuple[str, ...] = ALL_MARKETS,
++                  universe_cache: dict | None = None):
+ -        self._s = session
+++        self._s = as_research_session(session)  # PIT guard: research holds the repository, never the Session
+          self.markets = tuple(markets)
++         self._cache = universe_cache  # same as_of and decision time -> same universe, within one run
+          self.as_of = as_of
+          self.decision_at = datetime.combine(as_of, decision_time, tzinfo=TPE)
+          self._allow_fundamentals = allow_fundamentals
+diff --cc backend/aqt/research/evaluation.py
+index 7ffc771,687b7a0..e122d01
+--- a/backend/aqt/research/evaluation.py
++++ b/backend/aqt/research/evaluation.py
+@@@ -12,12 -12,14 +12,15 @@@ and costs always apply to the real port
+  from dataclasses import replace
+  from datetime import datetime, timezone
+  
++ from sqlalchemy import select
+  from sqlalchemy.orm import Session
+  
+ +from aqt.capability import guarded
+  from aqt.research import DISCLAIMER
+- from aqt.research.engine import BacktestConfig, BacktestResult, PortfolioState, run_backtest
++ from aqt.models import MarketIndex
++ from aqt.research.engine import BENCHMARKS, BacktestConfig, BacktestResult, PortfolioState, run_backtest
+  from aqt.research.metrics import compute_metrics
++ from aqt.research.regimes import load_regimes, regime_metrics
+  from aqt.research.records import save_run
+  from aqt.research.splits import chronological_split, trading_days, walk_forward_windows
+  from aqt.research.strategies import make
+@@@ -52,9 -55,9 +57,10 @@@ def _select(session, code, grid, cfg) -
+      return best["params"], tried
+  
+  
+ +@guarded
+  def out_of_sample(session: Session, code: str, grid: list[dict], base: BacktestConfig, train: float = 0.6,
+                    validation: float = 0.2) -> dict:
++     base = replace(base, universe_cache={} if base.universe_cache is None else base.universe_cache)
+      days = trading_days(session, base.start, base.end)
+      split = chronological_split(days, train, validation)
+      best, tried = _select(session, code, grid, replace(base, start=split["train"][0], end=split["train"][1]))
+@@@ -80,9 -83,21 +86,22 @@@ def _costs(fills: list) -> dict
+      return out
+  
+  
++ def walk_forward_benchmark(session: Session, base: BacktestConfig, start, end) -> dict:
++     """Same benchmark rule as a single run: a curve only when the market scopes match."""
++     code, kind, scope = BENCHMARKS[base.dividend_mode]
++     if not base.benchmark_comparable():
++         return {"index": code, "kind": kind, "scope": list(scope), "comparable": False, "curve": []}
++     rows = session.execute(select(MarketIndex.trade_date, MarketIndex.close)
++                            .where(MarketIndex.index_code == code, MarketIndex.trade_date.between(start, end))
++                            .order_by(MarketIndex.trade_date)).all()
++     return {"index": code, "kind": kind, "scope": list(scope), "comparable": True,
++             "curve": [[str(d), float(c)] for d, c in rows if c is not None]}
++ 
++ 
+ +@guarded
+  def walk_forward(session: Session, code: str, grid: list[dict], base: BacktestConfig, train_days: int,
+                   test_days: int, step: int | None = None, anchored: bool = False) -> dict:
++     base = replace(base, universe_cache={} if base.universe_cache is None else base.universe_cache)
+      days = trading_days(session, base.start, base.end)
+      windows = walk_forward_windows(days, train_days, test_days, step, anchored)
+      if not windows:

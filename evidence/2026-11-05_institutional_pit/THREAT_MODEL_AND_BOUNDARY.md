@@ -2,7 +2,7 @@
 
 **狀態：PIT 防護未完成：raw_payloads／quality provenance／同程序策略信任邊界待處理。**
 
-本輪（commit 見 `INDEPENDENT_REVIEW_REQUEST.md`）針對獨立審查的三項發現：
+本輪（commit 見 `INDEPENDENT_REVIEW_REQUEST.md`）針對獨立審查的三項發現，並在新的暫時整合（`INTEGRATION_PIT2.md`：PR #7 → #9 → PIT → #8，PIT 360 passed、整合 436 passed）上重新驗證：
 1. `raw_payloads` 已移出研究允許清單，改為窄介面（見下「raw_payloads 與 data_quality_issues：窄介面」）——已實作，待再審。
 2. `data_quality_issues` 已移出研究允許清單，改為帶來源與時間規則的 view——已實作，待再審；**沒有 schema 層的來源欄位**（提案，未套用），目前靠 `dataset` 白名單 fail closed。
 3. 同程序策略信任邊界：**硬限制，沒有實作隔離**；只加測試與文件，並提出最小獨立 runner 設計（下，未實作）。
@@ -151,12 +151,16 @@
 - 時間規則：給了決策時間，就要 `known_at <= 決策時間` 且 `effective_at <= 決策時間`。修訂後才知道的旗標不會影響較早的回測、因子、選股。
 - `universe`（`ERROR` 排除）、`tradability`（`blocks_backtest`）與 `fingerprint`（資料版本）都改讀這個 view；指紋因此不再包含受限導出的旗標，也不會因它們改變。
 - 只有 `quality_view()` 建出的物件被辨識為已審查（內部標記）；手工建一個同名子查詢仍被拒絕。
+- **禁止表集合優先於允許清單**：`RESEARCH_FORBIDDEN_TABLES`（受限三表、`raw_payloads`、`data_quality_issues`）在 `ResearchSession._check` 裡先於 `RESEARCH_READ_TABLES` 檢查。日後有人單純把名稱加回允許清單，仍然被拒絕；測試同時斷言兩個集合不相交，且禁止檢查在原始碼中先於允許清單檢查。
 - 限制：資料表沒有「由哪個版本的受限資料導出」的欄位，所以是整類排除，不是逐筆判斷。補上來源與版本欄位需要 migration（提案，未套用、不在 alembic 版本鏈）。品質檢查 `check_institutional` 的旗標因此不能給研究使用；它仍可供稽核服務。
 
 直接測試（`tests/test_pit_provenance.py`，全部通過）：
 - raw_payloads 直接讀取：`test_raw_payloads_cannot_be_selected_directly_by_research`（10 種寫法）、`test_raw_payloads_get_and_write_and_guarded_entries_are_refused_too`
 - 窄介面：`test_observed_payloads_returns_only_what_had_been_fetched_by_the_cutoff`、`test_observed_payloads_refuses_every_other_dataset`（7 種名稱）、`test_observed_payloads_needs_an_aware_cutoff`、`test_raw_payload_marker_is_only_a_number`、`test_the_narrow_interface_is_exactly_this_list__a_new_door_needs_a_review`
 - quality：`test_quality_issues_cannot_be_selected_directly_by_research`、`test_quality_issues_about_restricted_datasets_are_invisible_to_research`、`test_a_declared_dataset_issue_still_works`、`test_a_flag_known_only_after_the_decision_does_not_touch_the_earlier_decision`、`test_the_data_version_ignores_restricted_derived_issues_and_sees_declared_ones`
+- 禁止表優先（結構性防回歸）：`test_the_forbidden_set_wins_over_the_allowlist`、`test_forbidden_and_allowed_sets_are_disjoint_and_cover_the_known_holes`、`test_the_forbidden_check_runs_before_the_allowlist_check_in_the_source`
+- observed-data 逐向量：`test_the_2215_revision_never_reaches_a_1745_decision`（來源、端點、版本時間、cutoff、內容雜湊；22:15 的修訂值 `999,999` 不在 17:45 決策拿到的內容裡）、`test_institutional_as_observed_gives_the_1745_value_at_1745_and_the_revision_after_2215`、`test_a_stored_response_that_does_not_match_its_hash_fails_closed`
+- 變異檢查（提交前做過，各被至少一個測試抓到）：A 把兩張表加回允許清單並拿掉禁止檢查；B 拿掉 `observed_payloads` 的 `fetched_at` 截止；C 拿掉 quality view 的 `dataset` 規則
 - 信任邊界：`test_untrusted_strategy_code_in_the_same_process_is_a_hard_limit__not_a_protected_case`
 
 ## 同程序策略的信任邊界（硬限制）與最小獨立 runner 設計
