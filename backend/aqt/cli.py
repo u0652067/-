@@ -4,6 +4,7 @@ import json
 import logging
 import os
 import signal
+import sys
 from datetime import date, datetime, timedelta
 
 from aqt.config import get_settings
@@ -33,6 +34,19 @@ def _sigterm_as_exit() -> None:
     def handler(signum, frame):
         raise SystemExit(f"signal {signum}")
     signal.signal(signal.SIGTERM, handler)
+
+
+def _open_research_engine():
+    """The only way a research command gets its engine. Prints, on stderr, what protects the run (never 'C3 established') and
+    refuses when production-safe mode is on and no research login is configured."""
+    from aqt.db import ResearchLoginRequired, research_engine, research_protection
+    try:
+        engine = research_engine()
+    except ResearchLoginRequired as e:
+        raise SystemExit(str(e)) from None
+    p = research_protection()
+    print(f"RESEARCH PROTECTION: {p['mode']}; C3 (database role) NOT established; {p['note']}", file=sys.stderr)
+    return engine
 
 
 def main(argv=None) -> None:
@@ -166,8 +180,8 @@ def main(argv=None) -> None:
         from aqt.research import DISCLAIMER
         from aqt.research.engine import BacktestConfig
         from aqt.research import evaluation as ev_mod
-        from aqt.db import research_engine
-        with session_scope(research_engine()) as s:  # a separate login when AQT_RESEARCH_DATABASE_URL is set
+        from aqt.db import research_protection
+        with session_scope(_open_research_engine()) as s:  # a separate login when AQT_RESEARCH_DATABASE_URL is set
             if args.cmd == "backtest":
                 cfg = BacktestConfig(args.start, args.end, initial_cash=args.cash)
                 rid, res = ev_mod.run_and_save(s, args.strategy, json.loads(args.params), cfg, "IN_SAMPLE",
@@ -181,6 +195,7 @@ def main(argv=None) -> None:
                        ev_mod.walk_forward(s, args.strategy, grid, cfg, args.train_days, args.test_days,
                                            anchored=args.anchored))
         out["disclaimer"] = DISCLAIMER
+        out["protection"] = research_protection()  # application layer only / separate login, and always "C3 not established"
         rd = get_settings().report_dir
         if rd:
             os.makedirs(os.path.join(rd, "backtests"), exist_ok=True)

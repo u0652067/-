@@ -124,7 +124,8 @@ def test_observed_payloads_needs_an_aware_cutoff(engine, market, cutoff):
 
 def test_raw_payload_marker_is_only_a_number(engine, market):
     with session_scope(engine) as s:
-        v = as_research_session(s).raw_payload_marker(at_tpe(market.dates[3], DECISION) + timedelta(days=400))
+        d = market.dates[3]
+        v = as_research_session(s).raw_payload_marker(at_tpe(d, DECISION) + timedelta(days=400), d - timedelta(days=500), d)
         assert isinstance(v, (int, type(None)))
 
 
@@ -258,7 +259,8 @@ def test_the_forbidden_set_wins_over_the_allowlist(engine, market, monkeypatch):
                     call()
         # the reviewed doors still work, because they do not go through the allowlist
         cut = at_tpe(market.dates[3], DECISION)
-        assert isinstance(r.raw_payload_marker(cut), (int, type(None)))
+        d3 = market.dates[3]
+        assert isinstance(r.raw_payload_marker(cut, d3 - timedelta(days=5), d3), (int, type(None)))
         r.execute(select(quality_view(cut).c.id)).all()
 
 

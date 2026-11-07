@@ -4,16 +4,17 @@ DB-side narrow interface for the research login (see evidence/2026-11-05_institu
 
 The research role (backend/ops/research_role.sql) has no privilege on raw_payloads and data_quality_issues. The only way
 it reaches their reviewed subsets is through these functions, which run with the rights of their owner (SECURITY DEFINER)
-and apply the filtering inside the database. EVERY function needs a decision time; a missing one raises an error, it never
-means "everything":
+and apply the filtering inside the database. EVERY function needs a decision time, and the two that read payloads also need the data-date range; a missing
+value raises an error, it never means "everything":
 
   research_api.observed_payloads(dataset, since, as_of, decision_at)
       two reviewed datasets only (twse_institutional <- source twse, tpex_institutional <- source tpex),
       fetched_at <= decision_at, http_status 200, parse_status 'OK', newest version of each day, with its sha256
-  research_api.raw_payload_marker(decision_at)
-      the highest id among exactly the payloads observed_payloads can return by decision_at (same datasets, sources,
-      status filters, fetched_at <= decision_at): a payload fetched or revised later cannot change the marker of an
-      earlier decision
+  research_api.raw_payload_marker(since, as_of, decision_at)
+      the highest id among exactly the payloads observed_payloads can return for the same window and cutoff (same datasets,
+      sources, status filters, data_date > since AND data_date <= as_of, fetched_at <= decision_at): a payload fetched or
+      revised later, or about a date outside the window, cannot change the marker of an earlier decision window. since and
+      as_of are required and since < as_of
   research_api.quality_issues(known_at)
       declared datasets only (daily_prices, corporate_actions, trading_restrictions, market_indices), and only issues with
       known_at <= known_at AND effective_at <= known_at
@@ -45,6 +46,9 @@ BEGIN
     IF p_decision_at IS NULL THEN
         RAISE EXCEPTION 'observed_payloads needs decision_at (PIT revision-time risk)' USING ERRCODE = '22004';
     END IF;
+    IF p_since IS NULL OR p_as_of IS NULL OR NOT (p_since < p_as_of) THEN
+        RAISE EXCEPTION 'observed_payloads needs since < as_of (PIT revision-time risk)' USING ERRCODE = '22004';
+    END IF;
     IF p_dataset IS NULL OR p_dataset NOT IN ('twse_institutional', 'tpex_institutional') THEN
         RAISE EXCEPTION USING MESSAGE = 'dataset ' || coalesce(p_dataset, '<null>') || ' is not readable by research (PIT revision-time risk)', ERRCODE = '42501';
     END IF;
@@ -60,14 +64,18 @@ END
 $$;
 """
 MARKER = """
-CREATE OR REPLACE FUNCTION research_api.raw_payload_marker(p_decision_at timestamptz) RETURNS bigint
+CREATE OR REPLACE FUNCTION research_api.raw_payload_marker(p_since date, p_as_of date, p_decision_at timestamptz) RETURNS bigint
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = pg_catalog, public AS $$
 BEGIN
     IF p_decision_at IS NULL THEN
         RAISE EXCEPTION 'raw_payload_marker needs decision_at (PIT revision-time risk)' USING ERRCODE = '22004';
     END IF;
+    IF p_since IS NULL OR p_as_of IS NULL OR NOT (p_since < p_as_of) THEN
+        RAISE EXCEPTION 'raw_payload_marker needs since < as_of (PIT revision-time risk)' USING ERRCODE = '22004';
+    END IF;
     RETURN (SELECT max(r.id) FROM public.raw_payloads r
             WHERE ((r.dataset = 'twse_institutional' AND r.source = 'twse') OR (r.dataset = 'tpex_institutional' AND r.source = 'tpex'))
+              AND r.data_date > p_since AND r.data_date <= p_as_of
               AND r.fetched_at <= p_decision_at AND r.http_status = 200 AND r.parse_status = 'OK');
 END
 $$;
@@ -91,7 +99,7 @@ BEGIN
 END
 $$;
 """
-FUNCTIONS = ("observed_payloads(text, date, date, timestamptz)", "raw_payload_marker(timestamptz)", "quality_issues(timestamptz)")
+FUNCTIONS = ("observed_payloads(text, date, date, timestamptz)", "raw_payload_marker(date, date, timestamptz)", "quality_issues(timestamptz)")
 
 
 def upgrade() -> None:

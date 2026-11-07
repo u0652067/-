@@ -299,6 +299,19 @@ def require_cutoff(value, what: str):
     return value
 
 
+def require_range(since, as_of, what: str):
+    """A research read of a stored response needs the data-date range it is about: `since` and `as_of` are plain dates (not
+    datetimes, not strings, not None) and `since < as_of`. The range is data_date > since AND data_date <= as_of."""
+    for name, v in (("since", since), ("as_of", as_of)):
+        if v is None or not isinstance(v, _dt.date) or isinstance(v, _dt.datetime):
+            raise DatasetNotAllowed(f"{what} needs a date for {name} (got {v!r}): PIT revision-time risk (a missing or "
+                                    "mistyped data-date range would stand for the whole history, including the future)")
+    if not since < as_of:
+        raise DatasetNotAllowed(f"{what} needs since < as_of (got since={since}, as_of={as_of}): PIT revision-time risk "
+                                "(an empty or reversed range is refused, not guessed)")
+    return since, as_of
+
+
 def quality_view(known_at):
     """The only way research reads data_quality_issues: a subquery with the provenance rule applied inside it.
     `known_at` is required: only issues known AND in effect by then, from declared datasets, are visible."""
@@ -436,6 +449,7 @@ class ResearchSession:
             raise DatasetNotAllowed(f"raw_payloads dataset {dataset!r} may not be read by research: PIT revision-time "
                                     f"risk (only {sorted(OBSERVED_DATASETS)} through the observed-data path)")
         require_cutoff(decision_at, "observed_payloads")
+        require_range(since, as_of, "observed_payloads")
         q = (select(RawPayload.id, RawPayload.data_date, RawPayload.fetched_at, RawPayload.content_gz, RawPayload.sha256)
              .where(RawPayload.source == OBSERVED_DATASETS[dataset], RawPayload.dataset == dataset,
                     RawPayload.data_date > since, RawPayload.data_date <= as_of,
@@ -445,16 +459,20 @@ class ResearchSession:
              .order_by(RawPayload.data_date, RawPayload.fetched_at.desc(), RawPayload.id.desc()))
         return self._session.execute(q).all()
 
-    def raw_payload_marker(self, decision_at):
-        """Highest id among the payloads observed_payloads could return by `decision_at` (same two datasets and sources,
-        fetched_at <= decision_at, status 200, parsed OK): a data-version marker for run records. A number, never content.
-        A payload fetched or revised later never changes the marker of an earlier decision."""
+    def raw_payload_marker(self, decision_at, since, as_of):
+        """Highest id among exactly the payloads observed_payloads(dataset, since=, as_of=, decision_at=) could return for
+        either dataset: data_date > since AND data_date <= as_of, the two whitelisted datasets and sources, fetched_at <=
+        decision_at, status 200, parsed OK. A data-version marker for run records: a number, never content. Same contract as
+        observed_payloads: all three arguments are required. A payload fetched or revised later, or about a date outside the
+        window, never changes the marker of an earlier decision window."""
         from sqlalchemy import and_, func, or_, select
         from aqt.models import RawPayload
         require_cutoff(decision_at, "raw_payload_marker")
+        require_range(since, as_of, "raw_payload_marker")
         scope = or_(*[and_(RawPayload.dataset == d, RawPayload.source == src) for d, src in sorted(OBSERVED_DATASETS.items())])
         return self._session.scalar(select(func.max(RawPayload.id)).where(
-            scope, RawPayload.fetched_at <= decision_at, RawPayload.http_status == 200, RawPayload.parse_status == "OK"))
+            scope, RawPayload.data_date > since, RawPayload.data_date <= as_of,
+            RawPayload.fetched_at <= decision_at, RawPayload.http_status == 200, RawPayload.parse_status == "OK"))
 
     def __repr__(self):
         return "ResearchSession(<capability-aware repository: no connection, bind or raw SQL>)"

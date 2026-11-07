@@ -18,6 +18,9 @@ class Settings(BaseSettings):
     # Optional separate login for research commands (a database role without the rule-timed tables, see
     # backend/ops/research_role.sql). Unset = the application login, with a warning.
     research_database_url: str | None = None
+    # Production-safe mode: with this on, a research command REFUSES to run when AQT_RESEARCH_DATABASE_URL is missing instead of
+    # falling back to the application login. Off by default (development fallback: application layer only, C3 NOT established).
+    research_require_login: bool = False
     # Trading mode is hard-wired: this codebase contains no live-broker code path.
     trading_mode: str = "SIMULATION"
 

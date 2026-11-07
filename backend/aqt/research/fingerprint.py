@@ -58,6 +58,12 @@ def _sha(expr):
     return func.encode(func.sha256(func.convert_to(expr, literal("UTF8"))), literal("hex"))
 
 
+def fingerprint_window(start: date, end: date) -> tuple[date, date]:
+    """The data dates a fingerprint of [start, end] covers: [start - LOOKBACK_DAYS, end]. As (since, as_of) in the convention of
+    ResearchSession (data_date > since AND data_date <= as_of), so since is one day before the first covered date."""
+    return start - timedelta(days=LOOKBACK_DAYS) - timedelta(days=1), end
+
+
 def data_fingerprint(session: Session, start: date, end: date, decision_at=None) -> dict:
     """`decision_at` is the last decision time the data version covers; by default the decision time of `end`. Quality issues
     known or in effect only after it are not part of this version: a later discovery cannot change an earlier run's data version

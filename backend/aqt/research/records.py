@@ -16,7 +16,7 @@ from aqt.capability import as_research_session
 from aqt.data.pit import DECISION_TIME, at_tpe
 from aqt.research import DISCLAIMER, ENGINE_VERSION
 from aqt.research.engine import BacktestResult
-from aqt.research.fingerprint import data_fingerprint
+from aqt.research.fingerprint import data_fingerprint, fingerprint_window
 from aqt.research.strategies import Strategy
 
 _CODE_FILES = ("research/engine.py", "research/costs.py", "research/dataview.py", "research/strategies.py",
@@ -40,7 +40,7 @@ def data_version(session: Session, start, end) -> tuple[dict, dict]:
     q = lambda stmt: session.scalar(stmt)  # noqa: E731
     summary = {
         "fingerprint_sha256": fp["sha256"], "fingerprint_period": fp["period"],
-        "max_raw_payload_id": as_research_session(session).raw_payload_marker(at_tpe(end, DECISION_TIME)),  # cut off at the window end
+        "max_raw_payload_id": as_research_session(session).raw_payload_marker(at_tpe(end, DECISION_TIME), *fingerprint_window(start, end)),  # the fingerprint window
         "daily_prices_max_date": str(q(select(func.max(DailyPrice.trade_date)))),
         "financials_pit_reliable": q(select(func.count()).select_from(FinancialStatement)
                                      .where(FinancialStatement.pit_reliable.is_(True))),

@@ -69,15 +69,17 @@ def test_a_later_or_revised_payload_never_changes_the_marker_of_an_earlier_decis
     cut = at_tpe(d, DEC)
     early = _payload(engine, d, at_tpe(d, time(17, 45)), tag="first")
     with session_scope(engine) as s:
-        assert as_research_session(s).raw_payload_marker(cut) == early
+        assert as_research_session(s).raw_payload_marker(cut, d - timedelta(days=5), d) == early
     revised = _payload(engine, d, at_tpe(d, time(22, 15)), tag="revised")  # same day, fetched after the decision
     next_day = _payload(engine, market.dates[1], at_tpe(market.dates[1], time(9, 0)))  # a later day, fetched later
     with session_scope(engine) as s:
         r = as_research_session(s)
-        assert r.raw_payload_marker(cut) == early  # unchanged by anything fetched after the decision
-        assert r.raw_payload_marker(at_tpe(d, time(22, 14))) == early
-        assert r.raw_payload_marker(at_tpe(d, time(22, 15))) == revised  # from 22:15 on the revision counts
-        assert r.raw_payload_marker(at_tpe(market.dates[1], time(9, 0))) == next_day
+        since = d - timedelta(days=5)
+        assert r.raw_payload_marker(cut, since, d) == early  # unchanged by anything fetched after the decision
+        assert r.raw_payload_marker(at_tpe(d, time(22, 14)), since, d) == early
+        assert r.raw_payload_marker(at_tpe(d, time(22, 15)), since, d) == revised  # from 22:15 on the revision counts
+        assert r.raw_payload_marker(at_tpe(market.dates[1], time(9, 0)), since, market.dates[1]) == next_day
+        assert r.raw_payload_marker(at_tpe(market.dates[1], time(9, 0)), since, d) == revised  # the next day is outside as_of=d
 
 
 def test_the_marker_counts_only_the_whitelisted_datasets_sources_and_successful_payloads(engine, market):
@@ -91,14 +93,15 @@ def test_the_marker_counts_only_the_whitelisted_datasets_sources_and_successful_
     _payload(engine, d, at_tpe(d, time(17, 53)), status=500)
     _payload(engine, d, at_tpe(d, time(17, 54)), parse="ERROR")
     with session_scope(engine) as s:
-        assert as_research_session(s).raw_payload_marker(cut) == good
+        assert as_research_session(s).raw_payload_marker(cut, d - timedelta(days=5), d) == good
 
 
 @pytest.mark.parametrize("bad", [None, datetime(2026, 11, 2, 18, 0), "2026-11-02T18:00:00+08:00", 0])
 def test_the_marker_fails_closed_without_a_proper_cutoff(engine, market, bad):
+    d = market.dates[0]
     with session_scope(engine) as s:
         with pytest.raises(DatasetNotAllowed, match="PIT revision-time risk"):
-            as_research_session(s).raw_payload_marker(bad)
+            as_research_session(s).raw_payload_marker(bad, d - timedelta(days=5), d)
 
 
 @pytest.mark.parametrize("bad", [None, datetime(2026, 11, 2, 18, 0), "2026-11-02T18:00:00+08:00"])
@@ -270,20 +273,27 @@ def test_the_proposed_db_functions_agree_with_the_sqlalchemy_behaviour_on_every_
                 db = [x[0] for x in s.execute(text("SELECT * FROM research_api.observed_payloads(:ds, :since, :asof, :cut)"),
                                               {"ds": ds, "since": since, "asof": market.dates[1], "cut": cut})]
                 assert app == db, (ds, cut)
-            assert r.raw_payload_marker(cut) == s.execute(text("SELECT research_api.raw_payload_marker(:cut)"), {"cut": cut}).scalar(), cut
+            assert r.raw_payload_marker(cut, since, market.dates[1]) == s.execute(
+                text("SELECT research_api.raw_payload_marker(:since, :asof, :cut)"), {"since": since, "asof": market.dates[1], "cut": cut}).scalar(), cut
             qi = quality_view(cut)
             app_q = sorted(x for (x,) in r.execute(select(qi.c.id)))
             db_q = sorted(x[0] for x in s.execute(text("SELECT id FROM research_api.quality_issues(:cut)"), {"cut": cut}))
             assert app_q == db_q, cut
         # the early/late behaviour itself, through the database functions
-        assert s.execute(text("SELECT research_api.raw_payload_marker(:c)"), {"c": at_tpe(d, DEC)}).scalar() == max(ids["early"], ids["tpex"])
+        assert s.execute(text("SELECT research_api.raw_payload_marker(:s, :a, :c)"), {"s": since, "a": market.dates[1], "c": at_tpe(d, DEC)}).scalar() == max(ids["early"], ids["tpex"])
         assert ids["revised"] not in [x[0] for x in s.execute(text("SELECT * FROM research_api.observed_payloads('twse_institutional', :s, :a, :c)"),
                                                               {"s": since, "a": market.dates[1], "c": at_tpe(d, DEC)})]
 
 
 @pytest.mark.parametrize("sql", [
     "SELECT * FROM research_api.observed_payloads('twse_institutional', DATE '2026-01-01', DATE '2026-12-31', NULL)",
-    "SELECT research_api.raw_payload_marker(NULL)",
+    "SELECT research_api.raw_payload_marker(DATE '2026-01-01', DATE '2026-12-31', NULL)",
+    "SELECT research_api.raw_payload_marker(NULL, DATE '2026-12-31', now())",
+    "SELECT research_api.raw_payload_marker(DATE '2026-01-01', NULL, now())",
+    "SELECT research_api.raw_payload_marker(DATE '2026-12-31', DATE '2026-01-01', now())",
+    "SELECT research_api.raw_payload_marker(DATE '2026-01-01', DATE '2026-01-01', now())",
+    "SELECT * FROM research_api.observed_payloads('twse_institutional', NULL, DATE '2026-12-31', now())",
+    "SELECT * FROM research_api.observed_payloads('twse_institutional', DATE '2026-12-31', DATE '2026-01-01', now())",
     "SELECT * FROM research_api.quality_issues(NULL)",
     "SELECT * FROM research_api.observed_payloads('twse_margin', DATE '2026-01-01', DATE '2026-12-31', now())",
     "SELECT * FROM research_api.observed_payloads('raw_payloads', DATE '2026-01-01', DATE '2026-12-31', now())",
