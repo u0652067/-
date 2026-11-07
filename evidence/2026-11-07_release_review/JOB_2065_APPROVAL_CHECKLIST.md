@@ -12,7 +12,7 @@
 | ☐ | baseline review zip SHA-256 | `44ced44ae5df53a53f955aa17f89f61c790645cdbdce76b17865495237df62a6`（706,368 bytes，102 成員） | `Get-FileHash data\reports\RECONCILIATION_BASELINE_review.zip` |
 | ☐ | snapshot review zip SHA-256 | `41f6497565b3ecc527a0a390e7f6e8968d3071a40333ca8aca21efe7ee8aeb33` | 同上 |
 | ☐ | reconciliation review zip SHA-256 | `21a99990fb1975b044b5964941ef1d2a0952e22c8c0b4f4d6a4a6239e7d41c8d` | 同上 |
-| ☐ | 本 release manifest JSON SHA-256 | `210a1a1e779b67abae96a41f19664cb3a91f3798324822b6eb78afa75dcbf135` | 同上 |
+| ☐ | 本 release manifest JSON SHA-256 | `d6394a140f2cd7ebc179ead9c10c9da1f40ab131ccae97f18efd004196c22ca5` | 同上 |
 | ☐ | baseline 的四個來源檔 SHA-256 | 見 manifest 的 `sources`（唯讀 JSON、逐列 CSV、原始檔鏡像清單、事件記錄） | 對 `evidence/2026-11-05_job_2065_reconciliation/` 重算 |
 | ☐ | 要用的程式與映像 | 由核准後建立的不可變映像（尚未建立）；映像內必須有 `job_baseline.py` 與上列釘住值，且 baseline 檔需另外掛載（映像不含 evidence 目錄） | 屆時填入映像 ID，並確認映像內 `PINNED_BASELINES` |
 

@@ -59,6 +59,20 @@
    "sha256_in_manifest": "6676716a3518a55d8d38d618fe47e2ac2db3f18f9c5766fec67ef778ecb18079"
   },
   {
+   "bytes": 211232,
+   "crc_ok": true,
+   "internal_sha256sums": {
+    "listed": 51,
+    "mismatch": [],
+    "ok": true
+   },
+   "match": true,
+   "members": 52,
+   "path": "data/reports/PR7_source_review.zip",
+   "sha256": "fd9bc3f09858ea0321b77901c76404b317a34f3518847ad828ff130369be52bf",
+   "sha256_in_manifest": "fd9bc3f09858ea0321b77901c76404b317a34f3518847ad828ff130369be52bf"
+  },
+  {
    "bytes": 1715863,
    "crc_ok": true,
    "internal_sha256sums": {
@@ -83,6 +97,20 @@
    "sha256_in_manifest": "8f8e6794ed9cd76d8a2e53258455f3a5845462fc17c4dfa5ba19f376213cc526"
   },
   {
+   "bytes": 224312,
+   "crc_ok": true,
+   "internal_sha256sums": {
+    "listed": 36,
+    "mismatch": [],
+    "ok": true
+   },
+   "match": true,
+   "members": 37,
+   "path": "data/reports/PR8_source_review.zip",
+   "sha256": "e42ba01080508305b976b4825c4fbf036c86b7169d903845327d9aa56bd5adf0",
+   "sha256_in_manifest": "e42ba01080508305b976b4825c4fbf036c86b7169d903845327d9aa56bd5adf0"
+  },
+  {
    "bytes": 1340041,
    "crc_ok": true,
    "internal_sha256sums": {
@@ -95,6 +123,20 @@
    "path": "data/reports/PR9_job_reconciliation_review.zip",
    "sha256": "8748c4b8ae4c41c310ac593169a36f1d850e0425b9d1605619ef58ad5c5a6bd8",
    "sha256_in_manifest": "8748c4b8ae4c41c310ac593169a36f1d850e0425b9d1605619ef58ad5c5a6bd8"
+  },
+  {
+   "bytes": 192299,
+   "crc_ok": true,
+   "internal_sha256sums": {
+    "listed": 26,
+    "mismatch": [],
+    "ok": true
+   },
+   "match": true,
+   "members": 27,
+   "path": "data/reports/PR9_source_review.zip",
+   "sha256": "6ec27508628d6300c89bbae9a3d2df34e0efb8b9a89425dd2b951a0b3b8792e8",
+   "sha256_in_manifest": "6ec27508628d6300c89bbae9a3d2df34e0efb8b9a89425dd2b951a0b3b8792e8"
   },
   {
    "bytes": 706368,
@@ -153,22 +195,19 @@
    "verify_job_2065_production_readonly.json": true
   }
  },
- "fresh_directory": "C:\\Users\\ak870\\AppData\\Local\\Temp\\relreview_fresh_zyn4g61_",
+ "fresh_directory": "C:\\Users\\ak870\\AppData\\Local\\Temp\\relreview_fresh_ibiak80u",
  "isolated": true,
  "python": "3.12.10",
  "verifiers": [
   {
-   "as_expected": false,
-   "exit_code": 1,
+   "as_expected": true,
+   "exit_code": 0,
    "expected": "ALL CHECKS PASSED, exit 0",
-   "failed_checks": [
-    "[FAIL] integration HEAD is 24b54d0f6da029dad8a09c86d47005e64f4dd101  -- 7889bbd2f52bef36ee13c82f2bfc4b2665d6e78e",
-    "[FAIL] step 8 merge (the integration HEAD) has parents 067a3e6 and PIT 96f0c06  -- ['067a3e6', '96f0c06']"
-   ],
-   "n_failed_checks": 2,
-   "output_file": "C:\\Users\\ak870\\AppData\\Local\\Temp\\relreview_fresh_zyn4g61_/out/PIT_original.txt",
-   "output_sha256": "52de6e2cf0085a9e031cc18036a32b0df8c93a3c5b0441e0259512b5b67bf600",
-   "summary": "SUMMARY: 2 CHECK(S) FAILED",
+   "failed_checks": [],
+   "n_failed_checks": 0,
+   "output_file": "C:\\Users\\ak870\\AppData\\Local\\Temp\\relreview_fresh_ibiak80u/out/PIT_original.txt",
+   "output_sha256": "4fa353836f8690733b524969d4b1c047195d0ac410f62769c2d61234fbcf8412",
+   "summary": "SUMMARY: ALL CHECKS PASSED",
    "variant": "original copy",
    "verifier": "PIT"
   },
@@ -177,14 +216,12 @@
    "exit_code": 1,
    "expected": "detected: non-zero exit and a failed check (or a refusal), zip manifest not trusted",
    "failed_checks": [
-    "[FAIL] 386 members are byte-identical to their git blob  -- differing=['02_changed_files/CHANGELOG.md']",
-    "[FAIL] integration HEAD is 24b54d0f6da029dad8a09c86d47005e64f4dd101  -- 7889bbd2f52bef36ee13c82f2bfc4b2665d6e78e",
-    "[FAIL] step 8 merge (the integration HEAD) has parents 067a3e6 and PIT 96f0c06  -- ['067a3e6', '96f0c06']"
+    "[FAIL] 386 members are byte-identical to their git blob  -- differing=['02_changed_files/CHANGELOG.md']"
    ],
-   "n_failed_checks": 3,
-   "output_file": "C:\\Users\\ak870\\AppData\\Local\\Temp\\relreview_fresh_zyn4g61_/out/PIT_member_changed_sums_rewritten.txt",
-   "output_sha256": "2349b7e60582244a917b2e6386003eeda806dbccbca3f53e1c5ef52111738d7d",
-   "summary": "SUMMARY: 3 CHECK(S) FAILED",
+   "n_failed_checks": 1,
+   "output_file": "C:\\Users\\ak870\\AppData\\Local\\Temp\\relreview_fresh_ibiak80u/out/PIT_member_changed_sums_rewritten.txt",
+   "output_sha256": "765bbba531dcc5fd8233cb72bd3562833c7938f72b07c7f72226ca300d7a057f",
+   "summary": "SUMMARY: 1 CHECK(S) FAILED",
    "variant": "deliberate difference: member_changed_sums_rewritten (02_changed_files/CHANGELOG.md)",
    "verifier": "PIT"
   },
@@ -194,7 +231,7 @@
    "expected": "ALL CHECKS PASSED, exit 0",
    "failed_checks": [],
    "n_failed_checks": 0,
-   "output_file": "C:\\Users\\ak870\\AppData\\Local\\Temp\\relreview_fresh_zyn4g61_/out/RECONCILIATION_original.txt",
+   "output_file": "C:\\Users\\ak870\\AppData\\Local\\Temp\\relreview_fresh_ibiak80u/out/RECONCILIATION_original.txt",
    "output_sha256": "77083098f2536aee753d43ca208d35d19d6fa40c288eebc871b00afd431643a2",
    "summary": "SUMMARY: ALL CHECKS PASSED",
    "variant": "original copy",
@@ -208,23 +245,21 @@
     "[FAIL] 59 members are byte-identical to their git blob  -- differ=['READINESS_TRUTH_TABLE.md']"
    ],
    "n_failed_checks": 1,
-   "output_file": "C:\\Users\\ak870\\AppData\\Local\\Temp\\relreview_fresh_zyn4g61_/out/RECONCILIATION_member_changed_sums_rewritten.txt",
-   "output_sha256": "7d8498553c71fcc4f716fe73b0d7aa77d49c43d9ccfd97a1aa8e8acc87fe7719",
+   "output_file": "C:\\Users\\ak870\\AppData\\Local\\Temp\\relreview_fresh_ibiak80u/out/RECONCILIATION_member_changed_sums_rewritten.txt",
+   "output_sha256": "38a68d15378991049bfbfd512ef308a40d82420d7220d5e73478ddd03f5d9144",
    "summary": "SUMMARY: 1 CHECK(S) FAILED",
    "variant": "deliberate difference: member_changed_sums_rewritten (READINESS_TRUTH_TABLE.md)",
    "verifier": "RECONCILIATION"
   },
   {
-   "as_expected": false,
-   "exit_code": 1,
+   "as_expected": true,
+   "exit_code": 0,
    "expected": "ALL CHECKS PASSED, exit 0",
-   "failed_checks": [
-    "[FAIL] the integration worktree is clean and at the integration commit"
-   ],
-   "n_failed_checks": 1,
-   "output_file": "C:\\Users\\ak870\\AppData\\Local\\Temp\\relreview_fresh_zyn4g61_/out/SNAPSHOT_original.txt",
-   "output_sha256": "f5363c584ccfd15c94012538635d48adb4a2cdd46b292d9b1a323d58164a6800",
-   "summary": "SUMMARY: 1 CHECK(S) FAILED",
+   "failed_checks": [],
+   "n_failed_checks": 0,
+   "output_file": "C:\\Users\\ak870\\AppData\\Local\\Temp\\relreview_fresh_ibiak80u/out/SNAPSHOT_original.txt",
+   "output_sha256": "f0e0cae0f3b7cf654af84d727d4a1c5c6049da43c55e71ec539eeb305c15dc45",
+   "summary": "SUMMARY: ALL CHECKS PASSED",
    "variant": "original copy",
    "verifier": "SNAPSHOT"
   },
@@ -233,13 +268,12 @@
    "exit_code": 1,
    "expected": "detected: non-zero exit and a failed check (or a refusal), zip manifest not trusted",
    "failed_checks": [
-    "[FAIL] 75 members are byte-identical to their git blob  -- differ=['REVIEW_STATUS.md']",
-    "[FAIL] the integration worktree is clean and at the integration commit"
+    "[FAIL] 75 members are byte-identical to their git blob  -- differ=['REVIEW_STATUS.md']"
    ],
-   "n_failed_checks": 2,
-   "output_file": "C:\\Users\\ak870\\AppData\\Local\\Temp\\relreview_fresh_zyn4g61_/out/SNAPSHOT_member_changed_sums_rewritten.txt",
-   "output_sha256": "57c531b15123f60c8957b143abf6978dd817266406167734182af1c79fbc3946",
-   "summary": "SUMMARY: 2 CHECK(S) FAILED",
+   "n_failed_checks": 1,
+   "output_file": "C:\\Users\\ak870\\AppData\\Local\\Temp\\relreview_fresh_ibiak80u/out/SNAPSHOT_member_changed_sums_rewritten.txt",
+   "output_sha256": "a9c42b1d3f38bb2372f571c089a2df094e2e0eb942f7d7826b565ef4ff1bca62",
+   "summary": "SUMMARY: 1 CHECK(S) FAILED",
    "variant": "deliberate difference: member_changed_sums_rewritten (REVIEW_STATUS.md)",
    "verifier": "SNAPSHOT"
   },
@@ -247,11 +281,13 @@
    "as_expected": true,
    "exit_code": 1,
    "expected": "detected: non-zero exit and a failed check (or a refusal), zip manifest not trusted",
-   "failed_checks": [],
-   "n_failed_checks": 0,
-   "output_file": "C:\\Users\\ak870\\AppData\\Local\\Temp\\relreview_fresh_zyn4g61_/out/SNAPSHOT_sums_removed.txt",
-   "output_sha256": "a6af305bcf7694cb927f507473bedcccc835f858a55e7a21cea935142cf9e9a2",
-   "summary": "(no SUMMARY; KeyError: 'SHA256SUMS.txt')",
+   "failed_checks": [
+    "[FAIL] the package has no SHA256SUMS.txt member list: it cannot be verified (a CRC check alone is not verification)"
+   ],
+   "n_failed_checks": 1,
+   "output_file": "C:\\Users\\ak870\\AppData\\Local\\Temp\\relreview_fresh_ibiak80u/out/SNAPSHOT_sums_removed.txt",
+   "output_sha256": "e2c91a7f680a365694a44d127947cc7c916dfa5e4fe3a9380ec791e83968a708",
+   "summary": "SUMMARY: VERIFICATION INCOMPLETE - cannot continue: the package has no SHA256SUMS.txt member list: it cannot be verified (a CRC check alone is not verification)",
    "variant": "deliberate difference: sums_removed (SHA256SUMS.txt removed)",
    "verifier": "SNAPSHOT"
   },
@@ -261,8 +297,8 @@
    "expected": "ALL CHECKS PASSED, exit 0",
    "failed_checks": [],
    "n_failed_checks": 0,
-   "output_file": "C:\\Users\\ak870\\AppData\\Local\\Temp\\relreview_fresh_zyn4g61_/out/BASELINE_original.txt",
-   "output_sha256": "b9407a7a3a650f2c21be915f6af310b2a97cccde8f0c316508cfa894c6e309be",
+   "output_file": "C:\\Users\\ak870\\AppData\\Local\\Temp\\relreview_fresh_ibiak80u/out/BASELINE_original.txt",
+   "output_sha256": "a06e4ebcc5ad904a503b2514ce485f2541e70e20c1e17c30f837410917876c4a",
    "summary": "SUMMARY: ALL CHECKS PASSED",
    "variant": "original copy",
    "verifier": "BASELINE"
@@ -275,8 +311,8 @@
     "[FAIL] 100 members are byte-identical to their git blob  -- differ=['BASELINE_REVIEW.md']"
    ],
    "n_failed_checks": 1,
-   "output_file": "C:\\Users\\ak870\\AppData\\Local\\Temp\\relreview_fresh_zyn4g61_/out/BASELINE_member_changed_sums_rewritten.txt",
-   "output_sha256": "1d3034f85f6a6d3754c3169c723b0877d4f8a0388ec503f1a3f8d24314dc6a72",
+   "output_file": "C:\\Users\\ak870\\AppData\\Local\\Temp\\relreview_fresh_ibiak80u/out/BASELINE_member_changed_sums_rewritten.txt",
+   "output_sha256": "af4cd88ecc3d81839bb0d83ce2cb1d61826eb808588744f4593c7da260564c9c",
    "summary": "SUMMARY: 1 CHECK(S) FAILED",
    "variant": "deliberate difference: member_changed_sums_rewritten (BASELINE_REVIEW.md)",
    "verifier": "BASELINE"
@@ -285,11 +321,13 @@
    "as_expected": true,
    "exit_code": 1,
    "expected": "detected: non-zero exit and a failed check (or a refusal), zip manifest not trusted",
-   "failed_checks": [],
-   "n_failed_checks": 0,
-   "output_file": "C:\\Users\\ak870\\AppData\\Local\\Temp\\relreview_fresh_zyn4g61_/out/BASELINE_sums_removed.txt",
-   "output_sha256": "bb4b0e7aa135fb96130b7f323eeaf464b1767792fac98379281c5d9fdaa91400",
-   "summary": "(no SUMMARY; KeyError: 'SHA256SUMS.txt')",
+   "failed_checks": [
+    "[FAIL] the package has no SHA256SUMS.txt member list: it cannot be verified (a CRC check alone is not verification)"
+   ],
+   "n_failed_checks": 1,
+   "output_file": "C:\\Users\\ak870\\AppData\\Local\\Temp\\relreview_fresh_ibiak80u/out/BASELINE_sums_removed.txt",
+   "output_sha256": "307fd626ba8419be3d165af3579ee838eae4cfa1c0894655f5b2a2a65f18db15",
+   "summary": "SUMMARY: VERIFICATION INCOMPLETE - cannot continue: the package has no SHA256SUMS.txt member list: it cannot be verified (a CRC check alone is not verification)",
    "variant": "deliberate difference: sums_removed (SHA256SUMS.txt removed)",
    "verifier": "BASELINE"
   }

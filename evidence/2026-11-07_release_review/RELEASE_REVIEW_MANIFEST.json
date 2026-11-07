@@ -34,61 +34,150 @@
  "review_artifacts": [
   {
    "bytes": 3253270,
+   "classification": "approval_basis_for_the_integration_claims_only",
    "path": "data/reports/PIT_institutional_review.zip",
-   "sha256": "87d152182a0b435771ec6d99d169f6139d0698e3c6dfe09fc249f3262ee77844"
+   "sha256": "87d152182a0b435771ec6d99d169f6139d0698e3c6dfe09fc249f3262ee77844",
+   "why": "PIT application layer; verifier hardened (integration time-point fixed) and passing; C3 not established"
   },
   {
    "bytes": 47108,
+   "classification": "historical_reference_only",
    "path": "data/reports/PR5_review_for_chatgpt.zip",
-   "sha256": "fed785ad7ae41ed1b3ad583df8fabce032ed2cc12f5a40c7042c19c1f455da64"
+   "sha256": "fed785ad7ae41ed1b3ad583df8fabce032ed2cc12f5a40c7042c19c1f455da64",
+   "why": "no member list, no verifier: only whole-file SHA-256/CRC can be checked"
   },
   {
    "bytes": 78934,
+   "classification": "historical_reference_only",
    "path": "data/reports/PR6_review_for_chatgpt.zip",
-   "sha256": "b3ec9ba730f4dfb5002533b6308fc734f9c48ba0e5265666595c692643f72d31"
+   "sha256": "b3ec9ba730f4dfb5002533b6308fc734f9c48ba0e5265666595c692643f72d31",
+   "why": "no member list, no verifier"
   },
   {
    "bytes": 595243,
+   "classification": "historical_reference_only",
    "path": "data/reports/PR7_deploy_safety_review.zip",
-   "sha256": "777fa904f217380a7fd2049ee2ded4f5bc4930f80bceda58d207a9975d93d302"
+   "sha256": "777fa904f217380a7fd2049ee2ded4f5bc4930f80bceda58d207a9975d93d302",
+   "why": "older per-PR package: has SHA256SUMS but no independent verifier; superseded by PR7_source_review.zip for approval"
   },
   {
    "bytes": 50734,
+   "classification": "historical_reference_only",
    "path": "data/reports/PR7_review_for_chatgpt.zip",
-   "sha256": "6676716a3518a55d8d38d618fe47e2ac2db3f18f9c5766fec67ef778ecb18079"
+   "sha256": "6676716a3518a55d8d38d618fe47e2ac2db3f18f9c5766fec67ef778ecb18079",
+   "why": "no member list, no verifier"
+  },
+  {
+   "bytes": 211232,
+   "classification": "approval_basis",
+   "path": "data/reports/PR7_source_review.zip",
+   "sha256": "fd9bc3f09858ea0321b77901c76404b317a34f3518847ad828ff130369be52bf",
+   "why": "PR #7 source package: exact head/base, recomputable diff SHA-256, SHA256SUMS, raw test output, own independent verifier (hardened); regression-tested"
   },
   {
    "bytes": 1715863,
+   "classification": "historical_reference_only",
    "path": "data/reports/PR8_phase2_research_review.zip",
-   "sha256": "fa2dd5f1a4eef5769947ca97f4e6b8b2f483029c6966c1bc31cf7b2fa53f5b62"
+   "sha256": "fa2dd5f1a4eef5769947ca97f4e6b8b2f483029c6966c1bc31cf7b2fa53f5b62",
+   "why": "older per-PR package: has SHA256SUMS but no independent verifier; superseded by PR8_source_review.zip"
   },
   {
    "bytes": 77542,
+   "classification": "historical_reference_only",
    "path": "data/reports/PR8_review_for_chatgpt.zip",
-   "sha256": "8f8e6794ed9cd76d8a2e53258455f3a5845462fc17c4dfa5ba19f376213cc526"
+   "sha256": "8f8e6794ed9cd76d8a2e53258455f3a5845462fc17c4dfa5ba19f376213cc526",
+   "why": "no member list, no verifier"
+  },
+  {
+   "bytes": 224312,
+   "classification": "approval_basis",
+   "path": "data/reports/PR8_source_review.zip",
+   "sha256": "e42ba01080508305b976b4825c4fbf036c86b7169d903845327d9aa56bd5adf0",
+   "why": "PR #8 source package (same)"
   },
   {
    "bytes": 1340041,
+   "classification": "historical_reference_only",
    "path": "data/reports/PR9_job_reconciliation_review.zip",
-   "sha256": "8748c4b8ae4c41c310ac593169a36f1d850e0425b9d1605619ef58ad5c5a6bd8"
+   "sha256": "8748c4b8ae4c41c310ac593169a36f1d850e0425b9d1605619ef58ad5c5a6bd8",
+   "why": "older per-PR package: has SHA256SUMS but no independent verifier; superseded by PR9_source_review.zip"
+  },
+  {
+   "bytes": 192299,
+   "classification": "approval_basis",
+   "path": "data/reports/PR9_source_review.zip",
+   "sha256": "6ec27508628d6300c89bbae9a3d2df34e0efb8b9a89425dd2b951a0b3b8792e8",
+   "why": "PR #9 source package; review base is the PR #7 head, diff against main only as context"
   },
   {
    "bytes": 706368,
+   "classification": "approval_basis_for_the_integration_claims_only",
    "path": "data/reports/RECONCILIATION_BASELINE_review.zip",
-   "sha256": "44ced44ae5df53a53f955aa17f89f61c790645cdbdce76b17865495237df62a6"
+   "sha256": "44ced44ae5df53a53f955aa17f89f61c790645cdbdce76b17865495237df62a6",
+   "why": "job 2065 baseline, pre-snapshot tamper tests, DB-side proposals; verifier hardened and passing; integration tree is NOT a PR"
   },
   {
    "bytes": 655838,
+   "classification": "approval_basis_for_the_integration_claims_only",
    "path": "data/reports/RECONCILIATION_SNAPSHOT_review.zip",
-   "sha256": "41f6497565b3ecc527a0a390e7f6e8968d3071a40333ca8aca21efe7ee8aeb33"
+   "sha256": "41f6497565b3ecc527a0a390e7f6e8968d3071a40333ca8aca21efe7ee8aeb33",
+   "why": "snapshot tamper detection; verifier hardened and passing"
   },
   {
    "bytes": 623234,
+   "classification": "approval_basis_for_the_integration_claims_only",
    "path": "data/reports/RECONCILIATION_review.zip",
-   "sha256": "21a99990fb1975b044b5964941ef1d2a0952e22c8c0b4f4d6a4a6239e7d41c8d"
+   "sha256": "21a99990fb1975b044b5964941ef1d2a0952e22c8c0b4f4d6a4a6239e7d41c8d",
+   "why": "append-only / truth table / once-per-job; verifier hardened and passing"
   }
  ],
  "schema": "aqt.release_review_manifest/1",
+ "source_packages": {
+  "PR7": {
+   "context_diff_vs_main": null,
+   "diff_command": "git diff --binary cbd07ba6773285cfe12cc49aa014f157542da988 7c1a2dba7902e51ba2e9bea0304e32a87993df94",
+   "diff_sha256": "ca18cdeb8a0d81c76b38bf3aa96739dc38d7d127dc19e3a7b5db4ca9fb139fb7",
+   "git_archive_sha256": "199c88321db0656c268e895442c3fa43a071e86af5f06c59a3f10320054019aa",
+   "manifest_copy": "evidence/2026-11-07_source_packages/manifests/PR7_PACKAGE_MANIFEST.json",
+   "remote_head": "7c1a2dba7902e51ba2e9bea0304e32a87993df94",
+   "review_base": "cbd07ba6773285cfe12cc49aa014f157542da988",
+   "review_base_kind": "origin/main (PR #7 is based directly on main)",
+   "tests": "153 passed, 1 warning in 124.11s (0:02:04)",
+   "zip": "data/reports/PR7_source_review.zip",
+   "zip_sha256": "fd9bc3f09858ea0321b77901c76404b317a34f3518847ad828ff130369be52bf"
+  },
+  "PR8": {
+   "context_diff_vs_main": null,
+   "diff_command": "git diff --binary cbd07ba6773285cfe12cc49aa014f157542da988 5c894ae386aea8cd6c9e5cfb64c49541dea1e928",
+   "diff_sha256": "fe7e231b133c32baa69eecbc453abf7fc45f5f876a4bf5f2522ffee039b41a78",
+   "git_archive_sha256": "a2d09b8551f88b8c964ec9b3370fbdff4328bbb15379f9beda4ef901b4a24ce0",
+   "manifest_copy": "evidence/2026-11-07_source_packages/manifests/PR8_PACKAGE_MANIFEST.json",
+   "remote_head": "5c894ae386aea8cd6c9e5cfb64c49541dea1e928",
+   "review_base": "cbd07ba6773285cfe12cc49aa014f157542da988",
+   "review_base_kind": "origin/main (PR #8 is based directly on main)",
+   "tests": "154 passed, 1 warning in 229.76s (0:03:49)",
+   "zip": "data/reports/PR8_source_review.zip",
+   "zip_sha256": "e42ba01080508305b976b4825c4fbf036c86b7169d903845327d9aa56bd5adf0"
+  },
+  "PR9": {
+   "context_diff_vs_main": {
+    "bytes": 477696,
+    "command": "git diff --binary cbd07ba6773285cfe12cc49aa014f157542da988 c5045f65047916e384f2151ba9df27f3ea67f233",
+    "note": "includes the PR #7 changes; context only",
+    "sha256": "1303f2fa2be7d63e16b29d80a16f68e8638038133fb5367c2946c63246fe8c2f"
+   },
+   "diff_command": "git diff --binary 7c1a2dba7902e51ba2e9bea0304e32a87993df94 c5045f65047916e384f2151ba9df27f3ea67f233",
+   "diff_sha256": "83bbc106f01ebc050b0ab0ae47a2fd688d2e25c4d737eba2769042e0913b97ee",
+   "git_archive_sha256": "ecfa67c495e27f089e461d95fbc1dc77ffdaa835077cc81fde00596809e0d3a8",
+   "manifest_copy": "evidence/2026-11-07_source_packages/manifests/PR9_PACKAGE_MANIFEST.json",
+   "remote_head": "c5045f65047916e384f2151ba9df27f3ea67f233",
+   "review_base": "7c1a2dba7902e51ba2e9bea0304e32a87993df94",
+   "review_base_kind": "the PR #7 head (this branch merges claude/deploy-safety: the PR #7 changes are NOT part of this review; the diff against main is included only as context)",
+   "tests": "165 passed, 1 warning in 125.94s (0:02:05)",
+   "zip": "data/reports/PR9_source_review.zip",
+   "zip_sha256": "6ec27508628d6300c89bbae9a3d2df34e0efb8b9a89425dd2b951a0b3b8792e8"
+  }
+ },
  "units": [
   {
    "base_commit": "cbd07ba6773285cfe12cc49aa014f157542da988",
@@ -244,18 +333,18 @@
   {
    "base_commit": "cbd07ba6773285cfe12cc49aa014f157542da988",
    "branch": "claude/pit-institutional (local only, never pushed)",
-   "branch_diff_command": "git diff --binary cbd07ba6773285cfe12cc49aa014f157542da988 fe49c446293c9ee96371029ed94b4224d743dbcb",
-   "branch_diff_sha256": "e5544590c1b5844f8086a734d9b8181c1832e59adee558b806f21068bbfce94a",
+   "branch_diff_command": "git diff --binary cbd07ba6773285cfe12cc49aa014f157542da988 a087ab244687b0b145ced83b3e425dfc72664e23",
+   "branch_diff_sha256": "97c93d425b608edb03ac4dbcc1cf895531600ddc2eab2f661fdbe6074e82702a",
    "code_commit": "96f0c066c60bb4619558301307798610de54cfef",
    "code_diff_command": "git diff --binary cbd07ba6773285cfe12cc49aa014f157542da988 96f0c066c60bb4619558301307798610de54cfef",
    "code_diff_sha256": "681bd383e021b118b58c16969fd28ce983342607f5d4f9f1d3b1fd014ee6b2a1",
    "code_diff_stat": "221 files changed, 56289 insertions(+), 77 deletions(-)",
-   "commits_ahead_of_base": 52,
+   "commits_ahead_of_base": 54,
    "conflicts_when_combined": [
     "8 manual conflicts with PR #7/#8/#9 (INTEGRATION_PIT2.md)"
    ],
    "depends_on": [],
-   "head_commit": "fe49c446293c9ee96371029ed94b4224d743dbcb",
+   "head_commit": "a087ab244687b0b145ced83b3e425dfc72664e23",
    "id": "PIT",
    "independent_reason": "based on main; PIT alone: 438 passed (recorded, run by the matrix of the PIT round; not re-run now)",
    "independently_reviewable": true,
@@ -368,5 +457,12 @@
    },
    "title": "整合樹（PR #7 → PR #9 → PIT → PR #8 ＋ 手動衝突解決 ＋ 整合補丁 1–7）"
   }
- ]
+ ],
+ "verifier_hardening": {
+  "commit": "a087ab244687b0b145ced83b3e425dfc72664e23",
+  "regression_as_required": 60,
+  "regression_cases": 60,
+  "regression_summary": "evidence/2026-11-07_source_packages/regression_output/verifier_regression_summary.json",
+  "regression_summary_sha256": "f3d8fd1723c3986db9191e8a524596a093b19a2846e114730b88b91c83091cca"
+ }
 }

@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## [未發布] — 2026-11-07 — review／verifier 工具加固與 PR source package（只改工具與材料；沒有交易、資料、migration、服務變更）
+- 四個既有 verifier 加固：缺 `SHA256SUMS.txt`、壞 JSON、未知工具版本、期望 commit 不存在、缺檔、extra 檔、非 zip 都以非零結束碼與可讀訊息失敗（不再是 `KeyError`）；整合樹時點檢查改為「package 命名的 commit 存在、內容對應、是目前 HEAD 的祖先」，修正 PIT（2 項）與 snapshot（1 項）的時點假陽性（記錄保留於 `evidence/2026-11-07_release_review/revalidate_output/revalidate_summary_before_fix.json`）。
+- 新增 `evidence/2026-11-07_source_packages/`：PR #7／#8／#9 source review package 的建包腳本與獨立 verifier（`--online` 可向遠端確認 head）、60 案例的 verifier 回歸；回歸發現並修正一個真缺口（README 被改且清單同步改寫會漏）。
+- 更新 release manifest／材料索引／狀態：標明哪些 artifact 可作核准依據、哪些僅為歷史參考。
 ## [未發布] — 2026-11-07 — release-review gate（只整理文件與重驗；沒有程式、資料庫變更）
 - 新增 `evidence/2026-11-07_release_review/`：待審單位的精確 branch／HEAD／base／完整 diff SHA-256／測試／依賴矩陣（PR #7、#8、#9、本機未推送 commit、PIT、整合補丁），job 2065 人工核准前置清單，migration／部署決策表（提案、整合測試 DDL、可正式 migration 分開），審查者材料索引與全新目錄重驗腳本。
 - 發現並如實記錄：遠端 PR head 與本機分支不同（deploy-safety +1、job-reconciliation +5 未推送）；PR #9 包含 PR #7；PR #8 的 0006 與 PR #9 的 0005a 鏈衝突；PIT／snapshot verifier 的整合樹時點檢查在整合樹前進後失敗（預期）。

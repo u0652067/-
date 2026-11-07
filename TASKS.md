@@ -69,6 +69,8 @@
 ## release-review gate（2026-11-07，只整理既有成果；不新增功能）
 - [x] `evidence/2026-11-07_release_review/`：RELEASE_REVIEW_MANIFEST（md＋json）、JOB_2065_APPROVAL_CHECKLIST、MIGRATION_DECISION_TABLE、REVIEWER_MATERIAL_INDEX；PR #7／#8／#9 遠端 head 各自隔離實跑 153／154／165 passed（單 seed）
 - [x] 全新臨時目錄重驗：11 個 zip 雜湊與 CRC 全部相符；刻意差異（改一個空白並重寫 SHA256SUMS、或移除 SHA256SUMS）被 verifier 偵測；PIT／snapshot verifier 的時點檢查因整合樹前進而失敗（已說明）
+- [x] **verifier 加固**（commit a087ab2）：缺清單／壞 JSON／未知工具版本／缺檔／extra／commit 不存在／非 zip 一律非零結束碼＋可讀訊息；回歸 60 案例全部符合；PIT／snapshot／baseline 的整合樹時點假陽性已修正（記錄保留）
+- [x] PR #7／#8／#9 source review package（`data/reports/PR{7,8,9}_source_review.zip`）：確切 head／base、可重算 diff SHA-256、SHA256SUMS、原始測試輸出、獨立 verifier；PR #9 的 review base＝PR #7 head；舊 zip 保留為歷史參考
 - [ ] **G1–G11 全部等待人類決定**；本機 deploy-safety +1、job-reconciliation +5 commit 尚未推送；整合補丁 1–7 不是任何 PR commit
 - [ ] job 2065 正式 `--record` 前：核准者逐項確認 JOB_2065_APPROVAL_CHECKLIST 的指紋（未授權）
 

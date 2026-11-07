@@ -1,6 +1,6 @@
 # RELEASE_REVIEW_MANIFEST — 待審單位、依賴與 gate（2026-11-07）
 
-機器可讀版本：`RELEASE_REVIEW_MANIFEST.json`（SHA-256 `210a1a1e779b67abae96a41f19664cb3a91f3798324822b6eb78afa75dcbf135`）。
+機器可讀版本：`RELEASE_REVIEW_MANIFEST.json`（SHA-256 `d6394a140f2cd7ebc179ead9c10c9da1f40ab131ccae97f18efd004196c22ca5`）。
 **維持凍結：沒有推送、合併、套用 migration／提案 SQL、寫正式資料庫、重建或重啟服務、部署、清理工作樹。** 這份文件只整理既有成果，沒有新功能、沒有改程式或資料庫；任何 gate 都**尚未**被核准。
 `origin/main` = `cbd07ba6773285cfe12cc49aa014f157542da988`（含 PR #6）；正式庫 schema 為 0003（來自部署紀錄，本輪沒有查詢）。
 
@@ -15,7 +15,7 @@
 | **PR8** (PR #8) | `claude/phase2-research` (`refs/pull/8/head`) | `5c894ae386aea8cd6c9e5cfb64c49541dea1e928` | `cbd07ba6773285cfe12cc49aa014f157542da988` | 4 | `fe7e231b133c32baa69eecbc453abf7fc45f5f876a4bf5f2522ffee039b41a78` | 154 passed, 1 warning in 229.76s (0:03:49)（本輪在隔離專案實跑；`unit_tests/pr8_pytest.txt`） | 無 | 是 |
 | **U7_LOCAL**（尚未推送） | `claude/deploy-safety (local only)` | `972d9e7c745bee4254f2dbeb4dc7407963b55e93` | `7c1a2dba7902e51ba2e9bea0304e32a87993df94`（= 遠端 PR head） | 1 | `b841168993a49288f4477c6110fdfc1356f02b74e02fc8fc1ec6410ed5046531` | 未在本輪執行 | PR7 | 是 |
 | **U9_LOCAL**（尚未推送） | `claude/job-reconciliation (local only)` | `85f9457ca8d104e027160b640c58270a36bbd6fa` | `c5045f65047916e384f2151ba9df27f3ea67f233`（= 遠端 PR head） | 5 | `940f15570e33258f46bd53a0829683811c42f527c57a36c51586d54ce0f56303` | 未在本輪執行 | PR9, U7_LOCAL | 否 |
-| **PIT**（尚未推送、不是 PR） | `claude/pit-institutional (local only, never pushed)` | 分支 `fe49c446293c9ee96371029ed94b4224d743dbcb`；程式 commit `96f0c066c60bb4619558301307798610de54cfef` | `cbd07ba6773285cfe12cc49aa014f157542da988` | 52 | 程式 `681bd383e021b118b58c16969fd28ce983342607f5d4f9f1d3b1fd014ee6b2a1`；分支（含證據）`e5544590c1b5844f8086a734d9b8181c1832e59adee558b806f21068bbfce94a` | 438 passed (five seeds, five isolated projects)（先前矩陣；本輪未重跑） | 無 | 是（與 PR 合併會有 8 個手動衝突） |
+| **PIT**（尚未推送、不是 PR） | `claude/pit-institutional (local only, never pushed)` | 分支 `a087ab244687b0b145ced83b3e425dfc72664e23`；程式 commit `96f0c066c60bb4619558301307798610de54cfef` | `cbd07ba6773285cfe12cc49aa014f157542da988` | 54 | 程式 `681bd383e021b118b58c16969fd28ce983342607f5d4f9f1d3b1fd014ee6b2a1`；分支（含證據）`97c93d425b608edb03ac4dbcc1cf895531600ddc2eab2f661fdbe6074e82702a` | 438 passed (five seeds, five isolated projects)（先前矩陣；本輪未重跑） | 無 | 是（與 PR 合併會有 8 個手動衝突） |
 | **INT**（整合樹，尚未推送、不是 PR commit） | `tmp/integ-pit2 (local worktree E:/aqt-integ-pit2; never pushed)` | `7889bbd2f52bef36ee13c82f2bfc4b2665d6e78e` | `cbd07ba6773285cfe12cc49aa014f157542da988` | — | 全部 `b79670588d924e1cf6e77e41243332aa50ef5cbd720eed4160531fd4c8ee98ec`；僅整合補丁 `ff04d8e1ecdb319363fe5d64b58236f95267dd6f29619af2c34462d4d3a99cf1` | 608 passed, 0 skipped, five seeds in five isolated compose projects (matrix evidence in the baseline package, verified by its verifier) | PR7、PR9、PIT、PR8、U7_LOCAL、U9_LOCAL | **否** |
 
 **本輪對 PR #7／#8／#9 的測試**：各自對遠端 head 做乾淨的 `git archive` 匯出（空 `.env`、不含任何機密），在各自的隔離 compose 專案跑完整測試（單一 seed，**不是**五 seed 矩陣），每個專案 `down` 後 0 個容器殘留，沒有使用 `aqt-testdb-1`、專案 `aqt` 或正式資料庫。輸出與雜湊在 `unit_tests/`；摘要：
@@ -77,3 +77,21 @@ PR #9 branch 包含 PR #7（`7c1a2db` 是 `c5045f6` 的祖先），所以 PR #9 
 
 ## 5. 這份 manifest 不證明的事
 不證明任何 PR 可合併；不證明整合樹可部署；不證明策略有效或可獲利（沒有任何策略被這些審查認可）；不證明 C3；`job_runs` 仍沒有資料庫保護；job 2065 **不得視為已驗收**。
+
+## 6. 各 PR 的 source review package（乾淨 `git archive`、可重算 diff、成員清單、原始測試輸出、獨立 verifier）
+
+| PR | zip | zip SHA-256 | remote head | review base | diff SHA-256 | 測試（原始輸出在 zip 內） |
+|---|---|---|---|---|---|---|
+| PR7 | `data/reports/PR7_source_review.zip` | `fd9bc3f09858ea0321b77901c76404b317a34f3518847ad828ff130369be52bf` | `7c1a2dba7902e51ba2e9bea0304e32a87993df94` | `cbd07ba6773285cfe12cc49aa014f157542da988` | `ca18cdeb8a0d81c76b38bf3aa96739dc38d7d127dc19e3a7b5db4ca9fb139fb7` | 153 passed, 1 warning in 124.11s (0:02:04) |
+| PR8 | `data/reports/PR8_source_review.zip` | `e42ba01080508305b976b4825c4fbf036c86b7169d903845327d9aa56bd5adf0` | `5c894ae386aea8cd6c9e5cfb64c49541dea1e928` | `cbd07ba6773285cfe12cc49aa014f157542da988` | `fe7e231b133c32baa69eecbc453abf7fc45f5f876a4bf5f2522ffee039b41a78` | 154 passed, 1 warning in 229.76s (0:03:49) |
+| PR9 | `data/reports/PR9_source_review.zip` | `6ec27508628d6300c89bbae9a3d2df34e0efb8b9a89425dd2b951a0b3b8792e8` | `c5045f65047916e384f2151ba9df27f3ea67f233` | `7c1a2dba7902e51ba2e9bea0304e32a87993df94` | `83bbc106f01ebc050b0ab0ae47a2fd688d2e25c4d737eba2769042e0913b97ee` | 165 passed, 1 warning in 125.94s (0:02:05) |
+
+- **PR #9 的 review base 是 PR #7 head（`7c1a2dba7902e51ba2e9bea0304e32a87993df94`），不是 main**；對 main 的 diff（SHA-256 `1303f2fa2be7d63e16b29d80a16f68e8638038133fb5367c2946c63246fe8c2f`）只放在 `diff_vs_main.patch` 當背景，verifier 要求 `review_base_is_pr7_head` 且 PR #7 head 是 PR #9 head 的祖先。
+- 每個 zip 含：`PACKAGE_MANIFEST.json`（確切 remote head／base、`git diff --binary` 指令與 SHA-256、`git archive` SHA-256、commit 清單、changed files 與 blob id）、完整 diff、changed files 在 head 的內容、`SHA256SUMS.txt`、`tests/`（指令與原始輸出）、`verifier/verify_source_package.py`。
+- verifier 重算：commit 存在、base 為 head 的祖先、diff SHA-256、git archive SHA-256、commit 清單、檔案清單與 blob 逐位元、成員清單（MISSING／EXTRA）、README 重新產生、測試輸出摘要；`--online` 另向遠端確認 `refs/pull/N/head`（已執行，通過）。
+- 舊的 PR zip（`PR*_review_for_chatgpt.zip`、`PR7_deploy_safety_review.zip` 等）原樣保留，**標為歷史參考**，不被覆寫。
+- 這些 package 只涵蓋遠端 PR head；本機未推送的 commit（U7_LOCAL、U9_LOCAL）與整合補丁**不在其中**。
+
+## 7. verifier 加固與回歸（commit `a087ab2`）
+七個 verifier（PIT、reconciliation、snapshot、baseline、PR #7／#8／#9 source）對下列情況全部以**非零結束碼＋可讀的 [FAIL]／`VERIFICATION INCOMPLETE` 訊息**失敗，沒有 `KeyError`、沒有未捕捉例外、不以「只驗 CRC」當通過：內容差異（清單同步改寫）、缺清單、extra 檔、缺檔、壞 JSON、未知工具版本、期望 commit 不存在、不是 zip。
+回歸腳本 `evidence/2026-11-07_source_packages/verifier_regression.py`，60 個案例、60 個符合要求（`evidence/2026-11-07_source_packages/regression_output/verifier_regression_summary.json`，SHA-256 `f3d8fd1723c3986d…`）。PIT／snapshot／baseline 的整合樹時點檢查改為「package 命名的 commit 存在、內容對應、是目前 HEAD 的祖先」。
