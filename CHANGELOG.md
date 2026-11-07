@@ -7,6 +7,7 @@
 - 提案 `0005c_research_api.py`：三個函式缺 cutoff 一律 `RAISE`；`raw_payload_marker(p_decision_at)` 只計入白名單資料集／來源與 `fetched_at <= decision_at` 的 payload。仍是提案，未套用。
 - 新測試 `tests/test_pit_cutoffs.py`（22 項）：早／晚／修訂 payload 與旗標、每個研究呼叫點（spy 與 AST 掃描）、缺 cutoff／naive／非白名單 fail closed、提案函式本體在拋棄式測試庫的語意比對（只代表語意）；三種變異檢查。
 - 整合（`E:/aqt-integ-pit2`）：併入更新後的 PIT（`8055ad6`）；整合修補 3 `847a445`——PR #8 的 `test_needs_rerun_and_revised_data_are_not_evidence` 配合 cut-off 語意。
+- zip SHA-256 `a8a86d22…2b9835`（建置 commit `300e909`）；獨立 verifier 對它全部通過（303 項 blob 相同，零 MISSING／EXTRA；隔離與正式容器檢查通過）。verifier 又兩次抓到我漏列的成員，已修正。
 - 隔離：每個種子、每個目標用自己的 compose 專案與測試資料庫容器；事故紀錄（共用測試資料庫 deadlock、我刪掉被污染輸出的疏失）與正式容器前後快照在 `isolation/`。
 - 測試：PIT 401 passed、整合 484 passed，各以未設定／0／1／15／39 五個獨立專案執行。第一次整合矩陣失敗（保留於 `integ_attempt1_FAILED/`）；第二次中途被中斷一次，清理後補跑。
 
