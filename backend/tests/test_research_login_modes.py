@@ -69,7 +69,17 @@ class _Result:
         return "h" * 8
 
 
+def _no_schema_check(monkeypatch):
+    """On the integration (PR #7) main() first checks the schema on the application engine; this test has no database."""
+    try:
+        from aqt import schema_guard
+    except ImportError:  # the PIT branch has no schema guard
+        return
+    monkeypatch.setattr(schema_guard, "require_schema", lambda engine: None)
+
+
 def _fake_backtest(monkeypatch):
+    _no_schema_check(monkeypatch)
     from aqt.research import evaluation
     monkeypatch.setattr(evaluation, "run_and_save", lambda *a, **k: (1, _Result()))
     # the CLI opens a session on whatever engine research_engine() returned; a stand-in keeps this test off any database
