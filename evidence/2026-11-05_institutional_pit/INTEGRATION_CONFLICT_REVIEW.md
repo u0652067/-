@@ -2,7 +2,7 @@
 
 **這是供獨立審查者重查的證據，不是合併或部署的授權。** 本文件只描述已存在的整合 commit，沒有修改任何程式、測試或整合 commit。
 
-整合順序與結果 commit：main `cbd07ba` → PR #7 `972d9e7`（快轉）→ PR #9 `85f9457`（快轉）→ PIT `b2f7b91` 合併為 `60e73f4`（步驟 3）→ PR #8 `5c894ae` 合併為 `db3b1ef`（步驟 4）→ 整合修補 `4d11b6e` → 步驟 5 併入更新後的 PIT `79860d3`（合併為 `1456b7b`，1 個衝突）→ 整合修補 2 `939c3be` → 步驟 6 併入 PIT `9a086b3`（合併 `8055ad6`，1 個文件衝突）→ 整合修補 3 `847a445`（第六輪新增，見「步驟 6 與整合修補 3」）。三方基準（merge-base）兩次都是 main `cbd07ba6773285cfe12cc49aa014f157542da988`。
+整合順序與結果 commit：main `cbd07ba` → PR #7 `972d9e7`（快轉）→ PR #9 `85f9457`（快轉）→ PIT `b2f7b91` 合併為 `60e73f4`（步驟 3）→ PR #8 `5c894ae` 合併為 `db3b1ef`（步驟 4）→ 整合修補 `4d11b6e` → 步驟 5 併入更新後的 PIT `79860d3`（合併為 `1456b7b`，1 個衝突）→ 整合修補 2 `939c3be` → 步驟 6 併入 PIT `9a086b3`（合併 `8055ad6`，1 個文件衝突）→ 整合修補 3 `847a445`（第六輪新增，見「步驟 6 與整合修補 3」）→ 步驟 7 併入 PIT `28d7658`（合併 `c59d3ee`，2 個衝突）→ 整合修補 4 `067a3e6` → 步驟 8 併入 PIT `96f0c06`（合併 `24b54d0`，無衝突，第七輪新增）。三方基準（merge-base）兩次都是 main `cbd07ba6773285cfe12cc49aa014f157542da988`。
 
 重查方式（唯讀）：
 ```
@@ -139,6 +139,24 @@ git -C E:/aqt-integ-pit2 rev-parse <commit>:<path>   # 下表的 blob
 - **處理：** 只改那一個斷言：保留 `NEEDS_RERUN`，並斷言**沒有**「data changed」（`tests/test_research.py` 第 `test_needs_rerun…` 函式，+4／−1 行）。同一個測試後半段（視窗內的 `daily_prices` 被修訂 → 仍然報 `data changed: daily_prices`）沒動，仍然通過。
 - **可能丟失的行為：** 對「視窗結束後才發現的品質旗標」，PR #8 的晉級檢查不再同時給出「資料變了」這一條訊息；仍然被 `NEEDS_RERUN` 擋下。對視窗內的資料修訂，行為不變。
 - **要審查者決定的：** 這是 PIT 的語意（較晚才知道的東西不可改變較早的資料版本）與 PR #8 原本的假設（指紋變了就代表證據過期）的取捨；我選擇前者，並把後者留在 `NEEDS_RERUN`。如果審查者認為 PR #8 需要保留「任何資料變動都使證據過期」，需要另外設計（例如把「已知於視窗結束後的旗標」另列），這一輪沒有做。
+
+## 步驟 7、整合修補 4、步驟 8（第七輪新增；前面的內容不變）
+**步驟 7：併入 PIT `28d7658`（marker 的資料日期範圍、研究登入模式、`_open_research_engine`、拋棄式 PostgreSQL 權限檢查）**
+- ours `847a445`，theirs `28d7658`，結果 `c59d3ee208309cdb8fce33943e8415eb7cf416af`；衝突 2 個。完整差異：`integration_pit2/conflict_resolution_step7_PIT4.diff`。
+- **#11 `CHANGELOG.md`**：兩邊條目全部保留。
+- **#12 `backend/aqt/cli.py`**：PR #7 在 `main()` 前新增 `_require_schema_unless_offline`，PIT 在同一位置新增 `_open_research_engine`（研究指令的唯一引擎入口：印出保護標示、production-safe 模式下拒絕）。**兩個函式都保留**（HEAD 的在前、PIT 的在後）。可能丟失：無（兩者互不呼叫）。測試：PR #7 的 `test_schema_guard.py::test_commands_refuse_to_start_on_a_stale_schema`（15 項）、PIT 的 `test_research_login_modes.py`、整合 `test_integration_cli_entries.py`。
+
+**整合修補 4（commit `067a3e6c11c4dc0c4489720be803c92226c9ba44`）**
+補丁檔：`integration_pit2/integ_pit2_fixup4.patch`，SHA-256 `48da492175946c7c2053dbed8c7ac087482b151a9cacf4ac1be093f7de051a8f`（等於從 git 重新執行 `git diff c59d3ee 067a3e6` 的輸出）。
+| 檔案 | 函式／位置 | 行（final `24b54d0`） | 變更 | hunk SHA-256（前 12 碼） |
+|---|---|---|---|---|
+| `backend/aqt/cli.py` | `main()` 的 `factor-study` 分支 | 312–319（`_open_research_engine` 在 316） | 引擎改用 `_open_research_engine()`（印保護標示、production-safe 模式拒絕），並 `from aqt.db import research_protection` | `53307c1ca839` |
+| 同上 | `factor-study` 的輸出與 `research-registry` 分支 | 323–340（`out["protection"]` 在 326，報告檔路徑的輸出在 333，`research-registry` 在 337） | 兩種輸出形狀都加 `protection`；`research-registry` 的 stdout 維持純列表，標示只在 stderr | `16b99b353ee9` |
+| `backend/tests/test_integration_cli_entries.py` | 檔尾新增（4 個測試函式，展開為 5 項） | 218–251 | 保護標示（stderr、JSON）與 production-safe 拒絕，`factor-study`、`research-registry` 各一 | `23949944f187` |
+- 可能丟失／行為改變：`factor-study`、`research-registry` 現在每次執行都在 stderr 印一行 `RESEARCH PROTECTION: …`，`factor-study` 的 JSON 多一個 `protection` 欄位；`AQT_RESEARCH_REQUIRE_LOGIN=true` 時兩者直接拒絕。預設（旗標關）下行為不變，只多標示。
+- 這修補存在的原因：PIT 的測試 `test_cli_entry_rules` 要求每個研究指令只用研究引擎入口；PR #8 的兩個指令原本直接呼叫 `research_engine()`，沒有標示也沒有拒絕模式，B 要求 CLI 層一律標示「僅應用層、C3 未成立」。
+
+**步驟 8：併入 PIT `96f0c06`**（只改 `tests/test_research_login_modes.py`：在整合裡 `main()` 會先對應用程式引擎做 PR #7 的 schema 檢查，該測試沒有資料庫，所以在存在 `aqt.schema_guard` 時把檢查換成空函式）。結果 `24b54d0f6da029dad8a09c86d47005e64f4dd101`（整合 HEAD），**無衝突**（`git show --cc` 只有標頭）。
 
 ## 另外要讓審查者知道的事（與衝突無關，但同樣屬於整合的風險）
 - **資料庫角色提案已改為對五張表完全沒有權限**，但這代表：套用該角色而沒有資料庫端窄介面，所有研究命令會 `permission denied`。所以 C3 現在不成立（`SOURCE_OF_TRUTH.md`、`DB_SIDE_INTERFACE_PROPOSAL.md`）。

@@ -111,14 +111,16 @@ def tree(prefix):
     return [f for f in git("ls-tree", "-r", "--name-only", a.commit, prefix).decode().split("\n") if f]
 
 
-rule("24_seed_runs_v7 (git ls-tree)", {"24_seed_runs_v7/" + f[len(E + "seed_runs_v7/"):]: f for f in tree(E + "seed_runs_v7/")})
+rule("24_seed_runs_v8 (git ls-tree)", {"24_seed_runs_v8/" + f[len(E + "seed_runs_v8/"):]: f for f in tree(E + "seed_runs_v8/")})
+rule("30_previous_rounds (git ls-tree)", {"30_previous_rounds/" + prev + "/" + f[len(E + prev + "/"):]: f for prev in ("seed_runs_v6", "seed_runs_v7") for f in tree(E + prev + "/")})
 rule("29_isolation (git ls-tree)", {"29_isolation/" + f[len(E + "isolation/"):]: f for f in tree(E + "isolation/")})
 rule("23_integration_pit2 (git ls-tree)", {"23_integration_pit2/" + f[len(E + "integration_pit2/"):]: f for f in tree(E + "integration_pit2/")})
 CODE = ("requirements.lock", "Dockerfile", "ops/research_role.sql", "aqt/capability.py", "aqt/data/observed.py",
         "aqt/data/universe.py", "aqt/data/tradability.py", "aqt/research/fingerprint.py", "aqt/research/records.py",
         "tests/test_pit_provenance.py", "tests/test_research_role_sql.py", "tests/test_cli_entry_rules.py",
-        "alembic/proposed/0005c_research_api.py", "tests/test_pit_cutoffs.py")
-rule("27_code (fixed list of 14)", {f"27_code/{f}": f"backend/{f}" for f in CODE})
+        "alembic/proposed/0005c_research_api.py", "tests/test_pit_cutoffs.py", "tests/test_pit_window.py",
+        "tests/test_research_login_modes.py", "tests/test_privilege_check_script.py", "ops/privilege_check.py")
+rule("27_code (fixed list of 18)", {f"27_code/{f}": f"backend/{f}" for f in CODE})
 DOCS = {"ROOT_CAUSE_AND_REPRODUCIBILITY.md": "ROOT_CAUSE_AND_REPRODUCIBILITY.md", "THREAT_MODEL_AND_BOUNDARY.md": "THREAT_MODEL_AND_BOUNDARY.md",
         "SOURCE_OF_TRUTH.md": "SOURCE_OF_TRUTH.md", "PIT_INTEGRATION_PLAN.md": "PIT_INTEGRATION_PLAN.md",
         "INTEGRATION_PIT2.md": "INTEGRATION_PIT2.md", "DB_SIDE_INTERFACE_PROPOSAL.md": "DB_SIDE_INTERFACE_PROPOSAL.md", "INTEGRATION_CONFLICT_REVIEW.md": "INTEGRATION_CONFLICT_REVIEW.md",
@@ -188,7 +190,7 @@ res = {}
 for tgt, want in (("pit", a.expect_pit), ("integ", a.expect_integ)):
     lists = {}
     for sd in SEEDS:
-        name = f"24_seed_runs_v7/{tgt}/full_seed_{sd}.txt"
+        name = f"24_seed_runs_v8/{tgt}/full_seed_{sd}.txt"
         t = data[name].decode("utf-8", "replace") if name in data else ""
         ls = t.splitlines()
         passed = sorted(re.sub(r"\s*\[\s*\d+%\]\s*$", "", l) for l in ls if " PASSED" in l)
@@ -201,7 +203,7 @@ for tgt, want in (("pit", a.expect_pit), ("integ", a.expect_integ)):
     res[tgt] = set(lists["unset"])
 check("every PIT test is also in the integration run (PIT minus integration is empty)", not (res["pit"] - res["integ"]),
       f"pit-only={len(res['pit'] - res['integ'])} integration-only={len(res['integ'] - res['pit'])}")
-check("the stored 10_ output equals seed=unset PIT output", data.get("10_pit_test_output_full.txt") == data.get("24_seed_runs_v7/pit/full_seed_unset.txt"))
+check("the stored 10_ output equals seed=unset PIT output", data.get("10_pit_test_output_full.txt") == data.get("24_seed_runs_v8/pit/full_seed_unset.txt"))
 
 # ---------------------------------------------------------------- the proposed research role, re-read from the zip
 say("")
@@ -233,7 +235,11 @@ check("step 5 merge 1456b7b has parents 4d11b6e and PIT 79860d3", [x[:7] for x i
 check("fix-up 2 commit 939c3be has parent 1456b7b", [x[:7] for x in parents("939c3be")] == ["1456b7b"])
 S6 = "8055ad6fee71383dc14a8e3c8e7054010f3e83ff"
 check("step 6 merge 8055ad6 has parents 939c3be and PIT 9a086b3", [x[:7] for x in parents(S6)] == ["939c3be", "9a086b3"], str([x[:7] for x in parents(S6)]))
-check("fix-up 3 (the integration HEAD) has parent 8055ad6", [x[:7] for x in parents(a.integ_head)] == ["8055ad6"] and head == a.integ_head)
+check("fix-up 3 847a445 has parent 8055ad6", [x[:7] for x in parents("847a445")] == ["8055ad6"])
+S7 = "c59d3ee208309cdb8fce33943e8415eb7cf416af"
+check("step 7 merge c59d3ee has parents 847a445 and PIT 28d7658", [x[:7] for x in parents(S7)] == ["847a445", "28d7658"], str([x[:7] for x in parents(S7)]))
+check("fix-up 4 067a3e6 has parent c59d3ee", [x[:7] for x in parents("067a3e6")] == ["c59d3ee"])
+check("step 8 merge (the integration HEAD) has parents 067a3e6 and PIT 96f0c06", [x[:7] for x in parents(a.integ_head)] == ["067a3e6", "96f0c06"] and head == a.integ_head, str([x[:7] for x in parents(a.integ_head)]))
 check("PR #9 contains PR #7 (fast-forward order is real)", subprocess.run([a.git, "--no-optional-locks", "merge-base", "--is-ancestor", "972d9e7", "85f9457"], cwd=W).returncode == 0)
 check("merge-base of both steps is main cbd07ba", all(git("merge-base", x, y, cwd=W).decode().strip().startswith("cbd07ba") for x, y in (("85f9457", "b2f7b91"), ("60e73f4", "5c894ae"))))
 
@@ -247,13 +253,17 @@ patch2 = git("diff", "1456b7bcdb0efd64ab759efc164285b8d492c892", "939c3be0056131
 stored2 = data.get("23_integration_pit2/integ_pit2_fixup2.patch", b"")
 check("fix-up 2 patch regenerated from git equals the stored patch (after CRLF/BOM normalisation)", norm(patch2) == norm(stored2),
       f"regenerated sha256={sha(patch2)} stored(as-is)={sha(stored2)}")
-patch3 = git("diff", S6, a.integ_head, cwd=W)
+patch3 = git("diff", S6, "847a4457798541acfa3126255f3ba088c805075a", cwd=W)
 stored3 = data.get("23_integration_pit2/integ_pit2_fixup3.patch", b"")
 check("fix-up 3 patch regenerated from git equals the stored patch (after CRLF/BOM normalisation)", norm(patch3) == norm(stored3), f"regenerated sha256={sha(patch3)} stored(as-is)={sha(stored3)}")
+patch4 = git("diff", S7, "067a3e6c11c4dc0c4489720be803c92226c9ba44", cwd=W)
+stored4 = data.get("23_integration_pit2/integ_pit2_fixup4.patch", b"")
+check("fix-up 4 patch regenerated from git equals the stored patch (after CRLF/BOM normalisation)", norm(patch4) == norm(stored4), f"regenerated sha256={sha(patch4)} stored(as-is)={sha(stored4)}")
 tst = git("show", f"{a.integ_head}:backend/tests/test_integration_cli_entries.py", cwd=W)
 check("the integration CLI entry test file in the zip equals the one in the integration worktree", norm(tst) == norm(data.get("23_integration_pit2/test_integration_cli_entries.py", b"")))
 for step, cm in (("step3_PIT", "60e73f4ba243a8bbcfb223590fb7c81cc071d1af"), ("step4_PR8", "db3b1ef9f29a935056cb8870a806cc00ae0147e5"),
-                 ("step5_PIT2", "1456b7bcdb0efd64ab759efc164285b8d492c892"), ("step6_PIT3", S6)):
+                 ("step5_PIT2", "1456b7bcdb0efd64ab759efc164285b8d492c892"), ("step6_PIT3", S6),
+                 ("step7_PIT4", S7)):
     regen = git("show", "--format=%H %s", "--cc", cm, cwd=W)
     st = data.get(f"23_integration_pit2/conflict_resolution_{step}.diff", b"")
     check(f"conflict resolution {step} regenerated from `git show --cc` equals the stored copy", norm(regen).strip() == norm(st).strip(),
@@ -287,8 +297,20 @@ check("E:/aqt-integ still has exactly its 10 uncommitted modifications (and noth
 say("   read-only: git status/diff/rev-parse/show/ls-tree/log/merge-base only")
 
 say("")
+say("== privilege evidence (29_isolation/privilege_check_output.txt inside the zip, re-read independently)")
+pc = data.get("29_isolation/privilege_check_output.txt", b"").decode("utf-8", "replace")
+check("the privilege check output exists, ends with ALL CHECKS PASSED, has no FAIL line", bool(pc) and re.search(r"SUMMARY: ALL \d+ CHECKS PASSED", pc) is not None and "[FAIL]" not in pc)
+for t in ("institutional_trades", "margin_trades", "valuations", "raw_payloads", "data_quality_issues"):
+    m = re.search(rf"^\s+{t}\s+SELECT=(\w) INSERT=(\w) UPDATE=(\w) DELETE=(\w) TRUNCATE=(\w) REFERENCES=(\w) TRIGGER=(\w)\s*$", pc, re.M)
+    check(f"{t}: every privilege of aqt_research is `f` in the output", bool(m) and set(m.groups()) == {"f"}, str(m.groups() if m else "line missing"))
+    check(f"{t}: SELECT and INSERT really got `permission denied`", all(re.search(rf"{v}\s+{t}\s+rc=1 -> ERROR:\s+permission denied for table {t}", pc) for v in ("SELECT", "INSERT")))
+check("the output says it does NOT establish C3 and that nothing was applied to a real database", "does NOT establish C3" in pc and "Nothing is applied to any real database" in pc)
+check("the output shows the project removed with no container, volume or network left", len(re.findall(r"\[PASS\] no (containers|volumes|networks) of the project are left", pc)) == 3)
+env = data.get("02_changed_files/.env.example", b"").decode("utf-8", "replace")
+check(".env.example (a changed file in the zip) documents AQT_RESEARCH_REQUIRE_LOGIN and says application layer only / C3", "AQT_RESEARCH_REQUIRE_LOGIN" in env and "application layer only" in env and "C3" in env)
+say("")
 say("== isolation of the test runs (recomputed from the matrix logs inside the zip)")
-logs = {t: data.get(f"24_seed_runs_v7/seed_matrix_{t}.txt", b"").decode("utf-8", "replace") for t in ("pit", "integ")}
+logs = {t: data.get(f"24_seed_runs_v8/seed_matrix_{t}.txt", b"").decode("utf-8", "replace") for t in ("pit", "integ")}
 seen_projects, seen_ids = [], []
 for t, lg in logs.items():
     started = re.findall(r"project=(aqtiso-\S+) start", lg)

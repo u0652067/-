@@ -6,8 +6,8 @@
 | PR #7 | 153 | main + 15 |
 | PR #8 | 154 | main + 16 |
 | PR #9 | 180 | PR #7 + 27 |
-| PIT 本版（`9a086b3`） | 401 | main + 263（資料集辨識、稽核邊界、指紋等價、受控資料存取層與匯入圖、鎖定檔，以及 raw_payloads／quality provenance 的 57 項） |
-| 全部暫時整合（`8055ad6`，含 `9a086b3`） | 484 | PIT 401 + PR #7 15 + PR #8 16 + PR #9 27 + 整合專屬 18 + 整合 CLI 入口 7；名單比較見 `integration_pit2/test_list_comparison.txt`（PIT 有整合沒有：0） |
+| PIT 本版（`96f0c06`） | 438 | main + 300（資料集辨識、稽核邊界、指紋等價、受控資料存取層與匯入圖、鎖定檔，以及 raw_payloads／quality provenance 的 80 項） |
+| 全部暫時整合（`24b54d0`，含 `96f0c06`） | 525 | PIT 438 + PR #7 15 + PR #8 16 + PR #9 27 + 整合專屬 18 + 整合 CLI 入口 11；名單比較見 `integration_pit2/test_list_comparison.txt`（PIT 有整合沒有：0） |
 
 PIT 分支基於 main，不含 PR #7、#8、#9 的測試，所以不是 170 或 180。
 

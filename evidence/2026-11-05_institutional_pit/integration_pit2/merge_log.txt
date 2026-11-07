@@ -1,6 +1,16 @@
-﻿* 847a445 8055ad6 | tmp integ-pit2 fix-up 3: PR #8 test_needs_rerun_and_revised_data_are_not_evidence follows the PIT cut-off semantics (a flag learned after the window is held back by NEEDS_RERUN, not by data drift)
-*   8055ad6 939c3be 9a086b3 | tmp integ-pit2 step 6: merge PIT 9a086b3 (hand-resolved CHANGELOG.md)
+﻿*   24b54d0 067a3e6 96f0c06 | Merge commit '96f0c066c60bb4619558301307798610de54cfef' into tmp/integ-pit2
 |\  
+| * 96f0c06 28d7658 | Research login tests also run on the integration (schema check stubbed where it exists)
+* | 067a3e6 c59d3ee | tmp integ-pit2 fix-up 4: factor-study and research-registry open their engine with the shared helper (protection label, production-safe refusal); direct CLI tests for the label and the refusal
+* | c59d3ee 847a445 28d7658 | tmp integ-pit2 step 7: merge PIT 28d7658 (hand-resolved CHANGELOG.md, cli.py: both helper functions kept)
+|\| 
+| * 28d7658 cbd5805 | Marker takes the same data-date window as observed_payloads; research login modes; privilege check in a disposable PostgreSQL
+| * cbd5805 300e909 | Verifier output for the final review zip, sixth-round review request and status snapshot
+| * 300e909 9dfeb25 | Verifier: account for tests/test_pit_cutoffs.py in the code list (its run flagged the member as EXTRA)
+| * 9dfeb25 9a086b3 | Evidence: mandatory cut-offs, isolated five-seed matrix (PIT 401, integration 484), incident record, production container snapshots
+* | 847a445 8055ad6 | tmp integ-pit2 fix-up 3: PR #8 test_needs_rerun_and_revised_data_are_not_evidence follows the PIT cut-off semantics (a flag learned after the window is held back by NEEDS_RERUN, not by data drift)
+* | 8055ad6 939c3be 9a086b3 | tmp integ-pit2 step 6: merge PIT 9a086b3 (hand-resolved CHANGELOG.md)
+|\| 
 | * 9a086b3 812dac0 | Cut-offs are mandatory for the research reads of raw_payloads and data_quality_issues
 | * 812dac0 1531564 | Verifier output for the final review zip, fifth-round review request and status snapshot
 | * 1531564 0c93cf4 | Verifier: account for the role and CLI test output member (its first run flagged it as EXTRA)

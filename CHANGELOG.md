@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## [未發布] — 2026-11-07 — marker 的資料日期範圍、角色權限實測、研究登入模式（本機分支，風險未關閉）
+- 狀態：PIT 防護未完成：資料庫端強制與資料庫角色未成立，同程序不受信任策略不受保護；研究 CLI 在未設定研究登入時僅有應用層（C3 未成立）。**C3 與資料庫端強制仍未成立；同程序不受信任策略仍不受保護。**
+- `ResearchSession.raw_payload_marker(decision_at, since, as_of)`：與 `observed_payloads` 同一份契約（`data_date > since AND <= as_of`、白名單資料集／來源、`fetched_at <= decision_at`、200、解析成功）；`since`、`as_of` 必須是 `date` 且 `since < as_of`，缺漏／反轉／空／型別錯誤 fail closed（`observed_payloads` 同）。`records.data_version` 傳入真正的指紋窗口（含 400 天 lookback）與結束日。提案 `0005c` 同契約。
+- `backend/ops/privilege_check.py`：每次建立全新、結束即銷毀的 compose 專案（一個 `postgres:16`），不使用 Alembic，原樣套用 `research_role.sql` 與 `0005c` 的 DDL，以 `aqt_research` 實連取證（`has_*_privilege`、實際 `permission denied`、函式回傳）。43 項全過。**只證明提案可行，不證明 C3。**
+- 研究 CLI：無研究登入時一律標示「僅應用層、C3 未成立」（日誌、stderr、JSON `protection`）；設定了研究登入也標示 C3 未成立；`AQT_RESEARCH_REQUIRE_LOGIN=true` 時缺研究登入就拒絕執行。預設仍是開發回退。`.env.example` 與 `config.py` 記載；沒有改動任何正式環境設定。
+- 新測試：`test_pit_window.py`、`test_research_login_modes.py`、`test_privilege_check_script.py`；整合：`test_integration_cli_entries.py` 增至 11 項。三種變異檢查。
+- 整合（`E:/aqt-integ-pit2`）：步驟 7（PIT `28d7658`，2 個衝突）、修補 4、步驟 8（PIT `96f0c06`，無衝突）。
+- 測試：PIT 438 passed、整合 525 passed，各以未設定／0／1／15／39 五個獨立專案執行，全部完整完成。先前的 deadlock、失敗與中斷證據全部保留。
+
 ## [未發布] — 2026-11-07 — 時間截止必填、隔離測試（本機分支，風險未關閉）
 - 狀態：PIT 防護未完成：資料庫端強制與資料庫角色未成立，同程序不受信任策略不受保護（應用層的時間截止已強制並有回歸測試）。**C3 與資料庫端強制仍未成立；同程序不受信任策略仍不受保護。**
 - `ResearchSession.raw_payload_marker(decision_at)`：必填（時區感知）；只計入與 `observed_payloads` 相同的兩個法人資料集與來源、`fetched_at <= decision_at`、200、解析成功的 payload。以前是全表最大 id。

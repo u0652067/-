@@ -1,6 +1,8 @@
 # 受控資料邊界與威脅模型
 
-**狀態：PIT 防護未完成：資料庫端強制與資料庫角色未成立，同程序不受信任策略不受保護（應用層的時間截止已強制並有回歸測試）。**
+**狀態：PIT 防護未完成：資料庫端強制與資料庫角色未成立，同程序不受信任策略不受保護；研究 CLI 在未設定研究登入時僅有應用層（C3 未成立）。**
+
+**第七輪重申：C3 與資料庫端強制仍未成立；同程序不受信任策略仍不受保護；研究 CLI 在未設定 `AQT_RESEARCH_DATABASE_URL` 時只有應用層。** 以 `aqt_research` 身分在拋棄式 PostgreSQL 裡的權限驗證（`isolation/privilege_check_output.txt`）只證明提案可行。
 
 **本輪（第六輪）明寫：C3（資料庫角色）與資料庫端強制目前仍未成立；同程序不受信任策略仍不受保護。** 本輪修的是應用層的時間截止，以及未套用的資料庫端提案的語意——它們不代表資料庫已強制任何事。
 
@@ -168,11 +170,19 @@
 - 信任邊界：`test_untrusted_strategy_code_in_the_same_process_is_a_hard_limit__not_a_protected_case`
 
 ## 時間截止是必填（第六輪）
-- `ResearchSession.raw_payload_marker(decision_at)`：必填且需時區；只計入與 `observed_payloads` 相同的兩個法人資料集與來源、`fetched_at <= decision_at`、HTTP 200、解析成功的 payload。以前是全表最大 id：較晚取得或修訂的 payload 會改變較早決策日的資料版本。
+- `ResearchSession.raw_payload_marker(decision_at, since, as_of)`（第七輪起三個都必填，見下一節）：`decision_at` 必填且需時區；只計入與 `observed_payloads` 相同的兩個法人資料集與來源、`fetched_at <= decision_at`、HTTP 200、解析成功的 payload。以前是全表最大 id：較晚取得或修訂的 payload 會改變較早決策日的資料版本。
 - `quality_view(known_at)`：**沒有預設值**；缺值、naive 或非 datetime 一律 `DatasetNotAllowed`；永遠套用 `known_at <= cutoff` 與 `effective_at <= cutoff`。研究呼叫點：`universe`（`known_at`）、`tradability`（`known_at`）、`fingerprint`（預設為視窗結束日的決策時間 18:00）、`records.data_version`（同上）；測試用 spy 與 AST 掃描固定「每個呼叫點都帶 cutoff」。
 - **語意變更：** 資料指紋與資料版本現在在視窗最後一個決策時間截止。視窗結束之後才知道的旗標或 payload 不會改變該視窗的指紋（以前旗標會）；受影響的已存回測由 `run_validity` 標記 `NEEDS_RERUN`。`tests/test_backtest.py` 有一個斷言因此改了。
 - 資料庫端提案（未套用）的函式同樣缺 cutoff 就 `RAISE`；naive 與 aware 在資料庫層分不出來，由應用層拒絕。
 - 回歸測試：`tests/test_pit_cutoffs.py`（22 項）。**提案函式的測試只固定語意，不代表資料庫已強制。**
+
+## marker 的資料日期範圍與研究登入模式（第七輪）
+**1. marker 與 `observed_payloads` 同一份契約。** `raw_payload_marker(decision_at, since, as_of)` 以前只有 `decision_at`：窗口外（未來日期、很早以前）但白名單內且在 cutoff 前取得的 payload 仍會改變最大 id，所以它不能代表「該回測窗口可讀的原始資料」。現在：只計入兩個資料集／來源、`data_date > since AND data_date <= as_of`、`fetched_at <= decision_at`、200、解析成功。`require_range`：`since`、`as_of` 必須是 `date`（不是 `datetime`、字串、整數、`None`），且 `since < as_of`；缺漏、反轉、空範圍、型別錯誤一律 `DatasetNotAllowed`。`observed_payloads` 也用同一個檢查。
+- 呼叫點：`records.data_version` 傳入 `fingerprint_window(start, end)`（`since = start − 400 天 − 1 天`、`as_of = end`，也就是指紋真正讀的範圍，含 lookback）與 `at_tpe(end, 18:00)`；`observed.institutional_as_observed` 本來就傳 `since`／`as_of`。AST 測試固定所有呼叫都帶參數。
+- 提案 `0005c`：`raw_payload_marker(p_since, p_as_of, p_decision_at)`，`observed_payloads` 也檢查 `since`／`as_of`；缺值或 `since >= as_of` → `RAISE`。
+- 回歸測試 `tests/test_pit_window.py`：窗口外（未來日期、恰好等於 since、很早以前，各種來源）的合法 payload 不改變 marker、`data_version` 摘要、manifest、指紋；窗口內的才會；缺漏／反轉／空／型別錯誤的範圍（11 種）對 marker 與 `observed_payloads` 都 fail closed；提案函式在拋棄式測試庫與應用層逐窗口比對（只代表語意）。
+
+**2. 沒有研究登入時的行為（C3 一律標示未成立）。** 預設（開發）：回退到應用程式登入，`research_protection()` 回報 `mode=application_layer_only, c3_established=false`；日誌、stderr（`RESEARCH PROTECTION: application_layer_only; C3 (database role) NOT established; …`）、指令的 JSON 輸出（`protection`）都標示。**即使設定了研究登入也標示 `c3_established=false`**：本程序無法驗證該登入能讀什麼，角色與資料庫端介面都只是提案。`AQT_RESEARCH_REQUIRE_LOGIN=true`（production-safe 模式）：缺 `AQT_RESEARCH_DATABASE_URL` 時研究指令直接拒絕執行（`SystemExit`），不回退。預設仍是開發回退，所以預設下的研究只受應用層保護。測試：`tests/test_research_login_modes.py`；整合專屬 CLI 測試涵蓋 `factor-study`、`research-registry`。`.env.example` 記載同樣內容。沒有改動任何正式環境設定。
 
 ## 同程序策略的信任邊界（硬限制）與最小獨立 runner 設計
 **硬限制：不受信任的策略程式碼不可在持有 Session 的同一程序內執行。** `ResearchSession._session` 是普通的私有屬性；從它可以拿到連線、bind 與所有資料表，`gc`、`ctypes`、環境變數也都碰得到。研究入口的 `research_guard` 只是 contextvar，不是邊界。能被支持的情況只有「本倉庫內經過審查的策略程式」。外來策略、外掛、機器產生未審的程式碼，在做到下面的設計之前，不得執行，文件也不得說這個邊界能保護它們。

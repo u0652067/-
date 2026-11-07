@@ -25,6 +25,9 @@
 | 7 | **（第五輪）** 整合修補 2：`factor-study`／`research-registry` 包 `ResearchSession`、CLI 分類表補 PR #7／#9 指令、整合專屬 CLI 入口測試 7 項 | `1456b7b` | `939c3be00561311f8fae489db8a13afad70ee93e` | — |
 | 8 | **（第六輪）** 併入更新後的 PIT `9a086b3f7e45cd3ebece6a193bc815dfa4b05ccf`（必填 cutoff） | `939c3be` | `8055ad6fee71383dc14a8e3c8e7054010f3e83ff`（merge） | 1 個（`CHANGELOG.md`，兩邊保留） |
 | 9 | **（第六輪）** 整合修補 3：PR #8 的一個測試斷言配合 PIT 的 cut-off 語意（見衝突審查） | `8055ad6` | `847a4457798541acfa3126255f3ba088c805075a` | — |
+| 10 | **（第七輪）** 併入更新後的 PIT `28d765893d622bfbcc97dc235de36838dc72fed4`（marker 的資料日期範圍、研究登入模式、權限檢查） | `847a445` | `c59d3ee208309cdb8fce33943e8415eb7cf416af`（merge） | 2 個（`CHANGELOG.md`；`cli.py`：PR #7 的 `_require_schema_unless_offline` 與 PIT 的 `_open_research_engine` 兩個函式都保留） |
+| 11 | **（第七輪）** 整合修補 4：`factor-study`、`research-registry` 用同一個引擎入口與標示，直接 CLI 測試 | `c59d3ee` | `067a3e6c11c4dc0c4489720be803c92226c9ba44` | — |
+| 12 | **（第七輪）** 併入 PIT `96f0c066c60bb4619558301307798610de54cfef`（只改一個測試檔，讓登入模式測試在整合裡也能跑） | `067a3e6` | `24b54d0f6da029dad8a09c86d47005e64f4dd101`（merge，整合 HEAD） | 無 |
 
 本機的 PR #7、#9 比 GitHub 新（只多文件），因為禁止推送；整合用本機版本。
 
@@ -54,18 +57,16 @@
 - `test_reconciliation.py` 兩處、`test_research.py` 一處：測試資料修正（硬寫「最小的股票 id 一定有價格」、缺 `window`），斷言不變。
 - `test_observed_pit.py`：附加整合專屬測試 18 項（audit 服務在研究內被拒、審計結果不能進研究入口、因子研究入口被守門、PR #8 模組不碰受限表、table audit 入口）。內容與第一輪相同。
 
-## 測試矩陣（完整未截斷輸出：`seed_runs_v7/`；隔離證據：`isolation/`）
-五個種子（未設定、0、1、15、39）。**每一次執行都有自己的 compose 專案與自己的測試資料庫容器**（`aqtiso-<目標>-<種子>`，用 `-p` 覆蓋檔案裡的 `name: aqt`），PIT 與整合並行也不共用任何東西；每次跑完用該專案的 `down` 移除，專案內剩下 0 個容器（日誌逐次記錄）。
+## 測試矩陣（完整未截斷輸出：`seed_runs_v8/`；先前輪次的矩陣與失敗／中斷證據：`30_previous_rounds/`；隔離證據：`isolation/`）
+五個種子（未設定、0、1、15、39）。**每一次執行都有自己的 compose 專案與自己的測試資料庫容器**（`aqtiso-<目標>-<種子>`，用 `-p` 覆蓋檔案裡的 `name: aqt`），PIT 與整合並行也不共用任何東西；跑完用該專案的 `down` 移除，專案內剩下 0 個容器（日誌逐次記錄）。這一輪五次都完整完成，沒有中斷或失敗。
 | 目標 | 結果 |
 |---|---|
-| PIT `9a086b3` | 五次都是 **401 passed**，0 failed，0 skip |
-| 整合 `847a445`（`E:/aqt-integ-pit2`） | 五次都是 **484 passed**，0 failed，0 skip |
+| PIT `96f0c06` | 五次都是 **438 passed**，0 failed，0 skip |
+| 整合 `24b54d0`（`E:/aqt-integ-pit2`） | 五次都是 **525 passed**，0 failed，0 skip |
 
-測試名單比較（`test_list_comparison.txt`）：五個 PIT 輸出名單相同，五個整合輸出名單相同；PIT 有整合沒有：**0**；整合多 **83** 項（PR #7 15、PR #8 16、PR #9 27、整合專屬 18、整合 CLI 入口 7）。401 ＋ 83 ＝ 484。
+測試名單比較（`test_list_comparison.txt`）：五個 PIT 輸出名單相同，五個整合輸出名單相同；PIT 有整合沒有：**0**；整合多 **87** 項（PR #7 15、PR #8 16、PR #9 27、整合專屬 18、整合 CLI 入口 11）。438 ＋ 87 ＝ 525。
 
-這一輪矩陣的兩件事要讓審查者知道：
-1. **第一次整合矩陣失敗，輸出保留**（`seed_runs_v7/integ_attempt1_FAILED/`、`seed_matrix_integ_attempt1_FAILED.txt`）：PR #8 的 `test_needs_rerun_and_revised_data_are_not_evidence` 在每個種子失敗（1 failed、483 passed），原因是必填 cutoff 的語意與該測試的假設衝突；處理是整合修補 3（見 `INTEGRATION_CONFLICT_REVIEW.md`）。我在第二個種子失敗後自己停掉那一輪。
-2. **第二次矩陣中途被中斷**：跑完種子 unset、0、1 後，背景程序在種子 15 開始時消失（機器或工作階段被中斷；只留下資料庫容器 `aqtiso-integ-15-testdb-1`）。我用該專案的 `down` 清掉它（日誌記錄 `INTERRUPTED`），然後用同一個整合 commit 補跑種子 15（專案 `aqtiso-integ-15-retry`）與 39。最終五次完成的執行都在 `seed_matrix_integ.txt`；被中斷的那次列為「未完成，不計入」。正式容器在整個期間沒有改變（`isolation/prod_containers_before.txt`／`prod_containers_after.txt` 逐項相同）。
+先前輪次的兩件事仍然有效且保留：第六輪第一次整合矩陣失敗（`integ_attempt1_FAILED/`）與第二次被中斷後補跑（日誌中的 `INTERRUPTED`），以及更早的共用測試資料庫 deadlock 事故（`isolation/INCIDENT_SHARED_TESTDB_DEADLOCK.md`）。
 
 ## 這個驗證沒有證明的
 - 沒有執行 `rehearsal2b`、no-cache main 映像重建或任何部署（被禁止）。

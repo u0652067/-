@@ -218,3 +218,34 @@ def test_research_code_cannot_import_the_command_line_or_the_audit_modules():
                 mods = [n.module] if isinstance(n, ast.ImportFrom) and n.module else [a.name for a in n.names] if isinstance(n, ast.Import) else []
                 for m in mods:
                     assert m != "aqt.cli" and not m.startswith("aqt.data.reconcile") and m != "aqt.table_audit", (f, m)
+
+
+# ------------------------------------------------------------------ the protection label and the production-safe mode (round 7)
+def _with_settings(monkeypatch, **kw):
+    from aqt.config import Settings
+    monkeypatch.setattr(aqt_db, "get_settings", lambda: Settings(**kw))
+
+
+def test_research_registry_cli_labels_the_protection_on_stderr_and_keeps_stdout_a_plain_list(small, monkeypatch, capsys):
+    _with_settings(monkeypatch, research_database_url=None)
+    cli.main(["research-registry"])
+    cap = capsys.readouterr()
+    assert json.loads(cap.out) == []
+    assert "RESEARCH PROTECTION: application_layer_only; C3 (database role) NOT established" in cap.err
+
+
+def test_factor_study_cli_labels_the_protection_on_stderr(small, monkeypatch, capsys):
+    _with_settings(monkeypatch, research_database_url=None)
+    monkeypatch.setattr(factors, "study_dates", lambda *a, **k: (_ for _ in ()).throw(_Stop()))
+    with pytest.raises(_Stop):
+        cli.main(["factor-study", "--start", str(small.dates[0]), "--end", str(small.dates[3]), "--horizon", "1", "--markets", "TWSE"])
+    assert "RESEARCH PROTECTION: application_layer_only; C3 (database role) NOT established" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("argv", [["factor-study", "--start", "2026-01-02", "--end", "2026-01-30"], ["research-registry"]])
+def test_the_pr8_research_commands_refuse_in_the_production_safe_mode_without_a_research_login(small, monkeypatch, capsys, argv):
+    _with_settings(monkeypatch, research_database_url=None, research_require_login=True)
+    with pytest.raises(SystemExit) as e:
+        cli.main(argv)
+    assert "refusing to run research on the application login" in str(e.value)
+    assert capsys.readouterr().out == ""  # nothing was run

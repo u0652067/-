@@ -7,12 +7,13 @@
 
 | | 條件 | 怎麼確認 |
 |---|---|---|
-| **C1** | 研究只走受控的 `ResearchSession` 路徑（含 raw_payloads、data_quality_issues 的窄介面；研究命令入口 `factor-study`、`research-registry`、`reconcile-job` 的直接入口測試；狀態：「PIT 防護未完成：資料庫端強制與資料庫角色未成立，同程序不受信任策略不受保護（應用層的時間截止已強制並有回歸測試）」） | 程式在 main 上（PIT 已合併）；`tests/test_research_boundary.py` 與 `tests/test_observed_pit.py` 在 CI／本機通過 |
+| **C1** | 研究只走受控的 `ResearchSession` 路徑（含 raw_payloads、data_quality_issues 的窄介面；研究命令入口 `factor-study`、`research-registry`、`reconcile-job` 的直接入口測試；狀態：「PIT 防護未完成：資料庫端強制與資料庫角色未成立，同程序不受信任策略不受保護；研究 CLI 在未設定研究登入時僅有應用層（C3 未成立）」） | 程式在 main 上（PIT 已合併）；`tests/test_research_boundary.py` 與 `tests/test_observed_pit.py` 在 CI／本機通過 |
 | **C2** | 正在執行的是特定的容器映像：由合併後的 main commit 建出的 `aqt-backend:main-<commit>`，基底映像以 digest 釘住，`requirements.lock` 含雜湊並以 `--require-hashes` 安裝 | `/api/health` 的 `build_commit` 與 `schema.match`；`docker image inspect` 的 revision 標籤；`pip freeze` 與鎖定檔相同 |
 | **C3** | 研究命令使用資料庫角色 `aqt_research`（沒有三張受限表的權限），而且**研究在沒有應用程式登入的環境裡執行** | 角色已建立；研究服務的環境變數只有 `AQT_RESEARCH_DATABASE_URL`；沙箱與正式環境各做過「用該登入讀三張表被資料庫拒絕」的驗證 |
 
 > **C3 的範圍（第二次更正，2026-11-07）**：提案的 `aqt_research` 角色現在對五張表——`institutional_trades`、`margin_trades`、`valuations`、`raw_payloads`、`data_quality_issues`——**完全沒有任何權限**（`backend/ops/research_role.sql`，靜態測試固定）。前一版曾對後兩張授與 SELECT，已移除。代價：應用層窄介面（`observed_payloads`、`quality_view`）透過呼叫者的連線讀這兩張表，用研究登入就會 `permission denied`，所以回測、評估、因子研究在這個角色下**全部無法執行**，直到資料庫端窄介面（`research_api` 函式，`DB_SIDE_INTERFACE_PROPOSAL.md`、`backend/alembic/proposed/0005c_research_api.py`）存在、審查、套用，而且應用程式改為呼叫它。
 > **C3 僅在「角色」與「資料庫端窄介面」兩者都真正套用後才成立。現在兩者都沒有套用，C3 不成立，資料庫端強制也不成立。**
+> 第七輪補充：在每次都新建、結束即銷毀的拋棄式 PostgreSQL 裡，以 `aqt_research` 身分連線，記錄了五張表的 `has_table_privilege` 全為 `f`、實際的 `permission denied`、三個函式只有 `EXECUTE`、回傳值符合時間與資料日期範圍（`isolation/privilege_check_output.txt`）。**這只證明提案可行，不證明 C3 成立**：沒有套用到任何真實資料庫，應用程式沒有呼叫這些函式。研究指令在未設定研究登入時只有應用層（預設）或直接拒絕（`AQT_RESEARCH_REQUIRE_LOGIN=true`），輸出一律標示「C3 未成立」。
 > 第六輪補充：提案函式（`research_api.*`）的時間截止語意（缺 cutoff 就出錯、marker 只計入 `decision_at` 之前取得的白名單 payload、品質旗標同時要求 `known_at` 與 `effective_at` 不晚於 cutoff）已在拋棄式測試資料庫中與應用層實作逐項比對，**但這只證明語意一致，不證明任何角色或權限被資料庫強制**。應用層的 `require_cutoff` 才是現在唯一的強制點，而且同程序不受信任的策略可以繞過它。
 
 ### 目前各條件的實際狀態（2026-11-06）
