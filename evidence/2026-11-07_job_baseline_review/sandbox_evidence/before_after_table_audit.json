@@ -1,0 +1,378 @@
+{
+ "after": {
+  "account_settings": {
+   "content_hash": "ac72368a586a18c19088393573ce03074b8e8a4d8c21add8729af1890a407e52",
+   "rows": 0
+  },
+  "account_settings_history": {
+   "content_hash": "ac72368a586a18c19088393573ce03074b8e8a4d8c21add8729af1890a407e52",
+   "rows": 0
+  },
+  "backtest_run_invalidations": {
+   "content_hash": "ac72368a586a18c19088393573ce03074b8e8a4d8c21add8729af1890a407e52",
+   "rows": 0
+  },
+  "backtest_runs": {
+   "content_hash": "ac72368a586a18c19088393573ce03074b8e8a4d8c21add8729af1890a407e52",
+   "rows": 0
+  },
+  "backtest_trades": {
+   "content_hash": "ac72368a586a18c19088393573ce03074b8e8a4d8c21add8729af1890a407e52",
+   "rows": 0
+  },
+  "cash_ledger": {
+   "content_hash": "ac72368a586a18c19088393573ce03074b8e8a4d8c21add8729af1890a407e52",
+   "rows": 0
+  },
+  "closed_trades": {
+   "content_hash": "ac72368a586a18c19088393573ce03074b8e8a4d8c21add8729af1890a407e52",
+   "rows": 0
+  },
+  "corporate_actions": {
+   "content_hash": "ac72368a586a18c19088393573ce03074b8e8a4d8c21add8729af1890a407e52",
+   "rows": 0
+  },
+  "daily_prices": {
+   "content_hash": "05ce591776cffc565641ea347e8700bfac62fecbae1663af0614344de7d70e00",
+   "rows": 50
+  },
+  "data_quality_issues": {
+   "content_hash": "ac72368a586a18c19088393573ce03074b8e8a4d8c21add8729af1890a407e52",
+   "rows": 0
+  },
+  "data_source_status": {
+   "content_hash": "f75972583d4f6b956a3f6ef2904d77d7dcb8a8e80597b1122d96b9fc756326a5",
+   "rows": 20
+  },
+  "equity_snapshots": {
+   "content_hash": "ac72368a586a18c19088393573ce03074b8e8a4d8c21add8729af1890a407e52",
+   "rows": 0
+  },
+  "factor_studies": {
+   "content_hash": "ac72368a586a18c19088393573ce03074b8e8a4d8c21add8729af1890a407e52",
+   "rows": 0
+  },
+  "fills": {
+   "content_hash": "ac72368a586a18c19088393573ce03074b8e8a4d8c21add8729af1890a407e52",
+   "rows": 0
+  },
+  "financial_statements": {
+   "content_hash": "ac72368a586a18c19088393573ce03074b8e8a4d8c21add8729af1890a407e52",
+   "rows": 0
+  },
+  "institutional_trades": {
+   "content_hash": "8ebd16596fb148d3cca3f9f772f1d327e2ae426958d629dbb375ba68215f9514",
+   "rows": 45
+  },
+  "intraday_quotes": {
+   "content_hash": "ac72368a586a18c19088393573ce03074b8e8a4d8c21add8729af1890a407e52",
+   "rows": 0
+  },
+  "job_reconciliations": {
+   "content_hash": "ca6465490e9e8727d818afc319d1d5f9069c688ee36e208075823a766d152fed",
+   "rows": 1
+  },
+  "job_runs": {
+   "content_hash": "1ed06a67350b75afd052df08fea6057bc910674cc0a674efcf85dce6c99d409c",
+   "rows": 6
+  },
+  "llm_calls": {
+   "content_hash": "ac72368a586a18c19088393573ce03074b8e8a4d8c21add8729af1890a407e52",
+   "rows": 0
+  },
+  "margin_trades": {
+   "content_hash": "c4f22674ee7ae6db1cac9938b6f668fdcda0ecdbdbf62b0bd07f63ef83e2a0e0",
+   "rows": 45
+  },
+  "market_indices": {
+   "content_hash": "c00e75150401172c1b661e5ecd0904abb3f59c5bc94074ddcc0a04a33cab9d1b",
+   "rows": 10
+  },
+  "market_regimes": {
+   "content_hash": "ac72368a586a18c19088393573ce03074b8e8a4d8c21add8729af1890a407e52",
+   "rows": 0
+  },
+  "monthly_revenues": {
+   "content_hash": "ac72368a586a18c19088393573ce03074b8e8a4d8c21add8729af1890a407e52",
+   "rows": 0
+  },
+  "notifications": {
+   "content_hash": "ac72368a586a18c19088393573ce03074b8e8a4d8c21add8729af1890a407e52",
+   "rows": 0
+  },
+  "order_events": {
+   "content_hash": "ac72368a586a18c19088393573ce03074b8e8a4d8c21add8729af1890a407e52",
+   "rows": 0
+  },
+  "orders": {
+   "content_hash": "ac72368a586a18c19088393573ce03074b8e8a4d8c21add8729af1890a407e52",
+   "rows": 0
+  },
+  "positions": {
+   "content_hash": "ac72368a586a18c19088393573ce03074b8e8a4d8c21add8729af1890a407e52",
+   "rows": 0
+  },
+  "raw_payloads": {
+   "content_hash": "536465c1a5326ab53489ae92a4ab8a5cbef59f0040a292326e532fd3caf546fc",
+   "rows": 120
+  },
+  "research_proposals": {
+   "content_hash": "ac72368a586a18c19088393573ce03074b8e8a4d8c21add8729af1890a407e52",
+   "rows": 0
+  },
+  "reviews": {
+   "content_hash": "ac72368a586a18c19088393573ce03074b8e8a4d8c21add8729af1890a407e52",
+   "rows": 0
+  },
+  "scan_runs": {
+   "content_hash": "ac72368a586a18c19088393573ce03074b8e8a4d8c21add8729af1890a407e52",
+   "rows": 0
+  },
+  "securities": {
+   "content_hash": "19af755c2dc8ea042f672d258e8af6c43c6d800301bf8db3053e6418f9e031ea",
+   "rows": 10
+  },
+  "sim_accounts": {
+   "content_hash": "ac72368a586a18c19088393573ce03074b8e8a4d8c21add8729af1890a407e52",
+   "rows": 0
+  },
+  "stock_scores": {
+   "content_hash": "ac72368a586a18c19088393573ce03074b8e8a4d8c21add8729af1890a407e52",
+   "rows": 0
+  },
+  "strategies": {
+   "content_hash": "ac72368a586a18c19088393573ce03074b8e8a4d8c21add8729af1890a407e52",
+   "rows": 0
+  },
+  "strategy_stage_changes": {
+   "content_hash": "ac72368a586a18c19088393573ce03074b8e8a4d8c21add8729af1890a407e52",
+   "rows": 0
+  },
+  "strategy_versions": {
+   "content_hash": "ac72368a586a18c19088393573ce03074b8e8a4d8c21add8729af1890a407e52",
+   "rows": 0
+  },
+  "system_logs": {
+   "content_hash": "ac72368a586a18c19088393573ce03074b8e8a4d8c21add8729af1890a407e52",
+   "rows": 0
+  },
+  "system_state": {
+   "content_hash": "ac72368a586a18c19088393573ce03074b8e8a4d8c21add8729af1890a407e52",
+   "rows": 0
+  },
+  "technical_indicators": {
+   "content_hash": "f644820ec85a15b86b821588c4f6459ebcb70fef5749ac6d7d2efe3fa24f438a",
+   "rows": 45
+  },
+  "trade_decisions": {
+   "content_hash": "ac72368a586a18c19088393573ce03074b8e8a4d8c21add8729af1890a407e52",
+   "rows": 0
+  },
+  "trading_calendar": {
+   "content_hash": "41974bc881f04a5c11d1835bb4449df1ecb9d5d7b1e4092cfe0bb675ea682bad",
+   "rows": 10
+  },
+  "trading_restrictions": {
+   "content_hash": "ac72368a586a18c19088393573ce03074b8e8a4d8c21add8729af1890a407e52",
+   "rows": 0
+  },
+  "valuations": {
+   "content_hash": "caa8c027af3f8f05493b2ec563bb8ed0861b36c10ce7bbaa0b2371497f21ea68",
+   "rows": 45
+  }
+ },
+ "before": {
+  "account_settings": {
+   "content_hash": "ac72368a586a18c19088393573ce03074b8e8a4d8c21add8729af1890a407e52",
+   "rows": 0
+  },
+  "account_settings_history": {
+   "content_hash": "ac72368a586a18c19088393573ce03074b8e8a4d8c21add8729af1890a407e52",
+   "rows": 0
+  },
+  "backtest_run_invalidations": {
+   "content_hash": "ac72368a586a18c19088393573ce03074b8e8a4d8c21add8729af1890a407e52",
+   "rows": 0
+  },
+  "backtest_runs": {
+   "content_hash": "ac72368a586a18c19088393573ce03074b8e8a4d8c21add8729af1890a407e52",
+   "rows": 0
+  },
+  "backtest_trades": {
+   "content_hash": "ac72368a586a18c19088393573ce03074b8e8a4d8c21add8729af1890a407e52",
+   "rows": 0
+  },
+  "cash_ledger": {
+   "content_hash": "ac72368a586a18c19088393573ce03074b8e8a4d8c21add8729af1890a407e52",
+   "rows": 0
+  },
+  "closed_trades": {
+   "content_hash": "ac72368a586a18c19088393573ce03074b8e8a4d8c21add8729af1890a407e52",
+   "rows": 0
+  },
+  "corporate_actions": {
+   "content_hash": "ac72368a586a18c19088393573ce03074b8e8a4d8c21add8729af1890a407e52",
+   "rows": 0
+  },
+  "daily_prices": {
+   "content_hash": "05ce591776cffc565641ea347e8700bfac62fecbae1663af0614344de7d70e00",
+   "rows": 50
+  },
+  "data_quality_issues": {
+   "content_hash": "ac72368a586a18c19088393573ce03074b8e8a4d8c21add8729af1890a407e52",
+   "rows": 0
+  },
+  "data_source_status": {
+   "content_hash": "f75972583d4f6b956a3f6ef2904d77d7dcb8a8e80597b1122d96b9fc756326a5",
+   "rows": 20
+  },
+  "equity_snapshots": {
+   "content_hash": "ac72368a586a18c19088393573ce03074b8e8a4d8c21add8729af1890a407e52",
+   "rows": 0
+  },
+  "factor_studies": {
+   "content_hash": "ac72368a586a18c19088393573ce03074b8e8a4d8c21add8729af1890a407e52",
+   "rows": 0
+  },
+  "fills": {
+   "content_hash": "ac72368a586a18c19088393573ce03074b8e8a4d8c21add8729af1890a407e52",
+   "rows": 0
+  },
+  "financial_statements": {
+   "content_hash": "ac72368a586a18c19088393573ce03074b8e8a4d8c21add8729af1890a407e52",
+   "rows": 0
+  },
+  "institutional_trades": {
+   "content_hash": "8ebd16596fb148d3cca3f9f772f1d327e2ae426958d629dbb375ba68215f9514",
+   "rows": 45
+  },
+  "intraday_quotes": {
+   "content_hash": "ac72368a586a18c19088393573ce03074b8e8a4d8c21add8729af1890a407e52",
+   "rows": 0
+  },
+  "job_reconciliations": {
+   "content_hash": "ac72368a586a18c19088393573ce03074b8e8a4d8c21add8729af1890a407e52",
+   "rows": 0
+  },
+  "job_runs": {
+   "content_hash": "1ed06a67350b75afd052df08fea6057bc910674cc0a674efcf85dce6c99d409c",
+   "rows": 6
+  },
+  "llm_calls": {
+   "content_hash": "ac72368a586a18c19088393573ce03074b8e8a4d8c21add8729af1890a407e52",
+   "rows": 0
+  },
+  "margin_trades": {
+   "content_hash": "c4f22674ee7ae6db1cac9938b6f668fdcda0ecdbdbf62b0bd07f63ef83e2a0e0",
+   "rows": 45
+  },
+  "market_indices": {
+   "content_hash": "c00e75150401172c1b661e5ecd0904abb3f59c5bc94074ddcc0a04a33cab9d1b",
+   "rows": 10
+  },
+  "market_regimes": {
+   "content_hash": "ac72368a586a18c19088393573ce03074b8e8a4d8c21add8729af1890a407e52",
+   "rows": 0
+  },
+  "monthly_revenues": {
+   "content_hash": "ac72368a586a18c19088393573ce03074b8e8a4d8c21add8729af1890a407e52",
+   "rows": 0
+  },
+  "notifications": {
+   "content_hash": "ac72368a586a18c19088393573ce03074b8e8a4d8c21add8729af1890a407e52",
+   "rows": 0
+  },
+  "order_events": {
+   "content_hash": "ac72368a586a18c19088393573ce03074b8e8a4d8c21add8729af1890a407e52",
+   "rows": 0
+  },
+  "orders": {
+   "content_hash": "ac72368a586a18c19088393573ce03074b8e8a4d8c21add8729af1890a407e52",
+   "rows": 0
+  },
+  "positions": {
+   "content_hash": "ac72368a586a18c19088393573ce03074b8e8a4d8c21add8729af1890a407e52",
+   "rows": 0
+  },
+  "raw_payloads": {
+   "content_hash": "536465c1a5326ab53489ae92a4ab8a5cbef59f0040a292326e532fd3caf546fc",
+   "rows": 120
+  },
+  "research_proposals": {
+   "content_hash": "ac72368a586a18c19088393573ce03074b8e8a4d8c21add8729af1890a407e52",
+   "rows": 0
+  },
+  "reviews": {
+   "content_hash": "ac72368a586a18c19088393573ce03074b8e8a4d8c21add8729af1890a407e52",
+   "rows": 0
+  },
+  "scan_runs": {
+   "content_hash": "ac72368a586a18c19088393573ce03074b8e8a4d8c21add8729af1890a407e52",
+   "rows": 0
+  },
+  "securities": {
+   "content_hash": "19af755c2dc8ea042f672d258e8af6c43c6d800301bf8db3053e6418f9e031ea",
+   "rows": 10
+  },
+  "sim_accounts": {
+   "content_hash": "ac72368a586a18c19088393573ce03074b8e8a4d8c21add8729af1890a407e52",
+   "rows": 0
+  },
+  "stock_scores": {
+   "content_hash": "ac72368a586a18c19088393573ce03074b8e8a4d8c21add8729af1890a407e52",
+   "rows": 0
+  },
+  "strategies": {
+   "content_hash": "ac72368a586a18c19088393573ce03074b8e8a4d8c21add8729af1890a407e52",
+   "rows": 0
+  },
+  "strategy_stage_changes": {
+   "content_hash": "ac72368a586a18c19088393573ce03074b8e8a4d8c21add8729af1890a407e52",
+   "rows": 0
+  },
+  "strategy_versions": {
+   "content_hash": "ac72368a586a18c19088393573ce03074b8e8a4d8c21add8729af1890a407e52",
+   "rows": 0
+  },
+  "system_logs": {
+   "content_hash": "ac72368a586a18c19088393573ce03074b8e8a4d8c21add8729af1890a407e52",
+   "rows": 0
+  },
+  "system_state": {
+   "content_hash": "ac72368a586a18c19088393573ce03074b8e8a4d8c21add8729af1890a407e52",
+   "rows": 0
+  },
+  "technical_indicators": {
+   "content_hash": "f644820ec85a15b86b821588c4f6459ebcb70fef5749ac6d7d2efe3fa24f438a",
+   "rows": 45
+  },
+  "trade_decisions": {
+   "content_hash": "ac72368a586a18c19088393573ce03074b8e8a4d8c21add8729af1890a407e52",
+   "rows": 0
+  },
+  "trading_calendar": {
+   "content_hash": "41974bc881f04a5c11d1835bb4449df1ecb9d5d7b1e4092cfe0bb675ea682bad",
+   "rows": 10
+  },
+  "trading_restrictions": {
+   "content_hash": "ac72368a586a18c19088393573ce03074b8e8a4d8c21add8729af1890a407e52",
+   "rows": 0
+  },
+  "valuations": {
+   "content_hash": "caa8c027af3f8f05493b2ec563bb8ed0861b36c10ce7bbaa0b2371497f21ea68",
+   "rows": 45
+  }
+ },
+ "compare": {
+  "identical": false,
+  "new_tables": [],
+  "problems": [
+   "job_reconciliations: rows 0 -> 1"
+  ],
+  "rows_compared": 406,
+  "tables_compared": 45
+ },
+ "tables_changed": [
+  "job_reconciliations"
+ ]
+}

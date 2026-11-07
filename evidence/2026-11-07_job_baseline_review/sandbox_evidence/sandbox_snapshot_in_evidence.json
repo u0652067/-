@@ -1,0 +1,61 @@
+{
+ "canonical_body": "{\"data_date\":\"2024-01-05\",\"dataset_scope\":[{\"dataset\":\"tpex_institutional\",\"payload_sha256\":\"0a48632687fb72aa33087e8c6fa99f6160830f78d0b2ca450a0d291a8247dc4a\",\"raw_payload_id\":98},{\"dataset\":\"tpex_margin\",\"payload_sha256\":\"abd1845dfa5980b7d9f5ffbc1ef0b4e67168ab963e6c437cc02bb4a0b7a0f5b5\",\"raw_payload_id\":99},{\"dataset\":\"tpex_quotes\",\"payload_sha256\":\"68c632638ca97f96eb5a80e51d9970acb30c63587c93c5b6f8fa82327019080e\",\"raw_payload_id\":94},{\"dataset\":\"tpex_valuation\",\"payload_sha256\":\"c846124d56ca12d715b180b79bd46c1cece0e2ad1197460df6c83726438d0977\",\"raw_payload_id\":100},{\"dataset\":\"twse_institutional\",\"payload_sha256\":\"20e8a1a23ccfbca85842ee6d6788670046a68f81211625eed76fbf0e0fdbcbef\",\"raw_payload_id\":95},{\"dataset\":\"twse_margin\",\"payload_sha256\":\"8bd44142d2ea53a7cca9b5bde544e6c8bb30b94855c3cb7a2e4267ee8d87bdd2\",\"raw_payload_id\":96},{\"dataset\":\"twse_quotes\",\"payload_sha256\":\"4d2519a2d47f2ead2a0aba84204b898d4a6c3902fefe89686d0c6f785a237d56\",\"raw_payload_id\":93},{\"dataset\":\"twse_valuation\",\"payload_sha256\":\"754bd697c272d7e5265f3a4894ea7005d3cca036923f5219210803144eb0d5b0\",\"raw_payload_id\":97}],\"datasets_without_payload\":[],\"end_state\":\"UNFINISHED\",\"job_name\":\"daily_update\",\"job_run_id\":5,\"params\":{\"date\":\"2024-01-05\"},\"result\":{},\"schema\":\"aqt.job_run_snapshot/1\",\"started_at\":\"2026-11-07T13:16:21.598201Z\",\"status\":\"RUNNING\"}",
+ "evidence_sha256": "9cf47d7b223956eba9017db717a41594022ad24a3788f2adcd39b6e814c638d0",
+ "job_run_snapshot": {
+  "data_date": "2024-01-05",
+  "dataset_scope": [
+   {
+    "dataset": "tpex_institutional",
+    "payload_sha256": "0a48632687fb72aa33087e8c6fa99f6160830f78d0b2ca450a0d291a8247dc4a",
+    "raw_payload_id": 98
+   },
+   {
+    "dataset": "tpex_margin",
+    "payload_sha256": "abd1845dfa5980b7d9f5ffbc1ef0b4e67168ab963e6c437cc02bb4a0b7a0f5b5",
+    "raw_payload_id": 99
+   },
+   {
+    "dataset": "tpex_quotes",
+    "payload_sha256": "68c632638ca97f96eb5a80e51d9970acb30c63587c93c5b6f8fa82327019080e",
+    "raw_payload_id": 94
+   },
+   {
+    "dataset": "tpex_valuation",
+    "payload_sha256": "c846124d56ca12d715b180b79bd46c1cece0e2ad1197460df6c83726438d0977",
+    "raw_payload_id": 100
+   },
+   {
+    "dataset": "twse_institutional",
+    "payload_sha256": "20e8a1a23ccfbca85842ee6d6788670046a68f81211625eed76fbf0e0fdbcbef",
+    "raw_payload_id": 95
+   },
+   {
+    "dataset": "twse_margin",
+    "payload_sha256": "8bd44142d2ea53a7cca9b5bde544e6c8bb30b94855c3cb7a2e4267ee8d87bdd2",
+    "raw_payload_id": 96
+   },
+   {
+    "dataset": "twse_quotes",
+    "payload_sha256": "4d2519a2d47f2ead2a0aba84204b898d4a6c3902fefe89686d0c6f785a237d56",
+    "raw_payload_id": 93
+   },
+   {
+    "dataset": "twse_valuation",
+    "payload_sha256": "754bd697c272d7e5265f3a4894ea7005d3cca036923f5219210803144eb0d5b0",
+    "raw_payload_id": 97
+   }
+  ],
+  "datasets_without_payload": [],
+  "end_state": "UNFINISHED",
+  "job_name": "daily_update",
+  "job_run_id": 5,
+  "params": {
+   "date": "2024-01-05"
+  },
+  "result": {},
+  "schema": "aqt.job_run_snapshot/1",
+  "started_at": "2026-11-07T13:16:21.598201Z",
+  "status": "RUNNING"
+ },
+ "job_run_snapshot_sha256": "1bf065a8fde40bf06dc9c4e6001e89ec8aadb1279a40413d924e7c8e140b7dd1"
+}

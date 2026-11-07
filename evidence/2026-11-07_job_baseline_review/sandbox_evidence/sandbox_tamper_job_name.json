@@ -1,0 +1,60 @@
+{
+ "audit": {
+  "current_sha256": "2055ab1e215551f30de11f042f7804b0ff4aeb3e72a5e3d65ae7f0d4e00ab885",
+  "data_date": "2024-01-05",
+  "differing_fields": [
+   "job_name"
+  ],
+  "expected_sha256": "35511b409b24976e0406174cada68ebc138029936e379967ff81dbd0620f9eab",
+  "state": "MISMATCH",
+  "usable": false,
+  "why": "the job-run fields the reconciliation relied on have changed since it was recorded"
+ },
+ "database_accepted_the_update": true,
+ "end_dates_usable": {
+  "2024-01-02": true,
+  "2024-01-03": true,
+  "2024-01-04": true,
+  "2024-01-05": false,
+  "2024-01-08": false
+ },
+ "gaps": [
+  "RECONCILIATION_SNAPSHOT_MISMATCH job 5 (2024-01-05): MISMATCH; the day is unusable"
+ ],
+ "job_row_after": [
+  "5",
+  "sync_securities",
+  "RUNNING",
+  "2026-11-07 13:16:29.427224+00:00",
+  "None",
+  "{\"date\": \"2024-01-05\"}",
+  "{}",
+  "None"
+ ],
+ "job_row_before": [
+  "5",
+  "daily_update",
+  "RUNNING",
+  "2026-11-07 13:16:29.427224+00:00",
+  "None",
+  "{\"date\": \"2024-01-05\"}",
+  "{}",
+  "None"
+ ],
+ "reconciliation_rows_unchanged": true,
+ "statements_issued_by_the_check": {
+  "DELETE": 0,
+  "INSERT": 3,
+  "SELECT": 81,
+  "UPDATE": 0
+ },
+ "tables_changed_by_integrity_and_readiness": [
+  "system_state"
+ ],
+ "tables_changed_by_the_tamper": [
+  "job_runs"
+ ],
+ "tamper_sql": "UPDATE job_runs SET job_name='sync_securities' WHERE id=:j",
+ "technical_backtest_ready": false,
+ "technical_ready_through": "2024-01-04"
+}

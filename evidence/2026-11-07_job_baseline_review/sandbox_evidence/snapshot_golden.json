@@ -1,0 +1,5 @@
+{
+ "canonical_body": "{\"data_date\":\"2026-11-02\",\"dataset_scope\":[{\"dataset\":\"tpex_quotes\",\"payload_sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"raw_payload_id\":15732},{\"dataset\":\"twse_quotes\",\"payload_sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"raw_payload_id\":15731}],\"datasets_without_payload\":[\"twse_valuation\"],\"end_state\":\"UNFINISHED\",\"job_name\":\"daily_update\",\"job_run_id\":2065,\"params\":{\"date\":\"2026-11-02\"},\"result\":{},\"schema\":\"aqt.job_run_snapshot/1\",\"started_at\":\"2026-11-02T14:15:00.198818Z\",\"status\":\"RUNNING\"}",
+ "schema": "aqt.job_run_snapshot/1",
+ "sha256": "319a1a21c0eff87e4069e64601a60e24330373a5449d9a7b001508fbca7f1c5a"
+}

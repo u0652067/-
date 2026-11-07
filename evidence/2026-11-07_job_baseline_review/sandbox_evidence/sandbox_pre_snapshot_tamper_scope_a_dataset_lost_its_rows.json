@@ -1,0 +1,12 @@
+{
+ "first_sight_view": {
+  "outcome": "DATA_INCOMPLETE",
+  "snapshot_sha256": "14be3a577ae4fd72",
+  "verification_ran": true
+ },
+ "message": "job 5 or its data scope is not what the immutable baseline says; nothing was written. Differs in: datasets.tpex_margin.stored_rows, datasets.tpex_margin.stored_rows_from_this_payload, datasets.tpex_margin.value_mismatches, datasets.tpex_margin.ok, datasets.twse_margin.stored_rows, datasets.twse_margin.stored_rows_from_this_payload, datasets.twse_margin.value_mismatches, datasets.twse_margin.ok, to",
+ "no_table_changed_by_the_attempt": true,
+ "reconciliation_rows": 0,
+ "record_refused": true,
+ "tamper_sql": "DELETE FROM margin_trades WHERE trade_date=:d"
+}
