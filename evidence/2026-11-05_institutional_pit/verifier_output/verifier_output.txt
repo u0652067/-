@@ -1,19 +1,20 @@
 PIT review package verifier (independent, read-only)
 zip      : E:\自我成長股票分析\data\reports\PIT_institutional_review.zip
-zip size : 2461221
-zip SHA-256 : a8a86d22a30e457aa7fdd59e8d5b6e1a8506599bc460723863097f1f412b9835
-commit   : 300e909daeb426b3c1cc49f6711e28d4794ba550
+zip size : 3253270
+zip SHA-256 : 87d152182a0b435771ec6d99d169f6139d0698e3c6dfe09fc249f3262ee77844
+commit   : 8f0b6bf3d881c08c83867f10249aa5ff710eb8ff
 python   : 3.12.10  isolated=1
 
 [PASS] zip CRC (testzip)
-[PASS] no duplicate member names  -- 307 members
+[PASS] no duplicate member names  -- 391 members
 
 == files expected by each rule
-   02_changed_files (git diff --name-only origin/main...commit): expected 216, present 216
-   24_seed_runs_v7 (git ls-tree): expected 32, present 32
-   29_isolation (git ls-tree): expected 5, present 5
-   23_integration_pit2 (git ls-tree): expected 12, present 12
-   27_code (fixed list of 14): expected 14, present 14
+   02_changed_files (git diff --name-only origin/main...commit): expected 248, present 248
+   24_seed_runs_v8 (git ls-tree): expected 24, present 24
+   30_previous_rounds (git ls-tree): expected 53, present 53
+   29_isolation (git ls-tree): expected 6, present 6
+   23_integration_pit2 (git ls-tree): expected 14, present 14
+   27_code (fixed list of 18): expected 18, present 18
    top-level documents and evidence (fixed list): expected 23, present 23
    14_proposed_migration_0005b.py: expected 1, present 1
    01 diff: expected 0, present 0
@@ -22,27 +23,27 @@ python   : 3.12.10  isolated=1
    generated members with no source to compare: ['README.md', 'REVIEW_SUMMARY.md', 'SHA256SUMS.txt'] (listed, hashed, not blob-compared)
 
 == byte-for-byte comparison with the git blob at the commit
-[PASS] 303 members are byte-identical to their git blob  -- differing=[]
-[PASS] 01 diff equals a freshly generated `git diff origin/main...commit`  -- 5373297 bytes
-   list written: C:\Users\ak870\AppData\Local\Temp\verifier_run6c\blob_identical_files.txt (303 entries)
+[PASS] 387 members are byte-identical to their git blob  -- differing=[]
+[PASS] 01 diff equals a freshly generated `git diff origin/main...commit`  -- 6585999 bytes
+   list written: C:\Users\ak870\AppData\Local\Temp\verifier_run7b\blob_identical_files.txt (387 entries)
 
 == SHA256SUMS.txt inside the zip, compared with the recomputed hashes
 [PASS] SHA256SUMS.txt matches the recomputed hash of every member  -- wrong=[] unlisted=[] not-in-zip=[]
 
 == test outputs (five seeds, PIT and integration)
-[PASS] pit seed=unset: summary line, no FAILED/ERROR/SKIPPED lines  -- summary=401 passed, 1 warning in 322.51s (0:05:22) PASSED-lines=401 bad=0
-[PASS] pit seed=0: summary line, no FAILED/ERROR/SKIPPED lines  -- summary=401 passed, 1 warning in 328.20s (0:05:28) PASSED-lines=401 bad=0
-[PASS] pit seed=1: summary line, no FAILED/ERROR/SKIPPED lines  -- summary=401 passed, 1 warning in 334.21s (0:05:34) PASSED-lines=401 bad=0
-[PASS] pit seed=15: summary line, no FAILED/ERROR/SKIPPED lines  -- summary=401 passed, 1 warning in 332.21s (0:05:32) PASSED-lines=401 bad=0
-[PASS] pit seed=39: summary line, no FAILED/ERROR/SKIPPED lines  -- summary=401 passed, 1 warning in 318.93s (0:05:18) PASSED-lines=401 bad=0
-[PASS] pit: the five seeds ran the same 401 tests
-[PASS] integ seed=unset: summary line, no FAILED/ERROR/SKIPPED lines  -- summary=484 passed, 1 warning in 538.42s (0:08:58) PASSED-lines=484 bad=0
-[PASS] integ seed=0: summary line, no FAILED/ERROR/SKIPPED lines  -- summary=484 passed, 1 warning in 531.92s (0:08:51) PASSED-lines=484 bad=0
-[PASS] integ seed=1: summary line, no FAILED/ERROR/SKIPPED lines  -- summary=484 passed, 1 warning in 457.37s (0:07:37) PASSED-lines=484 bad=0
-[PASS] integ seed=15: summary line, no FAILED/ERROR/SKIPPED lines  -- summary=484 passed, 1 warning in 568.41s (0:09:28) PASSED-lines=484 bad=0
-[PASS] integ seed=39: summary line, no FAILED/ERROR/SKIPPED lines  -- summary=484 passed, 1 warning in 551.05s (0:09:11) PASSED-lines=484 bad=0
-[PASS] integ: the five seeds ran the same 484 tests
-[PASS] every PIT test is also in the integration run (PIT minus integration is empty)  -- pit-only=0 integration-only=83
+[PASS] pit seed=unset: summary line, no FAILED/ERROR/SKIPPED lines  -- summary=438 passed, 1 warning in 336.96s (0:05:36) PASSED-lines=438 bad=0
+[PASS] pit seed=0: summary line, no FAILED/ERROR/SKIPPED lines  -- summary=438 passed, 1 warning in 361.30s (0:06:01) PASSED-lines=438 bad=0
+[PASS] pit seed=1: summary line, no FAILED/ERROR/SKIPPED lines  -- summary=438 passed, 1 warning in 370.14s (0:06:10) PASSED-lines=438 bad=0
+[PASS] pit seed=15: summary line, no FAILED/ERROR/SKIPPED lines  -- summary=438 passed, 1 warning in 361.38s (0:06:01) PASSED-lines=438 bad=0
+[PASS] pit seed=39: summary line, no FAILED/ERROR/SKIPPED lines  -- summary=438 passed, 1 warning in 338.92s (0:05:38) PASSED-lines=438 bad=0
+[PASS] pit: the five seeds ran the same 438 tests
+[PASS] integ seed=unset: summary line, no FAILED/ERROR/SKIPPED lines  -- summary=525 passed, 1 warning in 560.76s (0:09:20) PASSED-lines=525 bad=0
+[PASS] integ seed=0: summary line, no FAILED/ERROR/SKIPPED lines  -- summary=525 passed, 1 warning in 594.04s (0:09:54) PASSED-lines=525 bad=0
+[PASS] integ seed=1: summary line, no FAILED/ERROR/SKIPPED lines  -- summary=525 passed, 1 warning in 568.62s (0:09:28) PASSED-lines=525 bad=0
+[PASS] integ seed=15: summary line, no FAILED/ERROR/SKIPPED lines  -- summary=525 passed, 1 warning in 555.11s (0:09:15) PASSED-lines=525 bad=0
+[PASS] integ seed=39: summary line, no FAILED/ERROR/SKIPPED lines  -- summary=525 passed, 1 warning in 522.29s (0:08:42) PASSED-lines=525 bad=0
+[PASS] integ: the five seeds ran the same 525 tests
+[PASS] every PIT test is also in the integration run (PIT minus integration is empty)  -- pit-only=0 integration-only=87
 [PASS] the stored 10_ output equals seed=unset PIT output
 
 == proposed research role (27_code/ops/research_role.sql inside the zip)
@@ -51,7 +52,7 @@ python   : 3.12.10  isolated=1
 [PASS] no blanket 'ALL TABLES' grant
 
 == temporary integration worktree
-[PASS] integration HEAD is 847a4457798541acfa3126255f3ba088c805075a  -- 847a4457798541acfa3126255f3ba088c805075a
+[PASS] integration HEAD is 24b54d0f6da029dad8a09c86d47005e64f4dd101  -- 24b54d0f6da029dad8a09c86d47005e64f4dd101
 [PASS] integration worktree is clean (tracked and untracked, ignored files excluded)
 [PASS] integration branch is tmp/integ-pit2
 [PASS] step 3 merge parents are PR #9 85f9457 and PIT b2f7b91  -- ['85f9457', 'b2f7b91']
@@ -60,18 +61,23 @@ python   : 3.12.10  isolated=1
 [PASS] step 5 merge 1456b7b has parents 4d11b6e and PIT 79860d3  -- ['4d11b6e', '79860d3']
 [PASS] fix-up 2 commit 939c3be has parent 1456b7b
 [PASS] step 6 merge 8055ad6 has parents 939c3be and PIT 9a086b3  -- ['939c3be', '9a086b3']
-[PASS] fix-up 3 (the integration HEAD) has parent 8055ad6
+[PASS] fix-up 3 847a445 has parent 8055ad6
+[PASS] step 7 merge c59d3ee has parents 847a445 and PIT 28d7658  -- ['847a445', '28d7658']
+[PASS] fix-up 4 067a3e6 has parent c59d3ee
+[PASS] step 8 merge (the integration HEAD) has parents 067a3e6 and PIT 96f0c06  -- ['067a3e6', '96f0c06']
 [PASS] PR #9 contains PR #7 (fast-forward order is real)
 [PASS] merge-base of both steps is main cbd07ba
 [PASS] fix-up patch regenerated from git equals the stored patch (after CRLF/BOM normalisation)  -- regenerated sha256=32d956d4b6ee487512f2cfc14581669bc82381ddf0be6fae86b2a4d77392aade stored(as-is)=9c83bcc7a1a4663a0049cc57f932113641e9b4e2759c7c24b53f84de199a3324 stored(normalised)=32d956d4b6ee487512f2cfc14581669bc82381ddf0be6fae86b2a4d77392aade
 [PASS] stored patch file SHA-256 is 9c83bcc7a1a4663a0049cc57f932113641e9b4e2759c7c24b53f84de199a3324
 [PASS] fix-up 2 patch regenerated from git equals the stored patch (after CRLF/BOM normalisation)  -- regenerated sha256=c607510b0351ef050691dede21ca4da06f4d1cc33dc063d989642d79aa13d6da stored(as-is)=c607510b0351ef050691dede21ca4da06f4d1cc33dc063d989642d79aa13d6da
 [PASS] fix-up 3 patch regenerated from git equals the stored patch (after CRLF/BOM normalisation)  -- regenerated sha256=69bebf2113958eec2bab41af83ecf6e76cf17313250933e53b44df4e4dca59d7 stored(as-is)=69bebf2113958eec2bab41af83ecf6e76cf17313250933e53b44df4e4dca59d7
+[PASS] fix-up 4 patch regenerated from git equals the stored patch (after CRLF/BOM normalisation)  -- regenerated sha256=48da492175946c7c2053dbed8c7ac087482b151a9cacf4ac1be093f7de051a8f stored(as-is)=48da492175946c7c2053dbed8c7ac087482b151a9cacf4ac1be093f7de051a8f
 [PASS] the integration CLI entry test file in the zip equals the one in the integration worktree
 [PASS] conflict resolution step3_PIT regenerated from `git show --cc` equals the stored copy  -- regenerated=448e3c56062444f2 stored=448e3c56062444f2
 [PASS] conflict resolution step4_PR8 regenerated from `git show --cc` equals the stored copy  -- regenerated=669c3c76d3264098 stored=669c3c76d3264098
 [PASS] conflict resolution step5_PIT2 regenerated from `git show --cc` equals the stored copy  -- regenerated=8cd54216dad1c7bc stored=8cd54216dad1c7bc
 [PASS] conflict resolution step6_PIT3 regenerated from `git show --cc` equals the stored copy  -- regenerated=19059fc5c59e73e7 stored=19059fc5c59e73e7
+[PASS] conflict resolution step7_PIT4 regenerated from `git show --cc` equals the stored copy  -- regenerated=be9748f184022f25 stored=be9748f184022f25
 
 == 'unchanged versus the PR' claims (recomputed in the integration worktree)
 [PASS] scripts/ is identical to PR #7 972d9e7
@@ -89,13 +95,28 @@ python   : 3.12.10  isolated=1
 [PASS] E:/aqt-integ still has exactly its 10 uncommitted modifications (and nothing else)  -- 10 entries
    read-only: git status/diff/rev-parse/show/ls-tree/log/merge-base only
 
+== privilege evidence (29_isolation/privilege_check_output.txt inside the zip, re-read independently)
+[PASS] the privilege check output exists, ends with ALL CHECKS PASSED, has no FAIL line
+[PASS] institutional_trades: every privilege of aqt_research is `f` in the output  -- ('f', 'f', 'f', 'f', 'f', 'f', 'f')
+[PASS] institutional_trades: SELECT and INSERT really got `permission denied`
+[PASS] margin_trades: every privilege of aqt_research is `f` in the output  -- ('f', 'f', 'f', 'f', 'f', 'f', 'f')
+[PASS] margin_trades: SELECT and INSERT really got `permission denied`
+[PASS] valuations: every privilege of aqt_research is `f` in the output  -- ('f', 'f', 'f', 'f', 'f', 'f', 'f')
+[PASS] valuations: SELECT and INSERT really got `permission denied`
+[PASS] raw_payloads: every privilege of aqt_research is `f` in the output  -- ('f', 'f', 'f', 'f', 'f', 'f', 'f')
+[PASS] raw_payloads: SELECT and INSERT really got `permission denied`
+[PASS] data_quality_issues: every privilege of aqt_research is `f` in the output  -- ('f', 'f', 'f', 'f', 'f', 'f', 'f')
+[PASS] data_quality_issues: SELECT and INSERT really got `permission denied`
+[PASS] the output says it does NOT establish C3 and that nothing was applied to a real database
+[PASS] the output shows the project removed with no container, volume or network left
+[PASS] .env.example (a changed file in the zip) documents AQT_RESEARCH_REQUIRE_LOGIN and says application layer only / C3
+
 == isolation of the test runs (recomputed from the matrix logs inside the zip)
 [PASS] pit: five completed runs, five different compose projects named aqtiso-pit-<seed>  -- ['aqtiso-pit-unset', 'aqtiso-pit-0', 'aqtiso-pit-1', 'aqtiso-pit-15', 'aqtiso-pit-39']
 [PASS] pit: five different database containers, each named after its own project  -- ['aqtiso-pit-unset-testdb-1', 'aqtiso-pit-0-testdb-1', 'aqtiso-pit-1-testdb-1', 'aqtiso-pit-15-testdb-1', 'aqtiso-pit-39-testdb-1']
 [PASS] pit: every run exited 0 and left no container behind after `down`  -- [('0', '0'), ('0', '0'), ('0', '0'), ('0', '0'), ('0', '0')]
-   integ: interrupted attempts (started, never completed, cleaned up and rerun; listed, not counted): ['aqtiso-integ-15']
-[PASS] integ: five completed runs, five different compose projects named aqtiso-integ-<seed>  -- ['aqtiso-integ-unset', 'aqtiso-integ-0', 'aqtiso-integ-1', 'aqtiso-integ-15-retry', 'aqtiso-integ-39']
-[PASS] integ: five different database containers, each named after its own project  -- ['aqtiso-integ-unset-testdb-1', 'aqtiso-integ-0-testdb-1', 'aqtiso-integ-1-testdb-1', 'aqtiso-integ-15-retry-testdb-1', 'aqtiso-integ-39-testdb-1']
+[PASS] integ: five completed runs, five different compose projects named aqtiso-integ-<seed>  -- ['aqtiso-integ-unset', 'aqtiso-integ-0', 'aqtiso-integ-1', 'aqtiso-integ-15', 'aqtiso-integ-39']
+[PASS] integ: five different database containers, each named after its own project  -- ['aqtiso-integ-unset-testdb-1', 'aqtiso-integ-0-testdb-1', 'aqtiso-integ-1-testdb-1', 'aqtiso-integ-15-testdb-1', 'aqtiso-integ-39-testdb-1']
 [PASS] integ: every run exited 0 and left no container behind after `down`  -- [('0', '0'), ('0', '0'), ('0', '0'), ('0', '0'), ('0', '0')]
 [PASS] PIT and integration did not share a project or a database container
 [PASS] no run used the shared production-named test database aqt-testdb-1 or the project `aqt`

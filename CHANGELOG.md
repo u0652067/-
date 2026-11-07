@@ -8,6 +8,7 @@
 - 新測試：`test_pit_window.py`、`test_research_login_modes.py`、`test_privilege_check_script.py`；整合：`test_integration_cli_entries.py` 增至 11 項。三種變異檢查。
 - 整合（`E:/aqt-integ-pit2`）：步驟 7（PIT `28d7658`，2 個衝突）、修補 4、步驟 8（PIT `96f0c06`，無衝突）。
 - 測試：PIT 438 passed、整合 525 passed，各以未設定／0／1／15／39 五個獨立專案執行，全部完整完成。先前的 deadlock、失敗與中斷證據全部保留。
+- zip SHA-256 `87d15218…e77844`（建置 commit `8f0b6bf`）；獨立 verifier 全部通過（387 項 blob 相同，零 MISSING／EXTRA；權限證據、隔離與正式容器檢查通過）。verifier 又抓到我一個錯誤（測試檔副本結尾換行），已修正。
 
 ## [未發布] — 2026-11-07 — 時間截止必填、隔離測試（本機分支，風險未關閉）
 - 狀態：PIT 防護未完成：資料庫端強制與資料庫角色未成立，同程序不受信任策略不受保護（應用層的時間截止已強制並有回歸測試）。**C3 與資料庫端強制仍未成立；同程序不受信任策略仍不受保護。**
