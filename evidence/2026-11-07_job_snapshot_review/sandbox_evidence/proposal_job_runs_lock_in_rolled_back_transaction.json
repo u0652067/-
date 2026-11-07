@@ -1,0 +1,20 @@
+{
+ "NOT_APPLIED": true,
+ "committed_database_afterwards": {
+  "aqt_job_runs_functions": [],
+  "job_reconciliations_rows": 0,
+  "job_runs_triggers": []
+ },
+ "results": {
+  "delete": "job_runs is history: DELETE of job 7 refused",
+  "frozen_after_reconciliation_result": "job 5 has a reconciliation: its row is frozen",
+  "frozen_after_reconciliation_status": "job 5 has a reconciliation: its row is frozen",
+  "identity_params": "job_runs identity (id, job_name, started_at, params) of job 5 never changes",
+  "identity_started_at": "job_runs identity (id, job_name, started_at, params) of job 5 never changes",
+  "leave_running_without_finished_at": "job 5 cannot leave RUNNING without finished_at",
+  "real_lifecycle_insert_then_one_update": "allowed",
+  "truncate": "job_runs is history: TRUNCATE refused",
+  "update_of_a_finished_job": "job 1 already ended as SUCCESS: a finished job row never changes"
+ },
+ "sql_file": "backend/ops/proposed_job_runs_lock.sql"
+}

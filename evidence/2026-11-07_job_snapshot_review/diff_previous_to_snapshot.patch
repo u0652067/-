@@ -1,0 +1,324 @@
+diff --git a/backend/aqt/data/integrity.py b/backend/aqt/data/integrity.py
+index cfe072d..82c31de 100644
+--- a/backend/aqt/data/integrity.py
++++ b/backend/aqt/data/integrity.py
+@@ -20,6 +20,7 @@ from sqlalchemy.engine import Engine
+ 
+ from aqt.capability import audit_only
+ from aqt.config import get_settings
++from aqt.data import job_snapshot
+ from aqt.data.backfill import latest_published_revenue_month, status as backfill_status
+ from aqt.jobs.runtime import set_state
+ 
+@@ -119,13 +120,19 @@ def run_integrity_check(engine: Engine, start: date = date(2019, 1, 1), end: dat
+         rep["rerunnable_days"] = [r for r in rep["rerunnable_days"] if r["status"] in ("FAILED", "PARTIAL", "RUNNING")]
+         # a stuck job clears only through an append-only reconciliation of that exact job; job_runs is never edited
+         rep["reconciled_days"] = []
++        rep["reconciliation_audit"] = []
+         if inspect(engine).has_table("job_reconciliations"):
++            # job_runs can be UPDATEd by anyone with write access (no trigger): before a reconciliation may clear a day,
++            # the job-run fields it was recorded against are recomputed from the live row and compared with its snapshot
++            rep["reconciliation_audit"] = job_snapshot.audit(c)
++            trusted = {a["job_run_id"] for a in rep["reconciliation_audit"] if a["latest_for_job"] and a["usable"]}
+             done = {r["job_run_id"]: r for r in _rows(c, """
+               SELECT DISTINCT ON (job_run_id) job_run_id, outcome, id AS reconciliation_id, executed_by,
+                      reconciled_at::text AS reconciled_at
+               FROM job_reconciliations ORDER BY job_run_id, id DESC""")}
+             rep["reconciled_days"] = [r | done[r["job_run_id"]] for r in rep["rerunnable_days"]
+                                       if r["status"] == "RUNNING" and r["job_run_id"] in done
++                                      and r["job_run_id"] in trusted
+                                       and done[r["job_run_id"]]["outcome"] == "DATA_COMPLETE"]
+             cleared = {r["job_run_id"] for r in rep["reconciled_days"]}
+             rep["rerunnable_days"] = [r for r in rep["rerunnable_days"] if r["job_run_id"] not in cleared]
+@@ -144,6 +151,7 @@ def run_integrity_check(engine: Engine, start: date = date(2019, 1, 1), end: dat
+     rep["backfill"] = backfill_status(engine)
+     rep["verdict"] = _verdict(rep)
+     v = rep["verdict"]
++    rep["reconciliation_audit_summary"] = audit_summary(rep)
+     # persisted for /api/health: the two readiness flags are always reported separately
+     set_state(engine, "data_readiness", {
+         "technical_backtest_ready": v["technical_backtest_ready"],
+@@ -151,6 +159,7 @@ def run_integrity_check(engine: Engine, start: date = date(2019, 1, 1), end: dat
+         "fundamental_not_ready_reason": v["fundamental_not_ready_reason"],
+         "technical_ready_through": v["technical_ready_through"],
+         "coverage_complete": v["coverage"]["complete"], "quality_status": v["quality"]["status"],
++        "reconciliation_fail_closed": rep["reconciliation_audit_summary"]["fail_closed"],
+         "window": rep["window"], "checked_at": rep["generated_at"]})
+     out_dir = out_dir or (os.path.join(get_settings().report_dir, "integrity") if get_settings().report_dir else None)
+     if out_dir:
+@@ -164,6 +173,20 @@ def run_integrity_check(engine: Engine, start: date = date(2019, 1, 1), end: dat
+     return rep
+ 
+ 
++def _untrusted(rep: dict) -> list[dict]:
++    """DATA_COMPLETE reconciliations (the latest of their job) whose job-run snapshot no longer matches: they clear nothing."""
++    return [a for a in rep.get("reconciliation_audit", []) if a["latest_for_job"] and a["outcome"] == "DATA_COMPLETE" and not a["usable"]]
++
++
++def audit_summary(rep: dict) -> dict:
++    audit = rep.get("reconciliation_audit", [])
++    bad = _untrusted(rep)
++    return {"checked": len(audit), "match": sum(1 for a in audit if a["state"] == "MATCH"),
++            "fail_closed": [{k: a.get(k) for k in ("reconciliation_id", "job_run_id", "data_date", "state", "expected_sha256",
++                                                    "current_sha256", "differing_fields", "why")} for a in bad],
++            "decision": "the listed dates are unusable; the original evidence was neither adopted nor overwritten" if bad else "none"}
++
++
+ def _verdict(rep: dict) -> dict:
+     """Coverage (is every expected row there?) and quality (can what is there be trusted?) are reported
+     separately: complete coverage with unexplained anomalies is not backtest-ready."""
+@@ -183,6 +206,13 @@ def _verdict(rep: dict) -> dict:
+         gaps.append(f"{len(rep['rerunnable_days'])} daily_update days FAILED/PARTIAL (re-runnable)")
+     if rep["raw_payloads"]["sha256_sample"]["mismatch"]:
+         gaps.append("raw payload sha256 mismatch")
++    tampered_days = []
++    for a in _untrusted(rep):
++        if a.get("data_date"):
++            tampered_days.append(a["data_date"])
++            gaps.append(f"RECONCILIATION_SNAPSHOT_MISMATCH job {a['job_run_id']} ({a['data_date']}): {a['state']}; the day is unusable")
++        else:
++            gaps.append(f"reconciliation for job {a['job_run_id']} has no data date and {a['state']}")
+ 
+     q = rep.get("quality_review", [])
+     unclassified = sum(r["n"] for r in q if r["classification"] == "UNCLASSIFIED" and r["severity"] != "INFO")
+@@ -205,10 +235,10 @@ def _verdict(rep: dict) -> dict:
+     # Last day this report vouches for. Problems on a dated day leave everything before that day usable, so
+     # moving the check's end date forward can never take readiness away from an earlier backtest window.
+     ready_through = None
+-    undated = [g for g in gaps if "FAILED/PARTIAL" not in g]
++    undated = [g for g in gaps if "FAILED/PARTIAL" not in g and "RECONCILIATION_SNAPSHOT_MISMATCH" not in g]
+     first, _, last = str(rep.get("window") or "").partition("..")
+     if last and not undated and unclassified == 0:
+-        days = sorted(r["day"] for r in rep["rerunnable_days"])
++        days = sorted([r["day"] for r in rep["rerunnable_days"]] + tampered_days)
+         ready_through = str(date.fromisoformat(days[0]) - timedelta(days=1)) if days else last
+         if ready_through < first:
+             ready_through = None
+@@ -275,5 +305,10 @@ def to_markdown(rep: dict) -> str:
+     L += ["", "## Re-runnable days", f"{len(rep['rerunnable_days'])} days; rerun with "
+           "`scripts\\backfill.ps1 start` (resumes, only missing datasets are fetched)."]
+     L += [f"- {r['day']} {r['status']}: {r['why']}" for r in rep["rerunnable_days"][:50]]
++    s = rep.get("reconciliation_audit_summary") or audit_summary(rep)
++    L += ["", "## Reconciliation snapshot audit",
++          f"{s['checked']} reconciliation row(s) checked, {s['match']} match their job-run snapshot, {len(s['fail_closed'])} fail closed "
++          f"({s['decision']})."]
++    L += [f"- job {x['job_run_id']} ({x['data_date']}) {x['state']}: {x['why']}; changed: {x.get('differing_fields')}" for x in s["fail_closed"]]
+     L += ["", "## Backfill progress", "```", json.dumps(rep["backfill"], ensure_ascii=False, indent=1), "```"]
+     return "\n".join(L) + "\n"
+diff --git a/backend/aqt/data/job_snapshot.py b/backend/aqt/data/job_snapshot.py
+new file mode 100644
+index 0000000..8b9fa03
+--- /dev/null
++++ b/backend/aqt/data/job_snapshot.py
+@@ -0,0 +1,167 @@
++"""Canonical job-run snapshot: makes a change to `job_runs` DETECTABLE after a reconciliation was recorded.
++
++Honest scope: this is detection, not prevention. `job_runs` has no database trigger (the scheduler must UPDATE it as a job
++moves RUNNING -> SUCCESS/FAILED), so the database will accept an UPDATE of that row. What this module guarantees is that the
++reconciliation stores, inside its append-only evidence, the exact job-run fields it relied on plus their SHA-256, and that
++readiness / integrity-check recompute them from the live row EVERY time before a reconciliation is allowed to clear a day.
++Any difference fails closed.
++
++Hash contract (schema `aqt.job_run_snapshot/1`)
++  * body  = JSON, keys sorted, separators (",", ":"), ASCII only, NaN rejected; hash = sha256 of the UTF-8 body.
++  * times = UTC, "YYYY-MM-DDTHH:MM:SS.ffffffZ" (microseconds always). A naive or missing timestamp is refused, never guessed.
++  * fields (all must exist; none may be NULL):  job_run_id, job_name, status, started_at, data_date (params.date), params,
++    result, end_state.
++  * fields present only when the job row really has them (an absent field is absent from the body, never `null`):
++    finished_at (only when end_state is FINISHED), error_sha256 (only when an error text exists).
++  * a RUNNING job has finished_at NULL: that is expressed as end_state="UNFINISHED", not as a null.
++  * scope  = dataset_scope: one entry per dataset that has a stored raw payload {dataset, raw_payload_id, payload_sha256},
++    sorted by dataset; datasets_without_payload: sorted tags of the datasets that have none. Order of discovery never matters.
++  * NOT in the hash: anything that does not exist on job_runs (there is no schedule-identifier column: the closest identifiers
++    that do exist, job_name + params + started_at to the microsecond, are in), `verified_at`, the verifier's own results.
++"""
++import hashlib
++import json
++import re
++from datetime import date, datetime, timezone
++
++from sqlalchemy import text
++
++SCHEMA = "aqt.job_run_snapshot/1"
++STATUSES = ("RUNNING", "SUCCESS", "PARTIAL", "FAILED", "SKIPPED")
++_SHA = re.compile(r"^[0-9a-f]{64}$")
++
++
++class SnapshotError(ValueError):
++    """A required field is missing, NULL, not timezone-aware or not a JSON value: no snapshot is produced."""
++
++
++def canonical(obj) -> str:
++    return json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=True, allow_nan=False)
++
++
++def sha256_of(snapshot: dict) -> str:
++    return hashlib.sha256(canonical(snapshot).encode("utf-8")).hexdigest()
++
++
++def utc_text(value, field: str) -> str:
++    if not isinstance(value, datetime):
++        raise SnapshotError(f"{field} is missing or not a timestamp ({value!r})")
++    if value.tzinfo is None or value.utcoffset() is None:
++        raise SnapshotError(f"{field} is not timezone-aware: refused instead of guessing a zone")
++    return value.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
++
++
++def _scope(datasets: list[dict]) -> tuple[list[dict], list[str]]:
++    present, without = [], []
++    for d in datasets:
++        tag = d.get("dataset")
++        if not isinstance(tag, str) or not tag:
++            raise SnapshotError("a dataset entry has no name")
++        pid, sha = d.get("raw_payload_id"), d.get("sha256", d.get("payload_sha256"))
++        if pid is None:
++            without.append(tag)
++            continue
++        if isinstance(pid, bool) or not isinstance(pid, int) or not isinstance(sha, str) or not _SHA.match(sha):
++            raise SnapshotError(f"dataset {tag}: raw_payload_id/sha256 are not usable ({pid!r})")
++        present.append({"dataset": tag, "raw_payload_id": pid, "payload_sha256": sha})
++    tags = [x["dataset"] for x in present] + without
++    if len(tags) != len(set(tags)):
++        raise SnapshotError("a dataset appears twice")
++    return sorted(present, key=lambda x: x["dataset"]), sorted(without)
++
++
++def build(job: dict, datasets: list[dict]) -> dict:
++    """job: the job_runs row as a mapping. datasets: the verifier's per-dataset results (any order)."""
++    jid = job.get("id")
++    if isinstance(jid, bool) or not isinstance(jid, int) or jid <= 0:
++        raise SnapshotError(f"job id is not a positive integer ({jid!r})")
++    name = job.get("job_name")
++    if not isinstance(name, str) or not name:
++        raise SnapshotError("job_name is missing")
++    status = job.get("status")
++    if status not in STATUSES:
++        raise SnapshotError(f"status is not a known status ({status!r})")
++    params, result = job.get("params"), job.get("result")
++    if not isinstance(params, dict) or not isinstance(result, dict):
++        raise SnapshotError("params and result must be JSON objects (NULL is refused)")
++    raw_day = params.get("date")
++    try:
++        day = date.fromisoformat(raw_day) if isinstance(raw_day, str) else None
++    except ValueError:
++        day = None
++    if day is None:
++        raise SnapshotError(f"params.date is missing or not an ISO date ({raw_day!r})")
++    snap = {"schema": SCHEMA, "job_run_id": jid, "job_name": name, "status": status,
++            "started_at": utc_text(job.get("started_at"), "started_at"), "data_date": str(day),
++            "params": params, "result": result}
++    if job.get("finished_at") is None:
++        if status != "RUNNING":
++            raise SnapshotError(f"a {status} job without finished_at is inconsistent: refused")
++        snap["end_state"] = "UNFINISHED"
++    else:
++        snap["end_state"] = "FINISHED"
++        snap["finished_at"] = utc_text(job["finished_at"], "finished_at")
++    if job.get("error"):
++        snap["error_sha256"] = hashlib.sha256(str(job["error"]).encode("utf-8")).hexdigest()
++    snap["dataset_scope"], snap["datasets_without_payload"] = _scope(datasets)
++    canonical(snap)  # raises on a non-JSON value / NaN: nothing half-valid leaves this function
++    return snap
++
++
++def read_job(c, job_id: int) -> dict | None:
++    r = c.execute(text("SELECT id, job_name, status, started_at, finished_at, params, result, error FROM job_runs WHERE id=:i"),
++                  {"i": job_id}).mappings().first()
++    return dict(r) if r else None
++
++
++def read_scope(c, stored: dict) -> list[dict]:
++    """The live state of the payloads the snapshot named (by id), in the shape `build` takes."""
++    ids = [x["raw_payload_id"] for x in stored.get("dataset_scope", [])]
++    live = {r["id"]: r for r in c.execute(text("SELECT id, dataset, sha256 FROM raw_payloads WHERE id = ANY(:i)"), {"i": ids}).mappings()}
++    out = [{"dataset": live[i]["dataset"], "raw_payload_id": i, "sha256": live[i]["sha256"]} for i in ids if i in live]
++    out += [{"dataset": t} for t in stored.get("datasets_without_payload", [])]  # these have no payload to look at: carried, not re-proved
++    return out
++
++
++def differences(stored: dict, current: dict) -> list[str]:
++    keys = sorted(set(stored) | set(current))
++    return [k for k in keys if canonical(stored.get(k, "<absent>")) != canonical(current.get(k, "<absent>"))]
++
++
++def check(c, record: dict) -> dict:
++    """Recompute from the live job row and compare with the snapshot stored in one reconciliation's evidence."""
++    ev = record["evidence"] or {}
++    base = {"reconciliation_id": record["id"], "job_run_id": record["job_run_id"], "outcome": record["outcome"],
++            "data_date": (ev.get("job_run_snapshot") or {}).get("data_date") or ev.get("data_date")}
++    stored, stored_sha = ev.get("job_run_snapshot"), ev.get("job_run_snapshot_sha256")
++    if not isinstance(stored, dict) or not isinstance(stored_sha, str):
++        return base | {"state": "NO_SNAPSHOT", "usable": False,
++                       "why": "this reconciliation was recorded without a job-run snapshot: it cannot be verified, so it clears nothing"}
++    try:
++        own = sha256_of(stored)
++    except (TypeError, ValueError) as e:
++        return base | {"state": "SNAPSHOT_INVALID", "usable": False, "why": f"the stored snapshot cannot be serialised: {e}"}
++    if own != stored_sha:
++        return base | {"state": "SNAPSHOT_INVALID", "usable": False, "expected_sha256": stored_sha, "stored_body_sha256": own,
++                       "why": "the stored snapshot does not hash to its stored SHA-256 (the evidence itself was altered)"}
++    job = read_job(c, record["job_run_id"])
++    if job is None:
++        return base | {"state": "JOB_MISSING", "usable": False, "expected_sha256": stored_sha, "why": "the job row no longer exists"}
++    try:
++        now = build(job, read_scope(c, stored))
++    except SnapshotError as e:
++        return base | {"state": "MISMATCH", "usable": False, "expected_sha256": stored_sha,
++                       "why": f"the live job row cannot be turned into a snapshot ({e})"}
++    cur = sha256_of(now)
++    if cur != stored_sha:
++        return base | {"state": "MISMATCH", "usable": False, "expected_sha256": stored_sha, "current_sha256": cur,
++                       "differing_fields": differences(stored, now),
++                       "why": "the job-run fields the reconciliation relied on have changed since it was recorded"}
++    return base | {"state": "MATCH", "usable": True, "expected_sha256": stored_sha, "current_sha256": cur}
++
++
++def audit(c) -> list[dict]:
++    """One line per reconciliation row (every row, the latest per job decides readiness)."""
++    rows = [dict(r) for r in c.execute(text("SELECT id, job_run_id, outcome, evidence FROM job_reconciliations ORDER BY job_run_id, id")).mappings()]
++    return [check(c, r) | {"latest_for_job": r is max((x for x in rows if x["job_run_id"] == r["job_run_id"]), key=lambda x: x["id"])}
++            for r in rows]
+diff --git a/backend/aqt/data/reconcile.py b/backend/aqt/data/reconcile.py
+index 2bd75c2..8b3744c 100644
+--- a/backend/aqt/data/reconcile.py
++++ b/backend/aqt/data/reconcile.py
+@@ -21,6 +21,7 @@ from sqlalchemy import text
+ from sqlalchemy.engine import Connection, Engine
+ 
+ from aqt.capability import audit_only
++from aqt.data import job_snapshot
+ from aqt.data.pipeline import DAILY
+ 
+ STALE_AFTER = timedelta(hours=2)
+@@ -28,7 +29,7 @@ SAME_RUN_WINDOW = timedelta(minutes=30)
+ TABLES = {"quotes": "daily_prices", "institutional": "institutional_trades", "margin": "margin_trades",
+           "valuation": "valuations"}
+ NOT_COMPARED = {"code", "name", "market", "trade_date", "source", "note"}
+-METHOD_VERSION = "2026-11-05.2"
++METHOD_VERSION = "2026-11-07.3"  # .3: the evidence carries the job-run snapshot and its SHA-256 (tamper-detectable)
+ LEDGER_FORMAT = 2
+ LEDGER_STATUS = "INTERIM_FILE_EVIDENCE_NOT_A_DATABASE_RECONCILIATION"  # the only state a file entry can claim
+ METHOD = ("Read-only transaction. For each of the 8 daily datasets: take the payload this job stored, check its "
+@@ -130,8 +131,7 @@ def verify_daily_job(engine: Engine, job_id: int, now: datetime | None = None) -
+     now = now or datetime.now(timezone.utc)
+     with engine.connect() as c:
+         c.execute(text("SET TRANSACTION READ ONLY"))
+-        job = c.execute(text("SELECT id, job_name, status, started_at, finished_at, params, result "
+-                             "FROM job_runs WHERE id=:i"), {"i": job_id}).mappings().first()
++        job = job_snapshot.read_job(c, job_id)
+         if job is None:
+             raise NotReconcilable(f"job {job_id} does not exist")
+         if job["job_name"] != "daily_update" or job["status"] != "RUNNING":
+@@ -169,7 +169,11 @@ def verify_daily_job(engine: Engine, job_id: int, now: datetime | None = None) -
+               "indicators_exist": steps["indicator_rows"] > 0,
+               "quality_issues_classified": steps["quality_issues_unclassified"] == 0}
+     rows = [r for x in datasets for r in x.pop("rows", [])]
+-    return {"rows": rows, "rows_compared": len(rows), "rows_matching": sum(r["match"] for r in rows),
++    try:  # the job-run fields this verdict relies on, frozen and hashed: readiness recomputes them on every use
++        snapshot = job_snapshot.build(job, datasets)
++    except job_snapshot.SnapshotError as e:
++        raise NotReconcilable(f"job {job_id} cannot be snapshotted, so it cannot be reconciled: {e}")
++    return {"job_run_snapshot": snapshot, "job_run_snapshot_sha256": job_snapshot.sha256_of(snapshot), "rows": rows, "rows_compared": len(rows), "rows_matching": sum(r["match"] for r in rows),
+             "rows_sha256": hashlib.sha256(json.dumps(rows, sort_keys=True).encode()).hexdigest(),
+             "method": METHOD, "method_version": METHOD_VERSION, "written_scope": scope, "job_run_id": job_id,
+             "job_status_in_job_runs": job["status"], "job_result_in_job_runs": job["result"],

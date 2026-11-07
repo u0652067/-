@@ -1,0 +1,62 @@
+{
+ "audit": {
+  "current_sha256": "c903a69b8707c078628effc133e10d22cfa12417a8aab239f445898ccdda9dee",
+  "data_date": "2024-01-05",
+  "differing_fields": [
+   "end_state",
+   "finished_at"
+  ],
+  "expected_sha256": "2bca55120b019101b9f8f9c2f936f1b2f27f9c8689e12a4a349d16a52cf87c8f",
+  "state": "MISMATCH",
+  "usable": false,
+  "why": "the job-run fields the reconciliation relied on have changed since it was recorded"
+ },
+ "database_accepted_the_update": true,
+ "end_dates_usable": {
+  "2024-01-02": true,
+  "2024-01-03": true,
+  "2024-01-04": true,
+  "2024-01-05": false,
+  "2024-01-08": false
+ },
+ "gaps": [
+  "1 daily_update days FAILED/PARTIAL (re-runnable)",
+  "RECONCILIATION_SNAPSHOT_MISMATCH job 5 (2024-01-05): MISMATCH; the day is unusable"
+ ],
+ "job_row_after": [
+  "5",
+  "daily_update",
+  "RUNNING",
+  "2026-11-07 11:52:06.368373+00:00",
+  "2026-11-07 11:57:06.368373+00:00",
+  "{\"date\": \"2024-01-05\"}",
+  "{}",
+  "None"
+ ],
+ "job_row_before": [
+  "5",
+  "daily_update",
+  "RUNNING",
+  "2026-11-07 11:52:06.368373+00:00",
+  "None",
+  "{\"date\": \"2024-01-05\"}",
+  "{}",
+  "None"
+ ],
+ "reconciliation_rows_unchanged": true,
+ "statements_issued_by_the_check": {
+  "DELETE": 0,
+  "INSERT": 3,
+  "SELECT": 81,
+  "UPDATE": 0
+ },
+ "tables_changed_by_integrity_and_readiness": [
+  "system_state"
+ ],
+ "tables_changed_by_the_tamper": [
+  "job_runs"
+ ],
+ "tamper_sql": "UPDATE job_runs SET finished_at=started_at + interval '5 minutes' WHERE id=:j",
+ "technical_backtest_ready": false,
+ "technical_ready_through": "2024-01-04"
+}

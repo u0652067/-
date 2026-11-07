@@ -1,0 +1,5 @@
+﻿# production containers, read-only `docker inspect` (AFTER the reconciliation review runs) at 2026-11-07 18:15:25 +08:00
+/aqt-db-1 id=2cda37fed3429b6bd4cdd16730a9796cdb2c6a3f90b5992b5e97908d265f8f82 started_at=2026-11-05T13:35:03.281010252Z restart_count=0 image=sha256:5db6dac2ef5dcff512f4f00a009c3c332b9f2f28f24277175bf3e4a3d02ef83a status=running
+/aqt-api-1 id=c7cef370fd09467f3e62a7090f6ff5cd9a2d52769f7b7230126ffa2a849e1da6 started_at=2026-11-05T13:35:03.279427524Z restart_count=0 image=sha256:68aa0369952eca0a055938ae2ec2bc689fa68b1d88604ce61432cb824af9a760 status=running
+/aqt-scheduler-1 id=5626348f1d2f9747661f4d02c399138dc3d144ce9e3c3b6f1d6c59b069cfaccb started_at=2026-11-05T13:35:03.282919588Z restart_count=0 image=sha256:68aa0369952eca0a055938ae2ec2bc689fa68b1d88604ce61432cb824af9a760 status=running
+# docker ps (names only): aqt-scheduler-1, aqt-api-1, aqt-db-1
