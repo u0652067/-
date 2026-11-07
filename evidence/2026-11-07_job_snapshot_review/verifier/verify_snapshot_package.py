@@ -25,6 +25,73 @@ import sys
 import zipfile
 import ast
 
+# ---- hardening (2026-11-07): every inability to verify is a readable failure with a non-zero exit code, never a traceback, never a pass ----
+class Fatal(Exception):
+    """Verification cannot be completed (no member list, bad JSON, unknown tool version, commit missing, ...). Exit code 1."""
+
+
+_STATE = {"out": None, "lines": None, "fails": None}
+KNOWN_TOOL_VERSIONS = ("2026-11-05.2", "2026-11-07.3")
+
+
+def _die(tp, e, tb):
+    fatal = tp is Fatal
+    msg = str(e) if fatal else f"internal error ({tp.__name__}: {e}); verification was NOT completed - this is NOT a pass"
+    ls = _STATE["lines"] if _STATE["lines"] is not None else []
+    ls.append(f"[FAIL] {msg}")
+    ls.append("")
+    ls.append(f"SUMMARY: VERIFICATION INCOMPLETE - {'cannot continue' if fatal else 'internal error'}: {msg}")
+    text = "\n".join(ls) + "\n"
+    if _STATE["out"]:
+        try:
+            open(_STATE["out"], "w", encoding="utf-8", newline="\n").write(text)
+        except OSError:
+            pass
+    sys.stdout.buffer.write(text.encode("utf-8", "replace"))
+    sys.stdout.flush()
+    sys.exit(1 if fatal else 2)
+
+
+sys.excepthook = _die
+
+
+def _read(path):
+    try:
+        return open(path, "rb").read()
+    except OSError as e:
+        raise Fatal(f"cannot read {path}: {e}")
+
+
+def _open_zip(b):
+    import zipfile as _z
+    try:
+        return _z.ZipFile(io.BytesIO(b))
+    except _z.BadZipFile as e:
+        raise Fatal(f"the package is not a readable zip file: {e}")
+
+
+def _jl(b, what="JSON"):
+    try:
+        return json.loads(b)
+    except (ValueError, TypeError) as e:
+        raise Fatal(f"{what} is not valid JSON ({e}); the package or its evidence is corrupt")
+
+
+def _need_list(data):
+    if "SHA256SUMS.txt" not in data:
+        raise Fatal("the package has no SHA256SUMS.txt member list: it cannot be verified (a CRC check alone is not verification)")
+
+
+def _known_version(v, where):
+    if v not in KNOWN_TOOL_VERSIONS:
+        raise Fatal(f"{where}: unknown tool version {v!r} (known: {', '.join(KNOWN_TOOL_VERSIONS)})")
+
+
+def _stop_if_missing(missing):
+    if missing:
+        raise Fatal(f"{len(missing)} member(s) the package must contain are absent ({', '.join(map(str, missing[:5]))}...); the remaining checks need them")
+
+
 p = argparse.ArgumentParser()
 p.add_argument("--zip", required=True)
 p.add_argument("--repo", required=True)
@@ -37,8 +104,11 @@ p.add_argument("--git", default="git")
 p.add_argument("--expect-integ", type=int, required=True)
 p.add_argument("--expect-targeted", type=int, required=True)
 a = p.parse_args()
+_STATE["out"] = a.out
 
 lines, fails = [], []
+_STATE["lines"] = lines
+_STATE["fails"] = fails
 R = "evidence/2026-11-07_job_snapshot_review/"
 J = "evidence/2026-11-05_job_2065_reconciliation/"
 PREV_INTEG = "8e77d745dacfdf2152a1c6ef3cfd4107bdedd1f8"
@@ -60,7 +130,7 @@ def check(name, ok, detail=""):
 def git(*args, cwd=None):
     r = subprocess.run([a.git, "--no-optional-locks", *args], cwd=cwd or a.repo, capture_output=True)
     if r.returncode != 0:
-        raise RuntimeError(f"git {' '.join(args)}: {r.stderr.decode('utf-8', 'replace')[:200]}")
+        raise Fatal(f"git {' '.join(args)}: {r.stderr.decode('utf-8', 'replace')[:200]}")
     return r.stdout
 
 
@@ -86,17 +156,18 @@ def has_null(o):
     return False
 
 
-zb = open(a.zip, "rb").read()
+zb = _read(a.zip)
 say("Job-run snapshot review package verifier (independent, read-only)")
 say(f"zip SHA-256 : {sha(zb)}   size {len(zb)}")
 say(f"integration : {git('rev-parse', a.integ_commit).decode().strip()}   review branch: {git('rev-parse', a.review_commit).decode().strip()}")
 say(f"python      : {sys.version.split()[0]} isolated={sys.flags.isolated}")
 say("")
-zf = zipfile.ZipFile(io.BytesIO(zb))
+zf = _open_zip(zb)
 check("zip CRC", zf.testzip() is None)
 names = [n for n in zf.namelist() if not n.endswith("/")]
 check("no duplicate member names", len(names) == len(set(names)), f"{len(names)} members")
 data = {n: zf.read(n) for n in names}
+_need_list(data)
 sums = dict(reversed(l.split("  ", 1)) for l in data["SHA256SUMS.txt"].decode().splitlines() if l)
 bad = [n for n in names if n != "SHA256SUMS.txt" and sums.get(n) != sha(data[n])]
 check("SHA256SUMS.txt equals the recomputed hash of every member", not bad and set(sums) == set(names) - {"SHA256SUMS.txt"}, str(bad[:4]))
@@ -127,6 +198,7 @@ missing = sorted(k for k in claims if k not in data)
 extra = sorted(n for n in names if n not in claims and n != "SHA256SUMS.txt")
 check("no MISSING members (claimed, absent)", not missing, str(missing[:6]))
 check("no EXTRA members (present, claimed by nothing)", not extra, str(extra[:6]))
+_stop_if_missing(missing)
 differ = [k for k, (c, path) in sorted(claims.items()) if k in data and blob(c, path) != data[k]]
 check(f"{len(claims) - len(differ)} members are byte-identical to their git blob", not differ, f"differ={differ[:6]}")
 
@@ -152,16 +224,16 @@ check("the earlier failed / interrupted matrix evidence is still in the review b
 # ---------------------------------------------------------------- the snapshot contract (re-implemented here)
 say("")
 say("== snapshot contract")
-S = lambda n: json.loads(data["sandbox/" + n])  # noqa: E731
+S = lambda n: _jl(data["sandbox/" + n])  # noqa: E731
 golden = S("snapshot_golden.json")
 GOLDEN_BODY = ('{"data_date":"2026-11-02","dataset_scope":[{"dataset":"tpex_quotes","payload_sha256":"' + "b" * 64 + '","raw_payload_id":15732},'
                '{"dataset":"twse_quotes","payload_sha256":"' + "a" * 64 + '","raw_payload_id":15731}],"datasets_without_payload":["twse_valuation"],'
                '"end_state":"UNFINISHED","job_name":"daily_update","job_run_id":2065,"params":{"date":"2026-11-02"},"result":{},'
                '"schema":"aqt.job_run_snapshot/1","started_at":"2026-11-02T14:15:00.198818Z","status":"RUNNING"}')
 check("golden vector: the body stored by the test equals the body written in this verifier, and its SHA-256 is recomputed here",
-      golden["canonical_body"] == GOLDEN_BODY and golden["sha256"] == sha(GOLDEN_BODY.encode()) and canon(json.loads(GOLDEN_BODY)) == GOLDEN_BODY)
+      golden["canonical_body"] == GOLDEN_BODY and golden["sha256"] == sha(GOLDEN_BODY.encode()) and canon(_jl(GOLDEN_BODY)) == GOLDEN_BODY)
 check("golden vector: 22:15:00.198818+08:00 is 14:15:00.198818Z (UTC, microseconds), unfinished job has no finished_at and no null",
-      '"started_at":"2026-11-02T14:15:00.198818Z"' in GOLDEN_BODY and "finished_at" not in GOLDEN_BODY and not has_null(json.loads(GOLDEN_BODY)))
+      '"started_at":"2026-11-02T14:15:00.198818Z"' in GOLDEN_BODY and "finished_at" not in GOLDEN_BODY and not has_null(_jl(GOLDEN_BODY)))
 se = S("sandbox_snapshot_in_evidence.json")
 snap = se["job_run_snapshot"]
 check("a real (sandbox) reconciliation snapshot: canonical body and SHA-256 recomputed here; the stored body is the canonical one",
@@ -175,15 +247,16 @@ check("eight datasets, sorted by name, each with an integer payload id and a 64-
       and all(isinstance(x["raw_payload_id"], int) and re.fullmatch(r"[0-9a-f]{64}", x["payload_sha256"]) for x in scope)
       and {x["dataset"] for x in scope} == {f"{m}_{d}" for m in ("twse", "tpex") for d in ("quotes", "institutional", "margin", "valuation")})
 # the same snapshot shuffled / re-serialised must hash the same
-shuffled = json.loads(json.dumps(snap, sort_keys=False)); shuffled["dataset_scope"] = sorted(snap["dataset_scope"], key=lambda x: -x["raw_payload_id"])
+shuffled = _jl(json.dumps(snap, sort_keys=False)); shuffled["dataset_scope"] = sorted(snap["dataset_scope"], key=lambda x: -x["raw_payload_id"])
 shuffled["dataset_scope"].sort(key=lambda x: x["dataset"])
 check("key order and re-serialisation do not change the hash", sha(canon(dict(reversed(list(shuffled.items()))) ).encode()) == se["job_run_snapshot_sha256"])
-rv = json.loads(blob(a.integ_commit, J + "verify_job_2065_production_readonly.json"))
+rv = _jl(blob(a.integ_commit, J + "verify_job_2065_production_readonly.json"), "the stored job 2065 evidence")
+_known_version(rv["method_version"], "the stored job 2065 evidence")
 
 # ---------------------------------------------------------------- job 2065
 say("")
 say("== job 2065 (stored read-only production evidence of 2026-11-05; nothing was queried again)")
-m = json.loads(data["job_2065/derived/job_2065_snapshot_mapping.json"])
+m = _jl(data["job_2065/derived/job_2065_snapshot_mapping.json"])
 check("the stored evidence identifies job 2065: RUNNING, data date 2026-11-02, started 22:15:00.198818 +08:00, the only RUNNING daily_update of that day",
       rv["job_run_id"] == 2065 and rv["job_status_in_job_runs"] == "RUNNING" and rv["data_date"] == "2026-11-02" and rv["started_at"] == "2026-11-02 22:15:00.198818+08:00"
       and [j["id"] for j in rv["same_day_jobs"] if j["status"] == "RUNNING"] == [2065])
@@ -352,7 +425,10 @@ check("production containers: id, start time, restart count, image, status ident
       rc_ == 0 and len(now) == 3 and now == before == after
       and sorted(l for l in data["isolation/prod_containers_before.txt"].decode("utf-8-sig").splitlines() if l.startswith("/aqt-")) == before)
 say("   read-only: git show/diff/ls-tree/rev-parse/merge-base and docker inspect only")
-check("the integration worktree is clean and at the integration commit", git("status", "--short", cwd=a.integ).strip() == b"" and git("rev-parse", "HEAD", cwd=a.integ).decode().strip() == git("rev-parse", a.integ_commit).decode().strip())
+_hd = git("rev-parse", "HEAD", cwd=a.integ).decode().strip()
+check("the integration worktree is clean", git("status", "--short", cwd=a.integ).strip() == b"")
+# time-point fix: the package is about --integ-commit (exists, checked above through git show/diff); today's HEAD may have moved on, but must still contain it
+check("the integration commit of the package is HEAD or an ancestor of the current integration HEAD", subprocess.run([a.git, "merge-base", "--is-ancestor", a.integ_commit, "HEAD"], cwd=a.integ).returncode == 0, f"current HEAD {_hd[:12]}")
 say("")
 say(f"SUMMARY: {'ALL CHECKS PASSED' if not fails else str(len(fails)) + ' CHECK(S) FAILED'}")
 for f in fails:

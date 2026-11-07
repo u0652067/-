@@ -1,0 +1,260 @@
+{
+ "branch": "claude/phase2-research",
+ "changed_files": [
+  {
+   "blob_id": "cf021b85a058c175a5f8090041e34cc96b6d5a83",
+   "bytes": 15751,
+   "path": "CHANGELOG.md",
+   "sha256": "6944ad35f35152c41af195f1cea4f80a7535fb0a43df1b8cbac7bd8aeaadd81b",
+   "status": "M"
+  },
+  {
+   "blob_id": "d60ff720ea6c7af2a5b823ec0148fda129282fda",
+   "bytes": 14571,
+   "path": "TASKS.md",
+   "sha256": "556c041c0f1afc2bce8e7370fc22cb713649977e91db81fa224f0ce4370ecb8b",
+   "status": "M"
+  },
+  {
+   "blob_id": "22bb7272c15ac9152ff117699f40a385fa1dc432",
+   "bytes": 1807,
+   "path": "backend/alembic/versions/0006_factor_studies.py",
+   "sha256": "8425c98265408217a7cf5e06d1956a681c3541cad703bc86ed4248a5ab9f28c1",
+   "status": "A"
+  },
+  {
+   "blob_id": "bcda2a77ce109c8a6d66622886eac36004be569a",
+   "bytes": 12199,
+   "path": "backend/aqt/cli.py",
+   "sha256": "309da5755be511ccc7424bf350e5a0d90dee0e13edf53f19ccb9123c80cf3a97",
+   "status": "M"
+  },
+  {
+   "blob_id": "f3f3dd04b1896eb7639f3bd28e6a67150c40a536",
+   "bytes": 10934,
+   "path": "backend/aqt/models/research.py",
+   "sha256": "e1a0aa8413498c388c67ec74cc801b4c49b99c32fda1caa5a7d84a69a6723644",
+   "status": "M"
+  },
+  {
+   "blob_id": "6945318484de7683a86b5e6215b48ae0005c0cb7",
+   "bytes": 7812,
+   "path": "backend/aqt/research/dataview.py",
+   "sha256": "ae6c1156459f870da499cd04132182f663b02978cedd18aadc6650d21b165662",
+   "status": "M"
+  },
+  {
+   "blob_id": "e9e17a9cdd35e444071305399c0c097316f906d7",
+   "bytes": 29001,
+   "path": "backend/aqt/research/engine.py",
+   "sha256": "373803b53c67b3a8a1fa331789b918223b4146612d98260072271cbf72e3d03f",
+   "status": "M"
+  },
+  {
+   "blob_id": "687b7a0f1b1dee697e41f875d1e726606b0ada40",
+   "bytes": 9183,
+   "path": "backend/aqt/research/evaluation.py",
+   "sha256": "472b015da183bc5129d61fd4eaa41cbea7ae23a87c4989eb3d321e110b9ae893",
+   "status": "M"
+  },
+  {
+   "blob_id": "3775a27c063e6cd9f1646c5612e104f35e7672a6",
+   "bytes": 13712,
+   "path": "backend/aqt/research/factors.py",
+   "sha256": "15e27f12c4f9011b1294c7ed20c1b8ffc25428ea1ccf18d01d8bc3ec36b906ef",
+   "status": "A"
+  },
+  {
+   "blob_id": "5820be3b948407acc94bfe56dbb1789fd92ce91e",
+   "bytes": 7147,
+   "path": "backend/aqt/research/promotion.py",
+   "sha256": "5f48584bb41715dbc59519229633a0d0356b3764e428249992fcf28924672e83",
+   "status": "A"
+  },
+  {
+   "blob_id": "41f3c25a7ffd5cde42b7224c5bff46902738fbc8",
+   "bytes": 6630,
+   "path": "backend/aqt/research/records.py",
+   "sha256": "3ab4a84441e31bc5aa066701e93c100512073b2f16bc6318a4d8061f311cefb5",
+   "status": "M"
+  },
+  {
+   "blob_id": "d72d18853bd640483c027ecf46bd8b92fa36edef",
+   "bytes": 3313,
+   "path": "backend/aqt/research/regimes.py",
+   "sha256": "b265bd041ad063363efe03b4031f419be389a3f1c15d277d71ff711655193cfa",
+   "status": "A"
+  },
+  {
+   "blob_id": "ca9dedeafa9e15595e64bbda87af35f0bb1254d0",
+   "bytes": 3143,
+   "path": "backend/aqt/research/registry.py",
+   "sha256": "9cf4a2c6fc69a350887160ad01ad94f25dd4f7bd144c137353b9d79acd018742",
+   "status": "A"
+  },
+  {
+   "blob_id": "32d7b5ddab359dffa0bb524515aff1f827550cdc",
+   "bytes": 7652,
+   "path": "backend/aqt/research/research_run.py",
+   "sha256": "7ff7359336d9efc16020799e829236c94ffcebeba7728a8c9e9b430e19bdb45d",
+   "status": "A"
+  },
+  {
+   "blob_id": "f757779c475aae48d1cb7b2f45dc564b7ce61c50",
+   "bytes": 15397,
+   "path": "backend/tests/test_research.py",
+   "sha256": "7f97e9eea959e162028e196eb4c4cb1b2de1f3da6e3bb5338a5447b1564e43aa",
+   "status": "A"
+  },
+  {
+   "blob_id": "080868cd70b52acff3def599d238cc0d8787f850",
+   "bytes": 3917,
+   "path": "docs/RESEARCH.md",
+   "sha256": "300418ef6d0718c756b679a496ec2c3288e08c99c1b5c101d498337be5c8441c",
+   "status": "A"
+  },
+  {
+   "blob_id": "913c9390de2c15ecba1d7c03e9d26138da7d8fd0",
+   "bytes": 928,
+   "path": "evidence/2026-11-05_migration_rehearsal/aqt_20261104_230051_pre_migration_rehearsal.dump.json",
+   "sha256": "db1982579eee74baea09ce4f008a6071064a69486fe4914586b649e6f8196e80",
+   "status": "A"
+  },
+  {
+   "blob_id": "49f345d3e1089ac2977c6c6c675a557526d33d7d",
+   "bytes": 478,
+   "path": "evidence/2026-11-05_migration_rehearsal/counts_0_production_after_restore.txt",
+   "sha256": "a4e3a0279566603e4bbce6e215f6f739874ffa774f7b26068cd991a6683fc7fc",
+   "status": "A"
+  },
+  {
+   "blob_id": "49f345d3e1089ac2977c6c6c675a557526d33d7d",
+   "bytes": 478,
+   "path": "evidence/2026-11-05_migration_rehearsal/counts_0_restored.txt",
+   "sha256": "a4e3a0279566603e4bbce6e215f6f739874ffa774f7b26068cd991a6683fc7fc",
+   "status": "A"
+  },
+  {
+   "blob_id": "49f345d3e1089ac2977c6c6c675a557526d33d7d",
+   "bytes": 478,
+   "path": "evidence/2026-11-05_migration_rehearsal/counts_1_upgraded.txt",
+   "sha256": "a4e3a0279566603e4bbce6e215f6f739874ffa774f7b26068cd991a6683fc7fc",
+   "status": "A"
+  },
+  {
+   "blob_id": "194fa0acb5c678dd553ec5ac1e15f3e14ad56aab",
+   "bytes": 479,
+   "path": "evidence/2026-11-05_migration_rehearsal/counts_2_downgraded.txt",
+   "sha256": "b1bc104ca4bb0fa03917844054c5b080e318a31ea8fb56125bf72d91b1fb094d",
+   "status": "A"
+  },
+  {
+   "blob_id": "49f345d3e1089ac2977c6c6c675a557526d33d7d",
+   "bytes": 478,
+   "path": "evidence/2026-11-05_migration_rehearsal/counts_3_production_end.txt",
+   "sha256": "a4e3a0279566603e4bbce6e215f6f739874ffa774f7b26068cd991a6683fc7fc",
+   "status": "A"
+  },
+  {
+   "blob_id": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+   "bytes": 0,
+   "path": "evidence/2026-11-05_migration_rehearsal/counts_diff.txt",
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "status": "A"
+  },
+  {
+   "blob_id": "ef1f5e621ab8d89dd93c55c6ab49159568e47bef",
+   "bytes": 4085,
+   "path": "evidence/2026-11-05_migration_rehearsal/rehearsal_log.txt",
+   "sha256": "a1b9b99e1a0d213bd1404521666740afac404092aebb15b1451d6f8266aa12ce",
+   "status": "A"
+  },
+  {
+   "blob_id": "a8e948d371594ff16ebc95861b172013c2c537b9",
+   "bytes": 77103,
+   "path": "evidence/2026-11-05_migration_rehearsal/schema_0003.sql",
+   "sha256": "b121b6e0a6deb978e0706d200e2ac81fb140fd0fb6c98552c525967341cdc768",
+   "status": "A"
+  },
+  {
+   "blob_id": "5161144aea4afc102f8a7c04e8099914ae0e53c6",
+   "bytes": 77103,
+   "path": "evidence/2026-11-05_migration_rehearsal/schema_after_downgrade.sql",
+   "sha256": "d5f0768ce926779d990af2345039ba6f2e3c60354b0b650ceb3007deee7e6cc0",
+   "status": "A"
+  },
+  {
+   "blob_id": "4e358d06176a9c950d7011e2789aa50d6bec53e8",
+   "bytes": 330,
+   "path": "evidence/2026-11-05_migration_rehearsal/schema_diff.txt",
+   "sha256": "eeee693aae8dea93e0fb91ce59a2632216034d707e636a293996a86ef2198714",
+   "status": "A"
+  },
+  {
+   "blob_id": "7ca036e94904808d508df2a65cbcdf15ed0c4f72",
+   "bytes": 156896,
+   "path": "evidence/2026-11-05_phase2_research/research_run_20261105.json",
+   "sha256": "904c89281bc635f2877346e0be2d0e74b1cc6eabb012c507f13ac31791e1922a",
+   "status": "A"
+  },
+  {
+   "blob_id": "98359c7a77e5056463966f661644cdc8e4acc89c",
+   "bytes": 6969,
+   "path": "evidence/MIGRATION_PLAN_0004_0005.md",
+   "sha256": "d2dba20bcdfd3b42c005eccf8ee55893165a3d24dfa08ff600b89722fc25a8e5",
+   "status": "A"
+  },
+  {
+   "blob_id": "43d1f046a8ad5143ebd963cdd8d4019501ee56bd",
+   "bytes": 5265,
+   "path": "evidence/PHASE2_research_report.md",
+   "sha256": "19eaf0aab8fe7834b14c28466961c60d269db6552a18e990b92992d71add7ab4",
+   "status": "A"
+  }
+ ],
+ "commits": [
+  {
+   "commit": "babafb5059d7ce2de66959fb6065f2c898233836",
+   "subject": "PHASE 2 research: candidate registry, factor studies, regimes, promotion gates"
+  },
+  {
+   "commit": "e105203ccdff1b67d2204065ff78ad09a3fbbc43",
+   "subject": "Migration 0004/0005 rehearsal evidence and application plan"
+  },
+  {
+   "commit": "af38704ae9e6b77578c325de684c2861fd6fd85a",
+   "subject": "Merge remote-tracking branch 'origin/main' into claude/phase2-research"
+  },
+  {
+   "commit": "5c894ae386aea8cd6c9e5cfb64c49541dea1e928",
+   "subject": "PHASE 2 research: first registered run, report and evidence"
+  }
+ ],
+ "diff_bytes": 428885,
+ "diff_command": "git diff --binary cbd07ba6773285cfe12cc49aa014f157542da988 5c894ae386aea8cd6c9e5cfb64c49541dea1e928",
+ "diff_sha256": "fe7e231b133c32baa69eecbc453abf7fc45f5f876a4bf5f2522ffee039b41a78",
+ "git_archive_bytes": 2058240,
+ "git_archive_command": "git archive --format=tar 5c894ae386aea8cd6c9e5cfb64c49541dea1e928",
+ "git_archive_sha256": "a2d09b8551f88b8c964ec9b3370fbdff4328bbb15379f9beda4ef901b4a24ce0",
+ "not_claimed": [
+  "no merge, push, migration or deployment is implied",
+  "the result is for this head only; it says nothing about the integration tree",
+  "local branch commits that are NOT in the remote head are not part of this package"
+ ],
+ "origin_main": "cbd07ba6773285cfe12cc49aa014f157542da988",
+ "pr_number": 8,
+ "remote_head": "5c894ae386aea8cd6c9e5cfb64c49541dea1e928",
+ "remote_ref": "refs/pull/8/head",
+ "review_base": "cbd07ba6773285cfe12cc49aa014f157542da988",
+ "review_base_kind": "origin/main (PR #8 is based directly on main)",
+ "schema": "aqt.source_review_package/1",
+ "tests": {
+  "command": "docker compose -p aqtiso-rel-pr8 --profile test run --rm -T --build test python -m pytest -q --no-header -p no:cacheprovider",
+  "environment": "clean `git archive` export of the head, empty .env, own compose project and own PostgreSQL container (removed afterwards), seed unset, single run",
+  "raw_output_member": "tests/pytest_output.txt",
+  "raw_output_sha256": "e794b4fdea1969f3bff06cf24de83481c24750041163911e3da5c06d90860c52",
+  "result": "154 passed, 1 warning in 229.76s (0:03:49)"
+ },
+ "title": "PR #8 research layer (factor / score studies, 0006)",
+ "tree": "d17202a2fbb5dc05b6d42f07eee2bb3eb5f921ea"
+}

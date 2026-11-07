@@ -22,6 +22,73 @@ import subprocess
 import sys
 import zipfile
 
+# ---- hardening (2026-11-07): every inability to verify is a readable failure with a non-zero exit code, never a traceback, never a pass ----
+class Fatal(Exception):
+    """Verification cannot be completed (no member list, bad JSON, unknown tool version, commit missing, ...). Exit code 1."""
+
+
+_STATE = {"out": None, "lines": None, "fails": None}
+KNOWN_TOOL_VERSIONS = ("2026-11-05.2", "2026-11-07.3")
+
+
+def _die(tp, e, tb):
+    fatal = tp is Fatal
+    msg = str(e) if fatal else f"internal error ({tp.__name__}: {e}); verification was NOT completed - this is NOT a pass"
+    ls = _STATE["lines"] if _STATE["lines"] is not None else []
+    ls.append(f"[FAIL] {msg}")
+    ls.append("")
+    ls.append(f"SUMMARY: VERIFICATION INCOMPLETE - {'cannot continue' if fatal else 'internal error'}: {msg}")
+    text = "\n".join(ls) + "\n"
+    if _STATE["out"]:
+        try:
+            open(_STATE["out"], "w", encoding="utf-8", newline="\n").write(text)
+        except OSError:
+            pass
+    sys.stdout.buffer.write(text.encode("utf-8", "replace"))
+    sys.stdout.flush()
+    sys.exit(1 if fatal else 2)
+
+
+sys.excepthook = _die
+
+
+def _read(path):
+    try:
+        return open(path, "rb").read()
+    except OSError as e:
+        raise Fatal(f"cannot read {path}: {e}")
+
+
+def _open_zip(b):
+    import zipfile as _z
+    try:
+        return _z.ZipFile(io.BytesIO(b))
+    except _z.BadZipFile as e:
+        raise Fatal(f"the package is not a readable zip file: {e}")
+
+
+def _jl(b, what="JSON"):
+    try:
+        return json.loads(b)
+    except (ValueError, TypeError) as e:
+        raise Fatal(f"{what} is not valid JSON ({e}); the package or its evidence is corrupt")
+
+
+def _need_list(data):
+    if "SHA256SUMS.txt" not in data:
+        raise Fatal("the package has no SHA256SUMS.txt member list: it cannot be verified (a CRC check alone is not verification)")
+
+
+def _known_version(v, where):
+    if v not in KNOWN_TOOL_VERSIONS:
+        raise Fatal(f"{where}: unknown tool version {v!r} (known: {', '.join(KNOWN_TOOL_VERSIONS)})")
+
+
+def _stop_if_missing(missing):
+    if missing:
+        raise Fatal(f"{len(missing)} member(s) the package must contain are absent ({', '.join(map(str, missing[:5]))}...); the remaining checks need them")
+
+
 p = argparse.ArgumentParser()
 p.add_argument("--zip", required=True)
 p.add_argument("--repo", required=True)
@@ -34,8 +101,11 @@ p.add_argument("--git", default="git")
 p.add_argument("--expect-integ", type=int, required=True)
 p.add_argument("--expect-targeted", type=int, required=True)
 a = p.parse_args()
+_STATE["out"] = a.out
 
 lines, fails = [], []
+_STATE["lines"] = lines
+_STATE["fails"] = fails
 R = "evidence/2026-11-07_job_baseline_review/"
 J = "evidence/2026-11-05_job_2065_reconciliation/"
 PREV_INTEG = "cf9aa656ab2098ae1adcbd77bbc29a5e14e2ab8c"
@@ -58,7 +128,7 @@ def check(name, ok, detail=""):
 def git(*args, cwd=None):
     r = subprocess.run([a.git, "--no-optional-locks", *args], cwd=cwd or a.repo, capture_output=True)
     if r.returncode != 0:
-        raise RuntimeError(f"git {' '.join(args)}: {r.stderr.decode('utf-8', 'replace')[:200]}")
+        raise Fatal(f"git {' '.join(args)}: {r.stderr.decode('utf-8', 'replace')[:200]}")
     return r.stdout
 
 
@@ -81,17 +151,18 @@ def utc(s):  # '2026-11-02 22:15:00.198818+08:00' -> '2026-11-02T14:15:00.198818
     return d.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
 
 
-zb = open(a.zip, "rb").read()
+zb = _read(a.zip)
 say("Immutable-baseline review package verifier (independent, read-only)")
 say(f"zip SHA-256 : {sha(zb)}   size {len(zb)}")
 say(f"integration : {git('rev-parse', a.integ_commit).decode().strip()}   review branch: {git('rev-parse', a.review_commit).decode().strip()}")
 say(f"python      : {sys.version.split()[0]} isolated={sys.flags.isolated}")
 say("")
-zf = zipfile.ZipFile(io.BytesIO(zb))
+zf = _open_zip(zb)
 check("zip CRC", zf.testzip() is None)
 names = [n for n in zf.namelist() if not n.endswith("/")]
 check("no duplicate member names", len(names) == len(set(names)), f"{len(names)} members")
 data = {n: zf.read(n) for n in names}
+_need_list(data)
 sums = dict(reversed(l.split("  ", 1)) for l in data["SHA256SUMS.txt"].decode().splitlines() if l)
 bad = [n for n in names if n != "SHA256SUMS.txt" and sums.get(n) != sha(data[n])]
 check("SHA256SUMS.txt equals the recomputed hash of every member", not bad and set(sums) == set(names) - {"SHA256SUMS.txt"}, str(bad[:4]))
@@ -123,6 +194,7 @@ missing = sorted(k for k in claims if k not in data)
 extra = sorted(n for n in names if n not in claims and n != "SHA256SUMS.txt")
 check("no MISSING members (claimed, absent)", not missing, str(missing[:6]))
 check("no EXTRA members (present, claimed by nothing)", not extra, str(extra[:6]))
+_stop_if_missing(missing)
 differ = [k for k, (c, path) in sorted(claims.items()) if k in data and blob(c, path) != data[k]]
 check(f"{len(claims) - len(differ)} members are byte-identical to their git blob", not differ, f"differ={differ[:6]}")
 
@@ -150,7 +222,8 @@ check("the earlier failed / interrupted matrix and deadlock evidence is still in
 say("")
 say("== job 2065 baseline manifest, regenerated independently from the stored 2026-11-05 evidence")
 orig = {f: data[f"job_2065/original/{f}"] for f in JOB_FILES}
-ev = json.loads(orig["verify_job_2065_production_readonly.json"])
+ev = _jl(orig["verify_job_2065_production_readonly.json"], "the stored job 2065 evidence")
+_known_version(ev["method_version"], "the stored job 2065 evidence")
 rows = [{"dataset": r["dataset"], "code": r["code"], "raw_payload_id": int(r["raw_payload_id"]),
          "stored_raw_payload_id": int(r["stored_raw_payload_id"]) if r["stored_raw_payload_id"] else None, "fields": int(r["fields"]),
          "payload_sha256": r["payload_sha256"] or None, "stored_sha256": r["stored_sha256"] or None, "match": r["match"] == "True"}
@@ -175,7 +248,8 @@ mine_expected = {
     "capture": {"captured_at": utc(ev["verified_at"].replace("+00:00", "+00:00")), "tool": "python -m aqt.cli reconcile-job --job-id 2065 (read-only transaction)",
                 "tool_method_version": ev["method_version"], "environment": "production database, read-only, 2026-11-05"},
 }
-committed = json.loads(orig["job_2065_baseline_manifest.json"])
+committed = _jl(orig["job_2065_baseline_manifest.json"], "the committed baseline manifest")
+_known_version(committed.get("capture", {}).get("tool_method_version"), "the committed baseline manifest (capture.tool_method_version)")
 derivations = committed.pop("derivations")
 check("the committed manifest equals the one regenerated here (every field except the stated derivations)", canon(committed) == canon(mine_expected))
 check("the committed file is exactly the canonical manifest plus one newline, and its canonical SHA-256 is the pin",
@@ -187,7 +261,7 @@ check("the derived fields (job_name, params, end_state) are declared in the mani
 check("no null anywhere in the manifest; all times are canonical UTC with microseconds; eight distinct datasets",
       "null" not in canon(committed) and all(re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{6}Z", d["fetched_at"]) for d in committed["datasets"])
       and len({d["dataset"] for d in committed["datasets"]}) == 8 and len({d["raw_payload_id"] for d in committed["datasets"]}) == 8)
-mc = json.loads(data["sandbox/job_2065_baseline_manifest_check.json"])
+mc = _jl(data["sandbox/job_2065_baseline_manifest_check.json"])
 check("the sandbox run recorded the same manifest SHA-256 and the same pin", mc["manifest_sha256"] == pin == mc["pinned_in_code"])
 
 # ---------------------------------------------------------------- the code
@@ -231,7 +305,7 @@ check("the previous integration commit is an ancestor (history was not rewritten
 # ---------------------------------------------------------------- sandbox evidence
 say("")
 say("== sandbox evidence (expectations written here)")
-S = lambda n: json.loads(data["sandbox/" + n])  # noqa: E731
+S = lambda n: _jl(data["sandbox/" + n])  # noqa: E731
 PRE = ["status_changed", "start_time_by_one_microsecond", "data_date_moved", "params_extended", "result_written", "job_name_changed", "error_text_added",
        "scope_a_stored_value_changed", "scope_a_dataset_lost_its_rows", "scope_valuation_rows_lost", "scope_a_quote_row_lost"]
 got_pre = sorted(re.match(r"sandbox/sandbox_pre_snapshot_tamper_(.+)\.json$", n).group(1) for n in data if re.match(r"sandbox/sandbox_pre_snapshot_tamper_.+\.json$", n))
@@ -350,7 +424,10 @@ check("production containers: id, start time, restart count, image, status ident
       rc_ == 0 and len(now) == 3 and now == before == after
       and sorted(l for l in data["isolation/prod_containers_before.txt"].decode("utf-8-sig").splitlines() if l.startswith("/aqt-")) == before)
 say("   read-only: git show/diff/ls-tree/rev-parse/merge-base and docker inspect only")
-check("the integration worktree is clean and at the integration commit", git("status", "--short", cwd=a.integ).strip() == b"" and git("rev-parse", "HEAD", cwd=a.integ).decode().strip() == git("rev-parse", a.integ_commit).decode().strip())
+_hd = git("rev-parse", "HEAD", cwd=a.integ).decode().strip()
+check("the integration worktree is clean", git("status", "--short", cwd=a.integ).strip() == b"")
+# time-point fix: the package is about --integ-commit (exists, checked above through git show/diff); today's HEAD may have moved on, but must still contain it
+check("the integration commit of the package is HEAD or an ancestor of the current integration HEAD", subprocess.run([a.git, "merge-base", "--is-ancestor", a.integ_commit, "HEAD"], cwd=a.integ).returncode == 0, f"current HEAD {_hd[:12]}")
 say("")
 say(f"SUMMARY: {'ALL CHECKS PASSED' if not fails else str(len(fails)) + ' CHECK(S) FAILED'}")
 for f in fails:

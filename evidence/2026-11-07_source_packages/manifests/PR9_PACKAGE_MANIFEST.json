@@ -1,0 +1,203 @@
+{
+ "branch": "claude/job-reconciliation",
+ "changed_files": [
+  {
+   "blob_id": "3f59314b4d7b1b613fd94be2112abb06542e72d0",
+   "bytes": 17349,
+   "path": "CHANGELOG.md",
+   "sha256": "e72bb7eeb9b196370b9ebf99fed1fdbd189a08ce835399c9a1f7ad038077e87e",
+   "status": "M"
+  },
+  {
+   "blob_id": "15cd77318048252d710a55c4e7c7fcda54ec366d",
+   "bytes": 15690,
+   "path": "TASKS.md",
+   "sha256": "1bfcd41668690a7430aaf1bf8995eaa710982a9e9405ec8de745dad4246ee325",
+   "status": "M"
+  },
+  {
+   "blob_id": "56a9b9ccfa5dcb77f2cdd441fb7bd26440949a6d",
+   "bytes": 14543,
+   "path": "TEST_PLAN.md",
+   "sha256": "880f8c002762af2fe1104665be0e10180fa1577ff83755869213fb2a0f5e5ba8",
+   "status": "M"
+  },
+  {
+   "blob_id": "da04bc6c24d1a9c2570850027c2809a167df26ab",
+   "bytes": 1755,
+   "path": "backend/alembic/versions/0005a_job_reconciliations.py",
+   "sha256": "2bdd3399836f522631d3e237d205dd14fad0f0248ec5036acf0c1c3513610a51",
+   "status": "A"
+  },
+  {
+   "blob_id": "cc8133dd13cee77ba5261db52adb0e4269099349",
+   "bytes": 14019,
+   "path": "backend/aqt/cli.py",
+   "sha256": "ce255bf71142d898a72f3c626eb01c8e3c9401e2a17ea39f9a5965f9cb03207e",
+   "status": "M"
+  },
+  {
+   "blob_id": "3f539bd8d74d2e279667cc018fb2e748218a1b33",
+   "bytes": 19286,
+   "path": "backend/aqt/data/integrity.py",
+   "sha256": "850a7735f1e9679bf4c5dd5e5f8058d6142bef724478197ccaa5654bbe903786",
+   "status": "M"
+  },
+  {
+   "blob_id": "375ea86b3627d80023ed3116bdc6c0d12cdebec9",
+   "bytes": 10150,
+   "path": "backend/aqt/data/reconcile.py",
+   "sha256": "f0887e4cc79bfe0d8e24f30ea6a1a85368c3fe14ffe282bd9c3df12722f9867e",
+   "status": "A"
+  },
+  {
+   "blob_id": "36610d66aa6a6f711adb5ea0db94bbb94cf9253d",
+   "bytes": 4282,
+   "path": "backend/aqt/models/system.py",
+   "sha256": "8f93188c168e642b52bc5075d8aa90d0a86a36a08457a0eefa52b7105a7c94f5",
+   "status": "M"
+  },
+  {
+   "blob_id": "fc8c5239e5f140aaaf7970f3822253e5901dedf7",
+   "bytes": 29287,
+   "path": "backend/aqt/research/engine.py",
+   "sha256": "52a17ba62bb87726b2ab9ee0ae6b398863bd8eb77cd935bfe9df5128a2f49001",
+   "status": "M"
+  },
+  {
+   "blob_id": "bc0054d4b680117fb59ce4f7898b256679cb7a67",
+   "bytes": 4549,
+   "path": "backend/aqt/schema_guard.py",
+   "sha256": "71ee7bf3e7583b77dcd3d67cbdfd07994a9f36af197c5458f04e5113d447f520",
+   "status": "M"
+  },
+  {
+   "blob_id": "6f7110f4a9c88a72430069b03e3018afc2e90f3f",
+   "bytes": 35058,
+   "path": "backend/tests/test_backtest.py",
+   "sha256": "de7a175c5b71f80f67ba4ff218cbf07db063e0687c4074250eed0516dd6ba460",
+   "status": "M"
+  },
+  {
+   "blob_id": "20a9435387c1761faf4d93eef577d8106e1ef0bc",
+   "bytes": 19596,
+   "path": "backend/tests/test_gap_fixes.py",
+   "sha256": "6938521a7e168f129c3820afc7f842b77cd2835fa9fb80e58710de32da0fa2b0",
+   "status": "M"
+  },
+  {
+   "blob_id": "82816b6a40310efcea22fb60c938872e97002b36",
+   "bytes": 11050,
+   "path": "backend/tests/test_reconciliation.py",
+   "sha256": "45c70067f1ab68766b9643b44102ee53079ccf89338c5a3ff95c34fa939a2144",
+   "status": "A"
+  },
+  {
+   "blob_id": "4c3ca950ce84ede093e874a8490fc11f1fa3666f",
+   "bytes": 5897,
+   "path": "backend/tests/test_schema_guard.py",
+   "sha256": "407da5fd64de878f514cb8f7803520f971e9b461e485c1897f804758458c93c6",
+   "status": "M"
+  },
+  {
+   "blob_id": "ad75ddc02c55f9550af3006fd1f62348ec527efd",
+   "bytes": 1806,
+   "path": "evidence/2026-11-05_job_2065_reconciliation/reconciliation_ledger.jsonl",
+   "sha256": "e88883a991c3c31e9cc1502c0a6f6d3abcb275f780e17cc8f99ec7ee7c3f1f0f",
+   "status": "A"
+  },
+  {
+   "blob_id": "ac13347ec9b8d3a46dd1870c6aa4802da208c4de",
+   "bytes": 4078,
+   "path": "evidence/2026-11-05_job_2065_reconciliation/sandbox_reconcile.sh",
+   "sha256": "e215cc6390cf90716ba4239408badeb17bbe08d649299854f155099e095d8405",
+   "status": "A"
+  },
+  {
+   "blob_id": "5a341663275174955477eed395aa6876edf41b60",
+   "bytes": 4588,
+   "path": "evidence/2026-11-05_job_2065_reconciliation/sandbox_reconcile_log.txt",
+   "sha256": "9c391b6e451c686957c5dd3dd2eab0322348f964d5f805b6fd8e92486e099f54",
+   "status": "A"
+  },
+  {
+   "blob_id": "e53a572453ffb88b9717d7d6cae3ed5afe9f306a",
+   "bytes": 2990,
+   "path": "evidence/2026-11-05_job_2065_reconciliation/scheduler_log_excerpt.txt",
+   "sha256": "c28d15a4e009207ea3c19d5a34479ce38ef9cd5da09ea20104e2d3e8e3319512",
+   "status": "A"
+  },
+  {
+   "blob_id": "6194ce7809db78865c7a964611eafd602b6f1a1a",
+   "bytes": 6777,
+   "path": "evidence/2026-11-05_job_2065_reconciliation/verify_job_2065_production_readonly.json",
+   "sha256": "f9369c5f28d8197a3aa591f6d52ef036b08a3916c5361de65eaef2ed76186c88",
+   "status": "A"
+  }
+ ],
+ "commits": [
+  {
+   "commit": "4acadfede58a6c708be3daf3afc94de2476e0736",
+   "subject": "Reconcile stuck jobs through an append-only audit event; readiness no longer depends on the check end date"
+  },
+  {
+   "commit": "62be3da627e8397ce1bbc6a19a2688bb4a0b4ddd",
+   "subject": "Job 2065 reconciliation evidence and docs"
+  },
+  {
+   "commit": "3fef516d8b8b1bf0ae7e65cc70516b7de49ff09c",
+   "subject": "Merge branch 'claude/deploy-safety' into claude/job-reconciliation"
+  },
+  {
+   "commit": "f68864ef9f7d3f63b15d21df119c126267d20c9e",
+   "subject": "Reconciliation evidence: write scope, duplicates, omissions, method; deployment-interrupt regression tests"
+  },
+  {
+   "commit": "f88b1cfb34799473e78a39f282977f57b566cf58",
+   "subject": "Job 2065: rerun evidence with final tool"
+  },
+  {
+   "commit": "33056e221e658b941bc9c3da1330c5959b032058",
+   "subject": "Merge branch 'claude/deploy-safety' into claude/job-reconciliation"
+  },
+  {
+   "commit": "c5045f65047916e384f2151ba9df27f3ea67f233",
+   "subject": "Interim append-only ledger entry for job 2065; docs"
+  }
+ ],
+ "contains_pr7": true,
+ "context_diff_vs_main": {
+  "bytes": 477696,
+  "command": "git diff --binary cbd07ba6773285cfe12cc49aa014f157542da988 c5045f65047916e384f2151ba9df27f3ea67f233",
+  "note": "includes the PR #7 changes; context only",
+  "sha256": "1303f2fa2be7d63e16b29d80a16f68e8638038133fb5367c2946c63246fe8c2f"
+ },
+ "diff_bytes": 65341,
+ "diff_command": "git diff --binary 7c1a2dba7902e51ba2e9bea0304e32a87993df94 c5045f65047916e384f2151ba9df27f3ea67f233",
+ "diff_sha256": "83bbc106f01ebc050b0ab0ae47a2fd688d2e25c4d737eba2769042e0913b97ee",
+ "git_archive_bytes": 2109440,
+ "git_archive_command": "git archive --format=tar c5045f65047916e384f2151ba9df27f3ea67f233",
+ "git_archive_sha256": "ecfa67c495e27f089e461d95fbc1dc77ffdaa835077cc81fde00596809e0d3a8",
+ "not_claimed": [
+  "no merge, push, migration or deployment is implied",
+  "the result is for this head only; it says nothing about the integration tree",
+  "local branch commits that are NOT in the remote head are not part of this package"
+ ],
+ "origin_main": "cbd07ba6773285cfe12cc49aa014f157542da988",
+ "pr_number": 9,
+ "remote_head": "c5045f65047916e384f2151ba9df27f3ea67f233",
+ "remote_ref": "refs/pull/9/head",
+ "review_base": "7c1a2dba7902e51ba2e9bea0304e32a87993df94",
+ "review_base_is_pr7_head": true,
+ "review_base_kind": "the PR #7 head (this branch merges claude/deploy-safety: the PR #7 changes are NOT part of this review; the diff against main is included only as context)",
+ "schema": "aqt.source_review_package/1",
+ "tests": {
+  "command": "docker compose -p aqtiso-rel-pr9 --profile test run --rm -T --build test python -m pytest -q --no-header -p no:cacheprovider",
+  "environment": "clean `git archive` export of the head, empty .env, own compose project and own PostgreSQL container (removed afterwards), seed unset, single run",
+  "raw_output_member": "tests/pytest_output.txt",
+  "raw_output_sha256": "6581b816dab79c726ef0ddd209089804d9e6dbf1f8b31823d245568610a664ec",
+  "result": "165 passed, 1 warning in 125.94s (0:02:05)"
+ },
+ "title": "PR #9 append-only reconciliation (0005a)",
+ "tree": "d31e02524c4db8905fb260be019264cb27c80fda"
+}

@@ -1,0 +1,61 @@
+﻿OK   PIT             original       exit=0 SUMMARY: ALL CHECKS PASSED | 
+OK   PIT             content_diff   exit=1 SUMMARY: 1 CHECK(S) FAILED | [FAIL] 386 members are byte-identical to their git blob  -- differing=['02_changed_files/C
+OK   PIT             no_sums        exit=1 SUMMARY: VERIFICATION INCOMPLETE - cannot continue: the pack | [FAIL] the package has no SHA256SUMS.txt member list: it cannot be verified (a CRC check a
+OK   PIT             extra_file     exit=1 SUMMARY: 1 CHECK(S) FAILED | [FAIL] no EXTRA files (in the zip, claimed by no rule)  -- extra=['zzz_extra_file.txt']
+OK   PIT             missing_file   exit=1 SUMMARY: VERIFICATION INCOMPLETE - cannot continue: 1 member | [FAIL] no MISSING files (expected by a rule, absent from the zip)  -- missing=['02_changed
+OK   PIT             bad_commit     exit=1 SUMMARY: VERIFICATION INCOMPLETE - cannot continue: git diff | [FAIL] git diff --name-only origin/main...1234567890abcdef1234567890abcdef12345678 failed:
+OK   PIT             not_a_zip      exit=1 SUMMARY: VERIFICATION INCOMPLETE - cannot continue: the pack | [FAIL] the package is not a readable zip file: File is not a zip file
+OK   RECONCILIATION  original       exit=0 SUMMARY: ALL CHECKS PASSED | 
+OK   RECONCILIATION  content_diff   exit=1 SUMMARY: 1 CHECK(S) FAILED | [FAIL] 59 members are byte-identical to their git blob  -- differ=['READINESS_TRUTH_TABLE.
+OK   RECONCILIATION  no_sums        exit=1 SUMMARY: VERIFICATION INCOMPLETE - cannot continue: the pack | [FAIL] the package has no SHA256SUMS.txt member list: it cannot be verified (a CRC check a
+OK   RECONCILIATION  extra_file     exit=1 SUMMARY: 1 CHECK(S) FAILED | [FAIL] no EXTRA members (present, claimed by nothing)  -- ['zzz_extra_file.txt']
+OK   RECONCILIATION  missing_file   exit=1 SUMMARY: VERIFICATION INCOMPLETE - cannot continue: 1 member | [FAIL] no MISSING members (claimed, absent)  -- ['READINESS_TRUTH_TABLE.md']
+OK   RECONCILIATION  bad_json       exit=1 SUMMARY: VERIFICATION INCOMPLETE - cannot continue: JSON is  | [FAIL] 59 members are byte-identical to their git blob  -- differ=['sandbox/before_after_t
+OK   RECONCILIATION  unknown_tool   exit=1 SUMMARY: VERIFICATION INCOMPLETE - cannot continue: the stor | [FAIL] 59 members are byte-identical to their git blob  -- differ=['job_2065/original/veri
+OK   RECONCILIATION  bad_commit     exit=1 SUMMARY: VERIFICATION INCOMPLETE - cannot continue: git show | [FAIL] git show 1234567890abcdef1234567890abcdef12345678:backend/alembic/versions/0005a_jo
+OK   RECONCILIATION  not_a_zip      exit=1 SUMMARY: VERIFICATION INCOMPLETE - cannot continue: the pack | [FAIL] the package is not a readable zip file: File is not a zip file
+OK   SNAPSHOT        original       exit=0 SUMMARY: ALL CHECKS PASSED | 
+OK   SNAPSHOT        content_diff   exit=1 SUMMARY: 1 CHECK(S) FAILED | [FAIL] 75 members are byte-identical to their git blob  -- differ=['REVIEW_STATUS.md']
+OK   SNAPSHOT        no_sums        exit=1 SUMMARY: VERIFICATION INCOMPLETE - cannot continue: the pack | [FAIL] the package has no SHA256SUMS.txt member list: it cannot be verified (a CRC check a
+OK   SNAPSHOT        extra_file     exit=1 SUMMARY: 1 CHECK(S) FAILED | [FAIL] no EXTRA members (present, claimed by nothing)  -- ['zzz_extra_file.txt']
+OK   SNAPSHOT        missing_file   exit=1 SUMMARY: VERIFICATION INCOMPLETE - cannot continue: 1 member | [FAIL] no MISSING members (claimed, absent)  -- ['TAMPER_RESULTS.md']
+OK   SNAPSHOT        bad_json       exit=1 SUMMARY: VERIFICATION INCOMPLETE - cannot continue: JSON is  | [FAIL] 75 members are byte-identical to their git blob  -- differ=['sandbox/snapshot_golde
+OK   SNAPSHOT        bad_commit     exit=1 SUMMARY: VERIFICATION INCOMPLETE - cannot continue: git show | [FAIL] git show 1234567890abcdef1234567890abcdef12345678:CHANGELOG.md: fatal: path 'CHANGE
+OK   SNAPSHOT        not_a_zip      exit=1 SUMMARY: VERIFICATION INCOMPLETE - cannot continue: the pack | [FAIL] the package is not a readable zip file: File is not a zip file
+OK   BASELINE        original       exit=0 SUMMARY: ALL CHECKS PASSED | 
+OK   BASELINE        content_diff   exit=1 SUMMARY: 1 CHECK(S) FAILED | [FAIL] 100 members are byte-identical to their git blob  -- differ=['BASELINE_REVIEW.md']
+OK   BASELINE        no_sums        exit=1 SUMMARY: VERIFICATION INCOMPLETE - cannot continue: the pack | [FAIL] the package has no SHA256SUMS.txt member list: it cannot be verified (a CRC check a
+OK   BASELINE        extra_file     exit=1 SUMMARY: 1 CHECK(S) FAILED | [FAIL] no EXTRA members (present, claimed by nothing)  -- ['zzz_extra_file.txt']
+OK   BASELINE        missing_file   exit=1 SUMMARY: VERIFICATION INCOMPLETE - cannot continue: 1 member | [FAIL] no MISSING members (claimed, absent)  -- ['PRE_SNAPSHOT_TAMPER_RESULTS.md']
+OK   BASELINE        bad_json       exit=1 SUMMARY: VERIFICATION INCOMPLETE - cannot continue: JSON is  | [FAIL] 100 members are byte-identical to their git blob  -- differ=['sandbox/job_2065_base
+OK   BASELINE        unknown_tool   exit=1 SUMMARY: VERIFICATION INCOMPLETE - cannot continue: the stor | [FAIL] 100 members are byte-identical to their git blob  -- differ=['job_2065/original/ver
+OK   BASELINE        bad_commit     exit=1 SUMMARY: VERIFICATION INCOMPLETE - cannot continue: git show | [FAIL] git show 1234567890abcdef1234567890abcdef12345678:CHANGELOG.md: fatal: path 'CHANGE
+OK   BASELINE        not_a_zip      exit=1 SUMMARY: VERIFICATION INCOMPLETE - cannot continue: the pack | [FAIL] the package is not a readable zip file: File is not a zip file
+OK   SOURCE_PR7      original       exit=0 SUMMARY: ALL CHECKS PASSED | 
+OK   SOURCE_PR7      content_diff   exit=1 SUMMARY: 1 CHECK(S) FAILED | [FAIL] README.md is exactly the text regenerated from the (recomputed) manifest values
+OK   SOURCE_PR7      no_sums        exit=1 SUMMARY: VERIFICATION INCOMPLETE - the package has no SHA256 | [FAIL] the package has no SHA256SUMS.txt member list: it cannot be verified (a CRC check a
+OK   SOURCE_PR7      extra_file     exit=1 SUMMARY: 1 CHECK(S) FAILED | [FAIL] no EXTRA members (in the zip, belonging to nothing)  -- ['zzz_extra_file.txt']
+OK   SOURCE_PR7      missing_file   exit=1 SUMMARY: VERIFICATION INCOMPLETE - 1 member(s) the package m | [FAIL] no MISSING members (the repository says they belong, the zip lacks them)  -- ['READ
+OK   SOURCE_PR7      bad_json       exit=1 SUMMARY: VERIFICATION INCOMPLETE - PACKAGE_MANIFEST.json is  | [FAIL] PACKAGE_MANIFEST.json is not valid JSON (Expecting value: line 1 column 12 (char 11
+OK   SOURCE_PR7      unknown_tool   exit=1 SUMMARY: VERIFICATION INCOMPLETE - unknown package schema 'a | [FAIL] unknown package schema 'aqt.source_review_package/99'
+OK   SOURCE_PR7      bad_commit     exit=1 SUMMARY: VERIFICATION INCOMPLETE - git rev-parse --verify 12 | [FAIL] git rev-parse --verify 1234567890abcdef1234567890abcdef12345678^{commit} failed: fa
+OK   SOURCE_PR7      not_a_zip      exit=1 SUMMARY: VERIFICATION INCOMPLETE - the package is not a read | [FAIL] the package is not a readable zip file: File is not a zip file
+OK   SOURCE_PR8      original       exit=0 SUMMARY: ALL CHECKS PASSED | 
+OK   SOURCE_PR8      content_diff   exit=1 SUMMARY: 1 CHECK(S) FAILED | [FAIL] README.md is exactly the text regenerated from the (recomputed) manifest values
+OK   SOURCE_PR8      no_sums        exit=1 SUMMARY: VERIFICATION INCOMPLETE - the package has no SHA256 | [FAIL] the package has no SHA256SUMS.txt member list: it cannot be verified (a CRC check a
+OK   SOURCE_PR8      extra_file     exit=1 SUMMARY: 1 CHECK(S) FAILED | [FAIL] no EXTRA members (in the zip, belonging to nothing)  -- ['zzz_extra_file.txt']
+OK   SOURCE_PR8      missing_file   exit=1 SUMMARY: VERIFICATION INCOMPLETE - 1 member(s) the package m | [FAIL] no MISSING members (the repository says they belong, the zip lacks them)  -- ['READ
+OK   SOURCE_PR8      bad_json       exit=1 SUMMARY: VERIFICATION INCOMPLETE - PACKAGE_MANIFEST.json is  | [FAIL] PACKAGE_MANIFEST.json is not valid JSON (Expecting value: line 1 column 12 (char 11
+OK   SOURCE_PR8      unknown_tool   exit=1 SUMMARY: VERIFICATION INCOMPLETE - unknown package schema 'a | [FAIL] unknown package schema 'aqt.source_review_package/99'
+OK   SOURCE_PR8      bad_commit     exit=1 SUMMARY: VERIFICATION INCOMPLETE - git rev-parse --verify 12 | [FAIL] git rev-parse --verify 1234567890abcdef1234567890abcdef12345678^{commit} failed: fa
+OK   SOURCE_PR8      not_a_zip      exit=1 SUMMARY: VERIFICATION INCOMPLETE - the package is not a read | [FAIL] the package is not a readable zip file: File is not a zip file
+OK   SOURCE_PR9      original       exit=0 SUMMARY: ALL CHECKS PASSED | 
+OK   SOURCE_PR9      content_diff   exit=1 SUMMARY: 1 CHECK(S) FAILED | [FAIL] README.md is exactly the text regenerated from the (recomputed) manifest values
+OK   SOURCE_PR9      no_sums        exit=1 SUMMARY: VERIFICATION INCOMPLETE - the package has no SHA256 | [FAIL] the package has no SHA256SUMS.txt member list: it cannot be verified (a CRC check a
+OK   SOURCE_PR9      extra_file     exit=1 SUMMARY: 1 CHECK(S) FAILED | [FAIL] no EXTRA members (in the zip, belonging to nothing)  -- ['zzz_extra_file.txt']
+OK   SOURCE_PR9      missing_file   exit=1 SUMMARY: VERIFICATION INCOMPLETE - 1 member(s) the package m | [FAIL] no MISSING members (the repository says they belong, the zip lacks them)  -- ['READ
+OK   SOURCE_PR9      bad_json       exit=1 SUMMARY: VERIFICATION INCOMPLETE - PACKAGE_MANIFEST.json is  | [FAIL] PACKAGE_MANIFEST.json is not valid JSON (Expecting value: line 1 column 12 (char 11
+OK   SOURCE_PR9      unknown_tool   exit=1 SUMMARY: VERIFICATION INCOMPLETE - unknown package schema 'a | [FAIL] unknown package schema 'aqt.source_review_package/99'
+OK   SOURCE_PR9      bad_commit     exit=1 SUMMARY: VERIFICATION INCOMPLETE - git rev-parse --verify 12 | [FAIL] git rev-parse --verify 1234567890abcdef1234567890abcdef12345678^{commit} failed: fa
+OK   SOURCE_PR9      not_a_zip      exit=1 SUMMARY: VERIFICATION INCOMPLETE - the package is not a read | [FAIL] the package is not a readable zip file: File is not a zip file
+cases=60 as_required=60 fresh_directory=C:\Users\ak870\AppData\Local\Temp\verifier_regression_7cyjp9h5

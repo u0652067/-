@@ -26,6 +26,73 @@ import subprocess
 import sys
 import zipfile
 
+# ---- hardening (2026-11-07): every inability to verify is a readable failure with a non-zero exit code, never a traceback, never a pass ----
+class Fatal(Exception):
+    """Verification cannot be completed (no member list, bad JSON, unknown tool version, commit missing, ...). Exit code 1."""
+
+
+_STATE = {"out": None, "lines": None, "fails": None}
+KNOWN_TOOL_VERSIONS = ("2026-11-05.2", "2026-11-07.3")
+
+
+def _die(tp, e, tb):
+    fatal = tp is Fatal
+    msg = str(e) if fatal else f"internal error ({tp.__name__}: {e}); verification was NOT completed - this is NOT a pass"
+    ls = _STATE["lines"] if _STATE["lines"] is not None else []
+    ls.append(f"[FAIL] {msg}")
+    ls.append("")
+    ls.append(f"SUMMARY: VERIFICATION INCOMPLETE - {'cannot continue' if fatal else 'internal error'}: {msg}")
+    text = "\n".join(ls) + "\n"
+    if _STATE["out"]:
+        try:
+            open(_STATE["out"], "w", encoding="utf-8", newline="\n").write(text)
+        except OSError:
+            pass
+    sys.stdout.buffer.write(text.encode("utf-8", "replace"))
+    sys.stdout.flush()
+    sys.exit(1 if fatal else 2)
+
+
+sys.excepthook = _die
+
+
+def _read(path):
+    try:
+        return open(path, "rb").read()
+    except OSError as e:
+        raise Fatal(f"cannot read {path}: {e}")
+
+
+def _open_zip(b):
+    import zipfile as _z
+    try:
+        return _z.ZipFile(io.BytesIO(b))
+    except _z.BadZipFile as e:
+        raise Fatal(f"the package is not a readable zip file: {e}")
+
+
+def _jl(b, what="JSON"):
+    try:
+        return json.loads(b)
+    except (ValueError, TypeError) as e:
+        raise Fatal(f"{what} is not valid JSON ({e}); the package or its evidence is corrupt")
+
+
+def _need_list(data):
+    if "SHA256SUMS.txt" not in data:
+        raise Fatal("the package has no SHA256SUMS.txt member list: it cannot be verified (a CRC check alone is not verification)")
+
+
+def _known_version(v, where):
+    if v not in KNOWN_TOOL_VERSIONS:
+        raise Fatal(f"{where}: unknown tool version {v!r} (known: {', '.join(KNOWN_TOOL_VERSIONS)})")
+
+
+def _stop_if_missing(missing):
+    if missing:
+        raise Fatal(f"{len(missing)} member(s) the package must contain are absent ({', '.join(map(str, missing[:5]))}...); the remaining checks need them")
+
+
 p = argparse.ArgumentParser()
 p.add_argument("--zip", required=True)
 p.add_argument("--repo", required=True)
@@ -37,8 +104,11 @@ p.add_argument("--out", required=True)
 p.add_argument("--git", default="git")
 p.add_argument("--expect-integ", type=int, required=True)
 a = p.parse_args()
+_STATE["out"] = a.out
 
 lines, fails = [], []
+_STATE["lines"] = lines
+_STATE["fails"] = fails
 R = "evidence/2026-11-07_reconciliation_review/"
 J = "evidence/2026-11-05_job_2065_reconciliation/"
 
@@ -57,7 +127,7 @@ def check(name, ok, detail=""):
 def git(*args, cwd=None):
     r = subprocess.run([a.git, "--no-optional-locks", *args], cwd=cwd or a.repo, capture_output=True)
     if r.returncode != 0:
-        raise RuntimeError(f"git {' '.join(args)}: {r.stderr.decode('utf-8', 'replace')[:200]}")
+        raise Fatal(f"git {' '.join(args)}: {r.stderr.decode('utf-8', 'replace')[:200]}")
     return r.stdout
 
 
@@ -69,17 +139,18 @@ def sha(b):
     return hashlib.sha256(b).hexdigest()
 
 
-zb = open(a.zip, "rb").read()
+zb = _read(a.zip)
 say("Reconciliation review package verifier (independent, read-only)")
 say(f"zip SHA-256 : {sha(zb)}   size {len(zb)}")
 say(f"integration : {git('rev-parse', a.integ_commit).decode().strip()}   review branch: {git('rev-parse', a.review_commit).decode().strip()}")
 say(f"python      : {sys.version.split()[0]} isolated={sys.flags.isolated}")
 say("")
-zf = zipfile.ZipFile(io.BytesIO(zb))
+zf = _open_zip(zb)
 check("zip CRC", zf.testzip() is None)
 names = [n for n in zf.namelist() if not n.endswith("/")]
 check("no duplicate member names", len(names) == len(set(names)), f"{len(names)} members")
 data = {n: zf.read(n) for n in names}
+_need_list(data)
 if "SHA256SUMS.txt" in data:
     sums = dict(reversed(l.split("  ", 1)) for l in data["SHA256SUMS.txt"].decode().splitlines() if l)
     bad = [n for n in names if n != "SHA256SUMS.txt" and sums.get(n) != sha(data[n])]
@@ -118,6 +189,7 @@ missing = sorted(k for k in claims if k not in data)
 extra = sorted(n for n in names if n not in claims and n not in generated)
 check("no MISSING members (claimed, absent)", not missing, str(missing[:6]))
 check("no EXTRA members (present, claimed by nothing)", not extra, str(extra[:6]))
+_stop_if_missing(missing)
 ok_list, differ = [], []
 for k, (c, path) in sorted(claims.items()):
     if k in data:
@@ -127,7 +199,8 @@ check(f"{len(ok_list)} members are byte-identical to their git blob", not differ
 # ---------------------------------------------------------------- the stored production evidence of job 2065
 say("")
 say("== production evidence of job 2065 (stored, read-only run of 2026-11-05) -- recomputed")
-pj = json.loads(data["job_2065/original/verify_job_2065_production_readonly.json"])
+pj = _jl(data["job_2065/original/verify_job_2065_production_readonly.json"], "the stored job 2065 evidence")
+_known_version(pj["method_version"], "the stored job 2065 evidence")
 check("the evidence is about job 2065, a daily_update left RUNNING, data date 2026-11-02, started 22:15 (Taipei)",
       pj["job_run_id"] == 2065 and pj["job_status_in_job_runs"] == "RUNNING" and pj["data_date"] == "2026-11-02" and pj["started_at"].startswith("2026-11-02 22:15:00"))
 ds = pj["datasets"]
@@ -161,7 +234,7 @@ check("write scope by table as documented (prices 2,407, institutional 2,227, ma
       (scope["daily_prices"], scope["institutional_trades"], scope["margin_trades"], scope["valuations"], scope["market_indices"], scope["corporate_actions"])
       == (2407, 2227, 2224, 1980, 267, 1) and scope["financial_statements"] == scope["monthly_revenues"] == scope["trading_restrictions"] == 0)
 check("every check of the evidence is true and the outcome is DATA_COMPLETE", all(pj["checks"].values()) and pj["outcome"] == "DATA_COMPLETE", str(pj["checks"]))
-derived = json.loads(data["job_2065/derived/identity_and_scope.json"])
+derived = _jl(data["job_2065/derived/identity_and_scope.json"])
 check("the derived identity file repeats the original (hashes of the two source files, outcome, totals)",
       derived["source_files_sha256"]["verify_job_2065_production_readonly.json"] == sha(data["job_2065/original/verify_job_2065_production_readonly.json"])
       and derived["source_files_sha256"]["job_2065_row_by_row.csv"] == sha(data["job_2065/original/job_2065_row_by_row.csv"])
@@ -218,7 +291,7 @@ check("the diff against main in the package equals one regenerated from git (aft
 # ---------------------------------------------------------------- the sandbox evidence
 say("")
 say("== sandbox evidence (re-read; expectations written here)")
-S = lambda n: json.loads(data["sandbox/" + n])  # noqa: E731
+S = lambda n: _jl(data["sandbox/" + n])  # noqa: E731
 ba = S("before_after_table_audit.json")
 changed = [t for t in ba["before"] if ba["before"][t] != ba["after"].get(t)]
 check("before/after table audit: only job_reconciliations differs; it goes from 0 to 1 row; every other table keeps rows and content hash",
@@ -245,7 +318,7 @@ scen = {}
 for n in data:
     m = re.match(r"sandbox/truth_table_(.+)\.json$", n)
     if m:
-        scen[m.group(1)] = json.loads(data[n])
+        scen[m.group(1)] = _jl(data[n])
 check("nine readiness scenarios are present", len(scen) == 9 and sorted(k[0] for k in scen) == list("ABCDEFGHI"), str(sorted(scen)))
 
 

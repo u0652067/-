@@ -22,6 +22,73 @@ import subprocess
 import sys
 import zipfile
 
+# ---- hardening (2026-11-07): every inability to verify is a readable failure with a non-zero exit code, never a traceback, never a pass ----
+class Fatal(Exception):
+    """Verification cannot be completed (no member list, bad JSON, unknown tool version, commit missing, ...). Exit code 1."""
+
+
+_STATE = {"out": None, "lines": None, "fails": None}
+KNOWN_TOOL_VERSIONS = ("2026-11-05.2", "2026-11-07.3")
+
+
+def _die(tp, e, tb):
+    fatal = tp is Fatal
+    msg = str(e) if fatal else f"internal error ({tp.__name__}: {e}); verification was NOT completed - this is NOT a pass"
+    ls = _STATE["lines"] if _STATE["lines"] is not None else []
+    ls.append(f"[FAIL] {msg}")
+    ls.append("")
+    ls.append(f"SUMMARY: VERIFICATION INCOMPLETE - {'cannot continue' if fatal else 'internal error'}: {msg}")
+    text = "\n".join(ls) + "\n"
+    if _STATE["out"]:
+        try:
+            open(_STATE["out"], "w", encoding="utf-8", newline="\n").write(text)
+        except OSError:
+            pass
+    sys.stdout.buffer.write(text.encode("utf-8", "replace"))
+    sys.stdout.flush()
+    sys.exit(1 if fatal else 2)
+
+
+sys.excepthook = _die
+
+
+def _read(path):
+    try:
+        return open(path, "rb").read()
+    except OSError as e:
+        raise Fatal(f"cannot read {path}: {e}")
+
+
+def _open_zip(b):
+    import zipfile as _z
+    try:
+        return _z.ZipFile(io.BytesIO(b))
+    except _z.BadZipFile as e:
+        raise Fatal(f"the package is not a readable zip file: {e}")
+
+
+def _jl(b, what="JSON"):
+    try:
+        return json.loads(b)
+    except (ValueError, TypeError) as e:
+        raise Fatal(f"{what} is not valid JSON ({e}); the package or its evidence is corrupt")
+
+
+def _need_list(data):
+    if "SHA256SUMS.txt" not in data:
+        raise Fatal("the package has no SHA256SUMS.txt member list: it cannot be verified (a CRC check alone is not verification)")
+
+
+def _known_version(v, where):
+    if v not in KNOWN_TOOL_VERSIONS:
+        raise Fatal(f"{where}: unknown tool version {v!r} (known: {', '.join(KNOWN_TOOL_VERSIONS)})")
+
+
+def _stop_if_missing(missing):
+    if missing:
+        raise Fatal(f"{len(missing)} member(s) the package must contain are absent ({', '.join(map(str, missing[:5]))}...); the remaining checks need them")
+
+
 p = argparse.ArgumentParser()
 p.add_argument("--zip", required=True)
 p.add_argument("--repo", required=True)
@@ -36,9 +103,12 @@ p.add_argument("--prod-before", required=True, help="read-only docker inspect sn
 p.add_argument("--expect-pit", type=int, required=True)
 p.add_argument("--expect-integ", type=int, required=True)
 a = p.parse_args()
+_STATE["out"] = a.out
 
 E = "evidence/2026-11-05_institutional_pit/"
 lines, fails = [], []
+_STATE["lines"] = lines
+_STATE["fails"] = fails
 
 
 def say(s=""):
@@ -55,7 +125,7 @@ def check(name, ok, detail=""):
 def git(*args, cwd=None):
     r = subprocess.run([a.git, "--no-optional-locks", *args], cwd=cwd or a.repo, capture_output=True)
     if r.returncode != 0:
-        raise RuntimeError(f"git {' '.join(args)} failed: {r.stderr.decode('utf-8', 'replace')[:200]}")
+        raise Fatal(f"git {' '.join(args)} failed: {r.stderr.decode('utf-8', 'replace')[:200]}")
     return r.stdout
 
 
@@ -77,7 +147,7 @@ def norm(b):
 
 
 # ---------------------------------------------------------------- the zip itself
-zbytes = open(a.zip, "rb").read()
+zbytes = _read(a.zip)
 say("PIT review package verifier (independent, read-only)")
 say(f"zip      : {a.zip}")
 say(f"zip size : {len(zbytes)}")
@@ -85,11 +155,12 @@ say(f"zip SHA-256 : {sha(zbytes)}")
 say(f"commit   : {git('rev-parse', a.commit).decode().strip()}")
 say(f"python   : {sys.version.split()[0]}  isolated={sys.flags.isolated}")
 say("")
-zf = zipfile.ZipFile(io.BytesIO(zbytes))
+zf = _open_zip(zbytes)
 check("zip CRC (testzip)", zf.testzip() is None)
 members = [n for n in zf.namelist() if not n.endswith("/")]
 check("no duplicate member names", len(members) == len(set(members)), f"{len(members)} members")
 data = {n: zf.read(n) for n in members}
+_need_list(data)
 msha = {n: sha(b) for n, b in data.items()}
 
 # ---------------------------------------------------------------- what each rule expects
@@ -149,6 +220,7 @@ for name, s in expected.items():
     say(f"   {name}: expected {len(s)}, present {sum(1 for m in s if m in data)}")
 check("no MISSING files (expected by a rule, absent from the zip)", not missing and not missing_other, f"missing={missing + missing_other}")
 check("no EXTRA files (in the zip, claimed by no rule)", not extra, f"extra={extra}")
+_stop_if_missing(missing + missing_other)
 say(f"   generated members with no source to compare: {sorted(generated)} (listed, hashed, not blob-compared)")
 
 # ---------------------------------------------------------------- blob comparison
@@ -221,7 +293,11 @@ say("")
 say("== temporary integration worktree")
 W = a.integ
 head = git("rev-parse", "HEAD", cwd=W).decode().strip()
-check(f"integration HEAD is {a.integ_head}", head == a.integ_head, head)
+# time-point fix: the package names the integration commit it was built against; that commit must EXIST, be the one the package describes (the
+# structural checks below run on IT, not on today's HEAD) and still be part of the integration history. Today's HEAD may have moved on.
+ih = git("rev-parse", "--verify", a.integ_head + "^{commit}", cwd=W).decode().strip()
+check(f"the integration commit named by the package ({a.integ_head[:12]}) exists in the integration repository", ih == a.integ_head, ih)
+check("... and is HEAD or an ancestor of the current integration HEAD (history was not rewritten)", subprocess.run([a.git, "--no-optional-locks", "merge-base", "--is-ancestor", a.integ_head, head], cwd=W).returncode == 0, f"current HEAD {head[:12]}")
 check("integration worktree is clean (tracked and untracked, ignored files excluded)", git("status", "--short", cwd=W).strip() == b"")
 check("integration branch is tmp/integ-pit2", git("branch", "--show-current", cwd=W).decode().strip() == "tmp/integ-pit2")
 parents = lambda c: git("log", "-1", "--format=%P", c, cwd=W).decode().split()  # noqa: E731
@@ -239,7 +315,7 @@ check("fix-up 3 847a445 has parent 8055ad6", [x[:7] for x in parents("847a445")]
 S7 = "c59d3ee208309cdb8fce33943e8415eb7cf416af"
 check("step 7 merge c59d3ee has parents 847a445 and PIT 28d7658", [x[:7] for x in parents(S7)] == ["847a445", "28d7658"], str([x[:7] for x in parents(S7)]))
 check("fix-up 4 067a3e6 has parent c59d3ee", [x[:7] for x in parents("067a3e6")] == ["c59d3ee"])
-check("step 8 merge (the integration HEAD) has parents 067a3e6 and PIT 96f0c06", [x[:7] for x in parents(a.integ_head)] == ["067a3e6", "96f0c06"] and head == a.integ_head, str([x[:7] for x in parents(a.integ_head)]))
+check("step 8 merge (the integration HEAD) has parents 067a3e6 and PIT 96f0c06", [x[:7] for x in parents(a.integ_head)] == ["067a3e6", "96f0c06"], str([x[:7] for x in parents(a.integ_head)]))
 check("PR #9 contains PR #7 (fast-forward order is real)", subprocess.run([a.git, "--no-optional-locks", "merge-base", "--is-ancestor", "972d9e7", "85f9457"], cwd=W).returncode == 0)
 check("merge-base of both steps is main cbd07ba", all(git("merge-base", x, y, cwd=W).decode().strip().startswith("cbd07ba") for x, y in (("85f9457", "b2f7b91"), ("60e73f4", "5c894ae"))))
 
