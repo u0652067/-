@@ -117,8 +117,8 @@ rule("23_integration_pit2 (git ls-tree)", {"23_integration_pit2/" + f[len(E + "i
 CODE = ("requirements.lock", "Dockerfile", "ops/research_role.sql", "aqt/capability.py", "aqt/data/observed.py",
         "aqt/data/universe.py", "aqt/data/tradability.py", "aqt/research/fingerprint.py", "aqt/research/records.py",
         "tests/test_pit_provenance.py", "tests/test_research_role_sql.py", "tests/test_cli_entry_rules.py",
-        "alembic/proposed/0005c_research_api.py")
-rule("27_code (fixed list of 13)", {f"27_code/{f}": f"backend/{f}" for f in CODE})
+        "alembic/proposed/0005c_research_api.py", "tests/test_pit_cutoffs.py")
+rule("27_code (fixed list of 14)", {f"27_code/{f}": f"backend/{f}" for f in CODE})
 DOCS = {"ROOT_CAUSE_AND_REPRODUCIBILITY.md": "ROOT_CAUSE_AND_REPRODUCIBILITY.md", "THREAT_MODEL_AND_BOUNDARY.md": "THREAT_MODEL_AND_BOUNDARY.md",
         "SOURCE_OF_TRUTH.md": "SOURCE_OF_TRUTH.md", "PIT_INTEGRATION_PLAN.md": "PIT_INTEGRATION_PLAN.md",
         "INTEGRATION_PIT2.md": "INTEGRATION_PIT2.md", "DB_SIDE_INTERFACE_PROPOSAL.md": "DB_SIDE_INTERFACE_PROPOSAL.md", "INTEGRATION_CONFLICT_REVIEW.md": "INTEGRATION_CONFLICT_REVIEW.md",
