@@ -264,8 +264,12 @@ def test_same_evidence_cannot_be_recorded_twice(engine, stuck, monkeypatch):
     real = reconcile.verify_daily_job
     monkeypatch.setattr(reconcile, "verify_daily_job", lambda e, j: real(e, j, fixed))
     reconcile.record(engine, job, "checked", "tester")
-    with pytest.raises(DBAPIError):
+    with pytest.raises(reconcile.NotReconcilable, match="already reconciled"):  # (integration: refused explicitly, before any write)
         reconcile.record(engine, job, "checked again", "tester")
+    with pytest.raises(DBAPIError), engine.begin() as c:  # and the unique key on job + evidence hash is still a backstop in the database
+        c.execute(text("INSERT INTO job_reconciliations (job_run_id, outcome, reason, method, method_version, verified_at, evidence, "
+                       "evidence_sha256, executed_by) SELECT job_run_id, outcome, reason, method, method_version, verified_at, evidence, "
+                       "evidence_sha256, executed_by FROM job_reconciliations"))
 
 
 def test_incomplete_evidence_cannot_release_the_date(engine, stuck, tmp_path):

@@ -176,15 +176,37 @@ def verify_daily_job(engine: Engine, job_id: int, now: datetime | None = None) -
             "outcome": "DATA_COMPLETE" if all(checks.values()) else "DATA_INCOMPLETE"}
 
 
+def _prior(c: Connection, job_id: int):
+    return c.execute(text("SELECT id, outcome, executed_by, reconciled_at, evidence_sha256 FROM job_reconciliations "
+                          "WHERE job_run_id=:j ORDER BY id LIMIT 1"), {"j": job_id}).mappings().first()
+
+
+def _already(job_id: int, prior) -> NotReconcilable:
+    return NotReconcilable(f"job {job_id} was already reconciled by reconciliation #{prior['id']} ({prior['outcome']}, "
+                           f"by {prior['executed_by']} at {prior['reconciled_at']}, evidence {prior['evidence_sha256'][:12]}): a job "
+                           "is reconciled ONCE. A second record is refused and nothing was written; read-only verification "
+                           "(without --record) can still be repeated")
+
+
 def record(engine: Engine, job_id: int, reason: str, executed_by: str) -> dict:
-    """Append the reconciliation. job_runs is not touched."""
+    """Append the reconciliation. job_runs is not touched. One record per job: the evidence carries the verification time, so a
+    second run would never be 'the same' evidence and would append a second, possibly contradicting, row (the latest row wins in
+    integrity-check). It is refused instead: explicit, no write. (The unique key on job + evidence hash stays as a backstop.)"""
     if not reason.strip() or not executed_by.strip():
         raise NotReconcilable("reason and executor are required")
+    with engine.connect() as c:
+        prior = _prior(c, job_id)
+    if prior:
+        raise _already(job_id, prior)
     evidence = verify_daily_job(engine, job_id)
     evidence.pop("rows")  # rows_sha256 stays; the row list itself is a reviewer file
     body = json.dumps(evidence, ensure_ascii=False, sort_keys=True, default=str)
     sha = hashlib.sha256(body.encode()).hexdigest()
     with engine.begin() as c:
+        c.execute(text("SELECT pg_advisory_xact_lock(:k)"), {"k": 7_200_000_000 + job_id})  # two concurrent records of one job queue here
+        prior = _prior(c, job_id)
+        if prior:
+            raise _already(job_id, prior)
         rid = c.execute(text(
             "INSERT INTO job_reconciliations (job_run_id, outcome, reason, method, method_version, verified_at, "
             "evidence, evidence_sha256, executed_by) VALUES (:j, :o, :r, :m, :v, :t, CAST(:e AS jsonb), :s, :b) "

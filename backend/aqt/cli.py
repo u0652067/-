@@ -151,7 +151,11 @@ def main(argv=None) -> None:
 
         from aqt.data.reconcile import ledger_append, verify_daily_job
         from aqt.db import get_engine
-        out = verify_daily_job(get_engine(), args.job_id)
+        from aqt.data.reconcile import NotReconcilable
+        try:
+            out = verify_daily_job(get_engine(), args.job_id)
+        except NotReconcilable as e:
+            raise SystemExit(f"reconcile-job refused: {e}") from None
         rows = out.pop("rows")
         if args.rows_out:
             with open(args.rows_out, "w", newline="", encoding="utf-8") as fh:
@@ -279,8 +283,11 @@ def main(argv=None) -> None:
                 json.dump(out, fh, ensure_ascii=False, indent=1, default=str)
             out["saved_to"] = path
     elif args.cmd == "reconcile-job":
-        from aqt.data.reconcile import record
-        out = record(engine, args.job_id, args.reason, args.by)
+        from aqt.data.reconcile import NotReconcilable, record
+        try:
+            out = record(engine, args.job_id, args.reason, args.by)
+        except NotReconcilable as e:  # explicit refusal (already reconciled, not stuck, no reason ...): exit code 2, nothing written
+            raise SystemExit(f"reconcile-job refused: {e}") from None
     elif args.cmd == "integrity-check":
         from aqt.data.integrity import run_integrity_check
         out = run_integrity_check(engine, args.start, args.end, args.out)
