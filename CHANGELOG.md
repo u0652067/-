@@ -6,6 +6,7 @@
 - 誠實的發現：`job_runs` 沒有資料庫觸發器；「reconciliation 不改 job_runs」靠程式與測試，不是資料庫權限。
 - 獨立 verifier `evidence/2026-11-07_reconciliation_review/verifier/verify_reconciliation_package.py`（重算 `rows_sha256`、重新產生 SQL 清單與差異、重讀沙箱證據、檢查隔離與正式容器）。
 - 正式庫沒有任何改變（仍是 `0003`，沒有 `job_reconciliations`）；PIT 的程式與測試沒有改（438 passed，commit `96f0c06`）。
+- 審查包 zip `data/reports/RECONCILIATION_review.zip` SHA-256 `21a99990…d41c8d`（證據 commit `0033776`）；整合矩陣五個獨立專案各 545 passed；獨立 verifier 全部通過（61 個成員，60 個與 git 逐位元相同）。
 
 ## [未發布] — 2026-11-07 — marker 的資料日期範圍、角色權限實測、研究登入模式（本機分支，風險未關閉）
 - 狀態：PIT 防護未完成：資料庫端強制與資料庫角色未成立，同程序不受信任策略不受保護；研究 CLI 在未設定研究登入時僅有應用層（C3 未成立）。**C3 與資料庫端強制仍未成立；同程序不受信任策略仍不受保護。**

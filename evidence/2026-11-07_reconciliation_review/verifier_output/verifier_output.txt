@@ -1,0 +1,74 @@
+Reconciliation review package verifier (independent, read-only)
+zip SHA-256 : 21a99990fb1975b044b5964941ef1d2a0952e22c8c0b4f4d6a4a6239e7d41c8d   size 623234
+integration : 8e77d745dacfdf2152a1c6ef3cfd4107bdedd1f8   review branch: 003377643ed2d651a944833e3c39ce700e878d0c
+python      : 3.12.10 isolated=1
+
+[PASS] zip CRC
+[PASS] no duplicate member names  -- 61 members
+[PASS] SHA256SUMS.txt equals the recomputed hash of every member  -- []
+[PASS] no MISSING members (claimed, absent)  -- []
+[PASS] no EXTRA members (present, claimed by nothing)  -- []
+[PASS] 60 members are byte-identical to their git blob  -- differ=[]
+
+== production evidence of job 2065 (stored, read-only run of 2026-11-05) -- recomputed
+[PASS] the evidence is about job 2065, a daily_update left RUNNING, data date 2026-11-02, started 22:15 (Taipei)
+[PASS] eight datasets, each ok, hash verified, status 200 / OK, no mismatch, no duplicate, nothing missing or extra
+[PASS] payload records = stored rows = rows from this payload, per dataset
+[PASS] the row total is 8,838 and rows_compared = rows_matching = 8,838  -- 8838
+[PASS] the row-by-row CSV has 8,838 rows, all matching
+[PASS] rows_sha256 of the JSON is recomputed from the CSV  -- 890b9b6880381397
+[PASS] rows per dataset in the CSV equal the payload record counts of the JSON  -- {'twse_quotes': 1389, 'tpex_quotes': 1018, 'twse_institutional': 1343, 'tpex_institutional': 884, 'twse_margin': 1305, 'tpex_margin': 919, 'twse_valuation': 1088, 'tpex_valuation': 892}
+[PASS] the raw-file mirror lists the eight payloads, database hash = file hash, MATCH, and the hash is the one in the JSON
+[PASS] write scope by table as documented (prices 2,407, institutional 2,227, margin 2,224, valuations 1,980, indices 267, corporate actions 1)
+[PASS] every check of the evidence is true and the outcome is DATA_COMPLETE  -- {'every_dataset_matches_its_payload': True, 'earlier_success_on_the_same_day': True, 'prices_unchanged_since_that_success': True, 'indicators_exist': True, 'quality_issues_classified': True}
+[PASS] the derived identity file repeats the original (hashes of the two source files, outcome, totals)
+
+== code of the integration commit
+[PASS] reconcile.py: no UPDATE, DELETE, TRUNCATE, ALTER, DROP or CREATE in any SQL string
+[PASS] reconcile.py: exactly one INSERT, into job_reconciliations
+[PASS] record, verify_daily_job, ledger_verify and ledger_append are audit services
+[PASS] record() looks for a prior reconciliation before verifying, and again under an advisory lock before the INSERT
+[PASS] 0005a: append-only row trigger (UPDATE OR DELETE), statement trigger for TRUNCATE, outcome check, unique job + evidence hash
+[PASS] the command line turns a refusal into an exit with a message on both reconcile-job paths
+[PASS] only aqt/cli.py imports the reconciliation module (not the scheduler, API, pipeline)  -- ['backend/aqt/cli.py']
+[PASS] the SQL listing in the package equals one regenerated from the integration commit  -- 40 statements
+[PASS] the diff against main in the package equals one regenerated from git (after CRLF normalisation)
+
+== sandbox evidence (re-read; expectations written here)
+[PASS] before/after table audit: only job_reconciliations differs; it goes from 0 to 1 row; every other table keeps rows and content hash  -- 45 tables
+[PASS] record() issued only SELECT, one SET TRANSACTION READ ONLY and ONE insert into job_reconciliations  -- {'INSERT': 1, 'SELECT': 47, 'SET': 1}
+[PASS] UPDATE, DELETE and TRUNCATE of job_reconciliations and raw_payloads were all rejected by the database, with the database's own message
+[PASS] honest finding recorded: job_runs has no trigger and a probe UPDATE of it would be accepted (rolled back)
+[PASS] trigger inventory: job_reconciliations has a ROW trigger on UPDATE and DELETE and a STATEMENT trigger on TRUNCATE
+[PASS] trigger inventory: the audit tables of trading and research are protected as well
+[PASS] two records of one job at the same moment: one ok, one refused  -- [['ok', 1], ['refused', 'job 5 was already reconciled by reconciliation #1 (DATA_COMP']]
+[PASS] the sandbox run also found that only aqt/cli.py imports the module
+[PASS] nine readiness scenarios are present  -- ['A_no_stuck_job', 'B_deployment_killed_job_data_complete_not_reconciled', 'C_reconciled_data_complete', 'D_stuck_and_data_missing_not_reconciled', 'E_reconciled_but_incomplete', 'F_reconciled_complete_then_data_lost', 'G_reconciled_complete_then_unclassified_quality_failure', 'H_reconciled_then_a_new_job_is_stuck_on_the_same_day', 'I_two_stuck_jobs_only_the_later_day_reconciled']
+   A_no_stuck_job                                                 ready=True  through=2024-01-08 usable_ends=['2024-01-02', '2024-01-04', '2024-01-05', '2024-01-08']
+   B_deployment_killed_job_data_complete_not_reconciled           ready=False through=2024-01-04 usable_ends=['2024-01-02', '2024-01-04']
+   C_reconciled_data_complete                                     ready=True  through=2024-01-08 usable_ends=['2024-01-02', '2024-01-04', '2024-01-05', '2024-01-08']
+   D_stuck_and_data_missing_not_reconciled                        ready=False through=None usable_ends=[]
+   E_reconciled_but_incomplete                                    ready=False through=None usable_ends=[]
+   F_reconciled_complete_then_data_lost                           ready=False through=None usable_ends=[]
+   G_reconciled_complete_then_unclassified_quality_failure        ready=False through=None usable_ends=[]
+   H_reconciled_then_a_new_job_is_stuck_on_the_same_day           ready=False through=2024-01-04 usable_ends=['2024-01-02', '2024-01-04']
+   I_two_stuck_jobs_only_the_later_day_reconciled                 ready=False through=2024-01-03 usable_ends=['2024-01-02']
+[PASS] every scenario behaves as the truth table says (usable only up to the first unreconciled problem day; none when data is missing or the quality is unreviewed; nothing after the checked window)
+[PASS] two stuck days with only the later one reconciled is cut earlier than one stuck day (I before B)
+
+== test outputs and isolation
+[PASS] targeted run: 64 passed, nothing failed, in its own compose project that left no container behind
+[PASS] every named review test is in the targeted output as PASSED  -- []
+[PASS] the matrix: five seeds, five different compose projects and database containers, all exit 0, none left behind  -- ['unset', '0', '1', '15', '39']
+[PASS] integration matrix seed=unset: 545 passed, 0 failed, 0 skipped  -- 545 passed, 1 warning in 537.60s (0:08:57)
+[PASS] integration matrix seed=0: 545 passed, 0 failed, 0 skipped  -- 545 passed, 1 warning in 594.84s (0:09:54)
+[PASS] integration matrix seed=1: 545 passed, 0 failed, 0 skipped  -- 545 passed, 1 warning in 655.99s (0:10:55)
+[PASS] integration matrix seed=15: 545 passed, 0 failed, 0 skipped  -- 545 passed, 1 warning in 647.62s (0:10:47)
+[PASS] integration matrix seed=39: 545 passed, 0 failed, 0 skipped  -- 545 passed, 1 warning in 733.27s (0:12:13)
+[PASS] the five seeds ran the same tests
+[PASS] the review tests are in the matrix too
+[PASS] production containers: id, start time, restart count, image, status are identical in the snapshot before, the snapshot after, and a docker inspect now
+   read-only: git show/diff/ls-tree/rev-parse and docker inspect only
+[PASS] the integration worktree is clean
+
+SUMMARY: ALL CHECKS PASSED
