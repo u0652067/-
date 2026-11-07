@@ -1,0 +1,74 @@
+﻿ Network aqtiso-rel-pr8_default Creating 
+ Network aqtiso-rel-pr8_default Creating 
+ Network aqtiso-rel-pr8_default Created 
+ Network aqtiso-rel-pr8_default Created 
+ Container aqtiso-rel-pr8-testdb-1 Creating 
+ Container aqtiso-rel-pr8-testdb-1 Created 
+ Container aqtiso-rel-pr8-testdb-1 Starting 
+ Container aqtiso-rel-pr8-testdb-1 Started 
+ Image aqt-backend:local Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 723B 0.0s done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 583B 0.0s done
+#2 DONE 0.0s
+
+#3 [internal] load metadata for docker.io/library/python:3.12-slim
+#3 DONE 1.1s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 2B done
+#4 DONE 0.0s
+
+#5 [1/6] FROM docker.io/library/python:3.12-slim@sha256:4840d514c583a4d3d8cad3940e68dee6f0f6f3635c12fcd0a3d74c21a5b93a54
+#5 resolve docker.io/library/python:3.12-slim@sha256:4840d514c583a4d3d8cad3940e68dee6f0f6f3635c12fcd0a3d74c21a5b93a54 0.0s done
+#5 DONE 0.0s
+
+#6 [internal] load build context
+#6 transferring context: 705.10kB 0.1s done
+#6 DONE 0.1s
+
+#7 [2/6] WORKDIR /app
+#7 CACHED
+
+#8 [3/6] COPY pyproject.toml ./
+#8 CACHED
+
+#9 [4/6] RUN pip install --no-cache-dir "fastapi>=0.115" "uvicorn[standard]>=0.30" "sqlalchemy>=2.0.30" "psycopg[binary]>=3.2"     "alembic>=1.13" "pydantic>=2.7" "pydantic-settings>=2.3" "httpx>=0.27" "pandas>=2.2" "numpy>=1.26" "apscheduler>=3.10,<4"     "pytest>=8"
+#9 CACHED
+
+#10 [5/6] COPY . .
+#10 DONE 0.1s
+
+#11 [6/6] RUN useradd -m -u 1000 aqt && mkdir -p /data/raw /data/logs /data/reports && chown -R aqt /app /data
+#11 DONE 0.5s
+
+#12 exporting to image
+#12 exporting layers 0.1s done
+#12 exporting manifest sha256:2583e0c544ee32c884d169e4d5ecada263a726bad50b200ca79870aacfafaca5 0.0s done
+#12 exporting config sha256:e3359eb2d6875ae8ce6b5fb15c87caaf24ba223c7afe92b1db3ef36d0cb1f616 0.0s done
+#12 exporting attestation manifest sha256:d3611b222d7c2b6b4bedd6719a9ec345366fac72a10c598964d1a93bae2bdf99 0.0s done
+#12 exporting manifest list sha256:c19024b1aa3ae4355fa26be69cf171cc1114709d12c941a0884e05e64571aaf4 0.0s done
+#12 naming to docker.io/library/aqt-backend:local done
+#12 unpacking to docker.io/library/aqt-backend:local 0.1s done
+#12 DONE 0.3s
+
+#13 resolving provenance for metadata file
+#13 DONE 0.0s
+ Image aqt-backend:local Built 
+ Container aqtiso-rel-pr8-testdb-1 Waiting 
+ Container aqtiso-rel-pr8-testdb-1 Healthy 
+ Container aqtiso-rel-pr8-test-run-adce5734e727 Creating 
+ Container aqtiso-rel-pr8-test-run-adce5734e727 Created 
+........................................................................ [ 46%]
+........................................................................ [ 93%]
+..........                                                               [100%]
+=============================== warnings summary ===============================
+../usr/local/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /usr/local/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+154 passed, 1 warning in 229.76s (0:03:49)

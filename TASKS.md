@@ -66,6 +66,12 @@
 | L5 | 處置隔日生效以「公布日 18:00 可得」計 | 保守處理 |
 | L6 | 回測／模擬引擎尚未存在（PHASE 2/3） | 已以 `build_universe()`、`latest_statements_as_of()` 為唯一入口，寫入 CLAUDE.md 規則 |
 
+## release-review gate（2026-11-07，只整理既有成果；不新增功能）
+- [x] `evidence/2026-11-07_release_review/`：RELEASE_REVIEW_MANIFEST（md＋json）、JOB_2065_APPROVAL_CHECKLIST、MIGRATION_DECISION_TABLE、REVIEWER_MATERIAL_INDEX；PR #7／#8／#9 遠端 head 各自隔離實跑 153／154／165 passed（單 seed）
+- [x] 全新臨時目錄重驗：11 個 zip 雜湊與 CRC 全部相符；刻意差異（改一個空白並重寫 SHA256SUMS、或移除 SHA256SUMS）被 verifier 偵測；PIT／snapshot verifier 的時點檢查因整合樹前進而失敗（已說明）
+- [ ] **G1–G11 全部等待人類決定**；本機 deploy-safety +1、job-reconciliation +5 commit 尚未推送；整合補丁 1–7 不是任何 PR commit
+- [ ] job 2065 正式 `--record` 前：核准者逐項確認 JOB_2065_APPROVAL_CHECKLIST 的指紋（未授權）
+
 ## ▶ 下一步（依序）
 1. [x] 雲端環境開放交易所網域、GitHub App 安裝（2026-10-31）。
 2. [x] `check-sources`：每日行情/法人/融資券/本益比（上市+上櫃）、除權息、休市日、公司清單、月營收、財報（上市+上櫃）全部 ok，並逐欄比對真實值（`tests/test_real_payloads.py`）。

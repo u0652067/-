@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## [未發布] — 2026-11-07 — release-review gate（只整理文件與重驗；沒有程式、資料庫變更）
+- 新增 `evidence/2026-11-07_release_review/`：待審單位的精確 branch／HEAD／base／完整 diff SHA-256／測試／依賴矩陣（PR #7、#8、#9、本機未推送 commit、PIT、整合補丁），job 2065 人工核准前置清單，migration／部署決策表（提案、整合測試 DDL、可正式 migration 分開），審查者材料索引與全新目錄重驗腳本。
+- 發現並如實記錄：遠端 PR head 與本機分支不同（deploy-safety +1、job-reconciliation +5 未推送）；PR #9 包含 PR #7；PR #8 的 0006 與 PR #9 的 0005a 鏈衝突；PIT／snapshot verifier 的整合樹時點檢查在整合樹前進後失敗（預期）。
+- 正式庫沒有任何改變；沒有推送、合併、migration、重啟或部署。
+
 ## [未發布] — 2026-11-07 — 轉回 reconciliation：獨立審查包（PIT 不再擴大）
 - 新增 `evidence/2026-11-07_reconciliation_review/`（`RECONCILIATION_REVIEW.md`）：2026-11-02 殘留 RUNNING 工作（`job_runs.id=2065`，`daily_update`）的識別、8 個資料集、8,838 列逐列比對、實際寫入範圍、完整性查核 SQL 清單與可重現輸出；append-only 驗證（前後逐表列數與內容雜湊、語句記錄、資料庫拒絕修改）；readiness 真值表 9 種情況；指令列入口與重複執行；隔離與正式容器前後快照。
 - 發現並處理（整合工作樹，PR #9 本身未改）：`reconcile.record` 重複執行不會被唯一鍵擋住（證據含查核時間），可能新增矛盾紀錄；改為一個工作只記一次，第二次明確拒絕，同時執行只成功一次。

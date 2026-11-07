@@ -1,0 +1,372 @@
+{
+ "date": "2026-11-07",
+ "dependency_matrix": {
+  "INT": [
+   "PR7",
+   "PR9",
+   "PIT",
+   "PR8",
+   "U7_LOCAL",
+   "U9_LOCAL"
+  ],
+  "PIT": [],
+  "PR7": [],
+  "PR8": [],
+  "PR9": [
+   "PR7"
+  ],
+  "U7_LOCAL": [
+   "PR7"
+  ],
+  "U9_LOCAL": [
+   "PR9",
+   "U7_LOCAL"
+  ]
+ },
+ "freeze": "no push / merge / migration / proposal SQL / production write / rebuild / restart / deploy / PHASE 3+ / worktree cleanup",
+ "job_2065": {
+  "baseline_manifest_canonical_sha256": "9db3dbb91496ba80d2d819eedc5b4c905cd07545305332cd1b4c9b9d8770c03d",
+  "baseline_manifest_file_sha256_with_trailing_newline": "4ddb6ac51d64dcd5c4c87939d3f1bd0601d53e618d1567f80c487d72561c7030",
+  "baseline_review_zip": "data/reports/RECONCILIATION_BASELINE_review.zip"
+ },
+ "origin_main": "cbd07ba6773285cfe12cc49aa014f157542da988",
+ "production_schema_revision": "0003 (read from the deployment records; not queried now)",
+ "review_artifacts": [
+  {
+   "bytes": 3253270,
+   "path": "data/reports/PIT_institutional_review.zip",
+   "sha256": "87d152182a0b435771ec6d99d169f6139d0698e3c6dfe09fc249f3262ee77844"
+  },
+  {
+   "bytes": 47108,
+   "path": "data/reports/PR5_review_for_chatgpt.zip",
+   "sha256": "fed785ad7ae41ed1b3ad583df8fabce032ed2cc12f5a40c7042c19c1f455da64"
+  },
+  {
+   "bytes": 78934,
+   "path": "data/reports/PR6_review_for_chatgpt.zip",
+   "sha256": "b3ec9ba730f4dfb5002533b6308fc734f9c48ba0e5265666595c692643f72d31"
+  },
+  {
+   "bytes": 595243,
+   "path": "data/reports/PR7_deploy_safety_review.zip",
+   "sha256": "777fa904f217380a7fd2049ee2ded4f5bc4930f80bceda58d207a9975d93d302"
+  },
+  {
+   "bytes": 50734,
+   "path": "data/reports/PR7_review_for_chatgpt.zip",
+   "sha256": "6676716a3518a55d8d38d618fe47e2ac2db3f18f9c5766fec67ef778ecb18079"
+  },
+  {
+   "bytes": 1715863,
+   "path": "data/reports/PR8_phase2_research_review.zip",
+   "sha256": "fa2dd5f1a4eef5769947ca97f4e6b8b2f483029c6966c1bc31cf7b2fa53f5b62"
+  },
+  {
+   "bytes": 77542,
+   "path": "data/reports/PR8_review_for_chatgpt.zip",
+   "sha256": "8f8e6794ed9cd76d8a2e53258455f3a5845462fc17c4dfa5ba19f376213cc526"
+  },
+  {
+   "bytes": 1340041,
+   "path": "data/reports/PR9_job_reconciliation_review.zip",
+   "sha256": "8748c4b8ae4c41c310ac593169a36f1d850e0425b9d1605619ef58ad5c5a6bd8"
+  },
+  {
+   "bytes": 706368,
+   "path": "data/reports/RECONCILIATION_BASELINE_review.zip",
+   "sha256": "44ced44ae5df53a53f955aa17f89f61c790645cdbdce76b17865495237df62a6"
+  },
+  {
+   "bytes": 655838,
+   "path": "data/reports/RECONCILIATION_SNAPSHOT_review.zip",
+   "sha256": "41f6497565b3ecc527a0a390e7f6e8968d3071a40333ca8aca21efe7ee8aeb33"
+  },
+  {
+   "bytes": 623234,
+   "path": "data/reports/RECONCILIATION_review.zip",
+   "sha256": "21a99990fb1975b044b5964941ef1d2a0952e22c8c0b4f4d6a4a6239e7d41c8d"
+  }
+ ],
+ "schema": "aqt.release_review_manifest/1",
+ "units": [
+  {
+   "base_commit": "cbd07ba6773285cfe12cc49aa014f157542da988",
+   "branch": "claude/deploy-safety",
+   "commits_ahead_of_base": 6,
+   "contained_in": [
+    "PR9 (merged into the PR #9 branch)"
+   ],
+   "depends_on": [],
+   "diff_bytes": 416477,
+   "diff_command": "git diff --binary cbd07ba6773285cfe12cc49aa014f157542da988 7c1a2dba7902e51ba2e9bea0304e32a87993df94",
+   "diff_sha256": "ca18cdeb8a0d81c76b38bf3aa96739dc38d7d127dc19e3a7b5db4ca9fb139fb7",
+   "diff_stat": "45 files changed, 12429 insertions(+), 27 deletions(-)",
+   "head_commit": "7c1a2dba7902e51ba2e9bea0304e32a87993df94",
+   "id": "PR7",
+   "independent_reason": "based directly on main; nothing else is needed to review it",
+   "independently_reviewable": true,
+   "migrations_in_this_unit": [],
+   "not_in_this_unit": [
+    "`972d9e7` (1 local commit on the same branch, not pushed): see U7_LOCAL"
+   ],
+   "pr_number": 7,
+   "remote_ref": "refs/pull/7/head",
+   "tests": {
+    "command": "docker compose -p aqtiso-rel-pr7 --profile test run --rm -T --build test python -m pytest -q --no-header -p no:cacheprovider  (clean `git archive` export of the PR head; seed unset; single run, not the five-seed matrix)",
+    "output_file": "unit_tests/pr7_pytest.txt",
+    "output_sha256": "be8c32a01a8861c638801e24d9a909482ac9e87ab7fd7a8ea77febe774ca4e72",
+    "result": "153 passed, 1 warning in 124.11s (0:02:04)",
+    "run_in_this_review": true
+   },
+   "title": "PR #7 部署安全（不可變映像、migration 只能手動、部署計畫）"
+  },
+  {
+   "base_commit": "cbd07ba6773285cfe12cc49aa014f157542da988",
+   "branch": "claude/job-reconciliation",
+   "commits_ahead_of_base": 13,
+   "contains": [
+    "PR7 (its branch merges claude/deploy-safety: 7c1a2db is an ancestor)"
+   ],
+   "depends_on": [
+    "PR7"
+   ],
+   "diff_bytes": 477696,
+   "diff_command": "git diff --binary cbd07ba6773285cfe12cc49aa014f157542da988 c5045f65047916e384f2151ba9df27f3ea67f233",
+   "diff_sha256": "1303f2fa2be7d63e16b29d80a16f68e8638038133fb5367c2946c63246fe8c2f",
+   "diff_stat": "58 files changed, 13358 insertions(+), 37 deletions(-)",
+   "head_commit": "c5045f65047916e384f2151ba9df27f3ea67f233",
+   "id": "PR9",
+   "independent_reason": "the branch contains PR #7; its diff against main therefore includes PR #7. The part that is new is the diff against the PR #7 head (`own_diff_vs_pr7_head_sha256`)",
+   "independently_reviewable": false,
+   "migrations_in_this_unit": [
+    "0005a (job_reconciliations; down_revision 0005)"
+   ],
+   "not_in_this_unit": [
+    "`85f9457` .. (5 local commits, not pushed): see U9_LOCAL",
+    "one-record-per-job, snapshot, baseline: integration only (INT)"
+   ],
+   "own_diff_command": "git diff --binary 7c1a2dba7902e51ba2e9bea0304e32a87993df94 c5045f65047916e384f2151ba9df27f3ea67f233",
+   "own_diff_vs_pr7_head_sha256": "83bbc106f01ebc050b0ab0ae47a2fd688d2e25c4d737eba2769042e0913b97ee",
+   "pr_number": 9,
+   "remote_ref": "refs/pull/9/head",
+   "tests": {
+    "command": "docker compose -p aqtiso-rel-pr9 --profile test run --rm -T --build test python -m pytest -q --no-header -p no:cacheprovider  (clean `git archive` export of the PR head; seed unset; single run, not the five-seed matrix)",
+    "output_file": "unit_tests/pr9_pytest.txt",
+    "output_sha256": "6581b816dab79c726ef0ddd209089804d9e6dbf1f8b31823d245568610a664ec",
+    "result": "165 passed, 1 warning in 125.94s (0:02:05)",
+    "run_in_this_review": true
+   },
+   "title": "PR #9 殘留 RUNNING 工作的 append-only reconciliation（0005a）＋ readiness 截止日"
+  },
+  {
+   "base_commit": "cbd07ba6773285cfe12cc49aa014f157542da988",
+   "branch": "claude/phase2-research",
+   "commits_ahead_of_base": 4,
+   "conflicts_when_combined": [
+    "0006 down_revision (0005 vs 0005a)",
+    "cli.py / engine.py touched by PR #9 and PIT (8 manual conflicts, INTEGRATION_PIT2.md)"
+   ],
+   "depends_on": [],
+   "diff_bytes": 428885,
+   "diff_command": "git diff --binary cbd07ba6773285cfe12cc49aa014f157542da988 5c894ae386aea8cd6c9e5cfb64c49541dea1e928",
+   "diff_sha256": "fe7e231b133c32baa69eecbc453abf7fc45f5f876a4bf5f2522ffee039b41a78",
+   "diff_stat": "30 files changed, 12642 insertions(+), 17 deletions(-)",
+   "head_commit": "5c894ae386aea8cd6c9e5cfb64c49541dea1e928",
+   "id": "PR8",
+   "independent_reason": "based directly on main; but its migration 0006 has down_revision 0005 and collides with PR #9 / 0005a (see migration table)",
+   "independently_reviewable": true,
+   "migrations_in_this_unit": [
+    "0006 (factor studies; down_revision 0005)"
+   ],
+   "pr_number": 8,
+   "remote_ref": "refs/pull/8/head",
+   "tests": {
+    "command": "docker compose -p aqtiso-rel-pr8 --profile test run --rm -T --build test python -m pytest -q --no-header -p no:cacheprovider  (clean `git archive` export of the PR head; seed unset; single run, not the five-seed matrix)",
+    "output_file": "unit_tests/pr8_pytest.txt",
+    "output_sha256": "e794b4fdea1969f3bff06cf24de83481c24750041163911e3da5c06d90860c52",
+    "result": "154 passed, 1 warning in 229.76s (0:03:49)",
+    "run_in_this_review": true
+   },
+   "title": "PR #8 研究層（factor / score 預測力研究、0006）"
+  },
+  {
+   "base_commit": "7c1a2dba7902e51ba2e9bea0304e32a87993df94",
+   "branch": "claude/deploy-safety (local only)",
+   "commits": [
+    "972d9e7c745bee4254f2dbeb4dc7407963b55e93 Plan section 7: separate interim file evidence from the unauthorised database reconciliation"
+   ],
+   "depends_on": [
+    "PR7"
+   ],
+   "diff_command": "git diff --binary 7c1a2dba7902e51ba2e9bea0304e32a87993df94 972d9e7c745bee4254f2dbeb4dc7407963b55e93",
+   "diff_sha256": "b841168993a49288f4477c6110fdfc1356f02b74e02fc8fc1ec6410ed5046531",
+   "diff_stat": "1 file changed, 9 insertions(+), 2 deletions(-)",
+   "head_commit": "972d9e7c745bee4254f2dbeb4dc7407963b55e93",
+   "id": "U7_LOCAL",
+   "independent_reason": "documents-only change to the migration plan",
+   "independently_reviewable": true,
+   "pushed": false,
+   "tests": {
+    "note": "documents only",
+    "run_in_this_review": false
+   },
+   "title": "PR #7 分支上尚未推送的 1 個 commit（遠端 PR 沒有）"
+  },
+  {
+   "base_commit": "c5045f65047916e384f2151ba9df27f3ea67f233",
+   "branch": "claude/job-reconciliation (local only)",
+   "commits": [
+    "85f9457ca8d104e027160b640c58270a36bbd6fa Ledger rejects duplicate ids and illegal states; known_at regression test; job 2065 incident record",
+    "b60ff75ddab4a53dd212aea1afe600f2f0552347 Merge branch 'claude/deploy-safety' into claude/job-reconciliation",
+    "80b90f0133d4e32423994b43b960ad2f1de0382f PR 9 review material: row comparison, ledger entry, 0005a design, readiness rules, docs",
+    "972d9e7c745bee4254f2dbeb4dc7407963b55e93 Plan section 7: separate interim file evidence from the unauthorised database reconciliation",
+    "35efebefaa5c0dc0c13ada7cb8797ba446c35884 Row-level comparison, hash-chained interim ledger, method version, unique evidence; more regression tests"
+   ],
+   "depends_on": [
+    "PR9",
+    "U7_LOCAL"
+   ],
+   "diff_command": "git diff --binary c5045f65047916e384f2151ba9df27f3ea67f233 85f9457ca8d104e027160b640c58270a36bbd6fa",
+   "diff_sha256": "940f15570e33258f46bd53a0829683811c42f527c57a36c51586d54ce0f56303",
+   "diff_stat": "17 files changed, 9606 insertions(+), 42 deletions(-)",
+   "head_commit": "85f9457ca8d104e027160b640c58270a36bbd6fa",
+   "id": "U9_LOCAL",
+   "independent_reason": "on top of PR #9 and also merges the local PR #7 commit",
+   "independently_reviewable": false,
+   "pushed": false,
+   "tests": {
+    "note": "covered only inside the integration tree",
+    "run_in_this_review": false
+   },
+   "title": "PR #9 分支上尚未推送的 5 個 commit（遠端 PR 沒有；含 PR #7 的本機 commit）"
+  },
+  {
+   "base_commit": "cbd07ba6773285cfe12cc49aa014f157542da988",
+   "branch": "claude/pit-institutional (local only, never pushed)",
+   "branch_diff_command": "git diff --binary cbd07ba6773285cfe12cc49aa014f157542da988 fe49c446293c9ee96371029ed94b4224d743dbcb",
+   "branch_diff_sha256": "e5544590c1b5844f8086a734d9b8181c1832e59adee558b806f21068bbfce94a",
+   "code_commit": "96f0c066c60bb4619558301307798610de54cfef",
+   "code_diff_command": "git diff --binary cbd07ba6773285cfe12cc49aa014f157542da988 96f0c066c60bb4619558301307798610de54cfef",
+   "code_diff_sha256": "681bd383e021b118b58c16969fd28ce983342607f5d4f9f1d3b1fd014ee6b2a1",
+   "code_diff_stat": "221 files changed, 56289 insertions(+), 77 deletions(-)",
+   "commits_ahead_of_base": 52,
+   "conflicts_when_combined": [
+    "8 manual conflicts with PR #7/#8/#9 (INTEGRATION_PIT2.md)"
+   ],
+   "depends_on": [],
+   "head_commit": "fe49c446293c9ee96371029ed94b4224d743dbcb",
+   "id": "PIT",
+   "independent_reason": "based on main; PIT alone: 438 passed (recorded, run by the matrix of the PIT round; not re-run now)",
+   "independently_reviewable": true,
+   "known_limits": [
+    "C3 (database role separation) not established",
+    "same-process untrusted strategies unprotected"
+   ],
+   "migrations_in_this_unit": [
+    "0005b, 0005c only as files under backend/alembic/proposed/ (NOT in the version chain)"
+   ],
+   "note_branch_vs_code": "the branch HEAD adds review evidence (packages, verifiers, notepad-driven documents) on top of the code commit; only the code commit is the PIT change",
+   "pushed": false,
+   "tests": {
+    "result": "438 passed (five seeds, five isolated projects)",
+    "run_in_this_review": false,
+    "source": "evidence/2026-11-05_institutional_pit/INTEGRATION_PIT2.md and CHANGELOG"
+   },
+   "title": "PIT 應用層防護（capability、ResearchSession、forbidden tables、cutoff、privilege check）"
+  },
+  {
+   "base_commit": "cbd07ba6773285cfe12cc49aa014f157542da988",
+   "branch": "tmp/integ-pit2 (local worktree E:/aqt-integ-pit2; never pushed)",
+   "claims_that_must_not_be_made": [
+    "that any existing PR (#7, #8, #9) contains the snapshot, baseline, one-record-per-job, capability or PIT changes",
+    "that the integration test result is a result for any single PR",
+    "that the integration tree is deployable"
+   ],
+   "contains": {
+    "PIT_code": true,
+    "PR7": true,
+    "PR8": true,
+    "PR9": true,
+    "U7_LOCAL": true,
+    "U9_LOCAL": true
+   },
+   "depends_on": [
+    "PR7",
+    "PR9",
+    "PIT",
+    "PR8",
+    "U7_LOCAL",
+    "U9_LOCAL"
+   ],
+   "full_diff_command": "git diff --binary cbd07ba6773285cfe12cc49aa014f157542da988 7889bbd2f52bef36ee13c82f2bfc4b2665d6e78e",
+   "full_diff_sha256": "b79670588d924e1cf6e77e41243332aa50ef5cbd720eed4160531fd4c8ee98ec",
+   "full_diff_stat": "299 files changed, 88311 insertions(+), 129 deletions(-)",
+   "hand_conflict_resolutions": "inside the merge commits; recorded with patch SHA-256 in evidence/2026-11-05_institutional_pit/INTEGRATION_PIT2.md",
+   "head_commit": "7889bbd2f52bef36ee13c82f2bfc4b2665d6e78e",
+   "id": "INT",
+   "independent_reason": "only meaningful as the combination; the fix-ups are NOT in any existing PR",
+   "independently_reviewable": false,
+   "integration_only_merge_commits": [
+    "60e73f4ba243a8bbcfb223590fb7c81cc071d1af",
+    "db3b1ef9f29a935056cb8870a806cc00ae0147e5",
+    "1456b7bcdb0efd64ab759efc164285b8d492c892",
+    "8055ad6fee71383dc14a8e3c8e7054010f3e83ff",
+    "c59d3ee208309cdb8fce33943e8415eb7cf416af",
+    "24b54d0f6da029dad8a09c86d47005e64f4dd101"
+   ],
+   "integration_only_non_merge_commits": [
+    {
+     "commit": "4d11b6e6fd1818156fef1532ec6b3166dada0387",
+     "subject": "tmp integ-pit2 fix-ups: 0006 down_revision 0005a, @audit_only on reconcile/table_audit, @guarded on run_study, test data, integration-only tests"
+    },
+    {
+     "commit": "939c3be00561311f8fae489db8a13afad70ee93e",
+     "subject": "tmp integ-pit2 fix-up 2: factor-study and research-registry hand research code a ResearchSession; CLI entry classification for PR #7/#9 commands; direct CLI entry tests"
+    },
+    {
+     "commit": "847a4457798541acfa3126255f3ba088c805075a",
+     "subject": "tmp integ-pit2 fix-up 3: PR #8 test_needs_rerun_and_revised_data_are_not_evidence follows the PIT cut-off semantics (a flag learned after the window is held back by NEEDS_RERUN, not by data drift)"
+    },
+    {
+     "commit": "067a3e6c11c4dc0c4489720be803c92226c9ba44",
+     "subject": "tmp integ-pit2 fix-up 4: factor-study and research-registry open their engine with the shared helper (protection label, production-safe refusal); direct CLI tests for the label and the refusal"
+    },
+    {
+     "commit": "46d12e0faf8f00240f334bba7a33173fee33a6e9",
+     "subject": "tmp integ-pit2 fix-up 5: a job is reconciled once (second record refused, race-safe, explicit CLI refusal); reconciliation review tests (append-only, readiness truth table, idempotency, dispatch)"
+    },
+    {
+     "commit": "c178f3c53fbce9aa09f2e3316a226f4845a1cf0c",
+     "subject": "tmp integ-pit2 fix-up 5b: record() is an audit service too (refused inside research before it reads anything)"
+    },
+    {
+     "commit": "ff39d0e9471f490476fab8d8d8a99223685c694c",
+     "subject": "tmp integ-pit2: deployment plan section 7 follows the reconciliation review (once per job, what the database protects, truth table)"
+    },
+    {
+     "commit": "8e77d745dacfdf2152a1c6ef3cfd4107bdedd1f8",
+     "subject": "tmp integ-pit2: tasks and changelog for the reconciliation review (documents only)"
+    },
+    {
+     "commit": "cf9aa656ab2098ae1adcbd77bbc29a5e14e2ab8c",
+     "subject": "tmp integ-pit2 fix-up 6: job_runs tamper detection (canonical job-run snapshot + SHA-256 in the reconciliation evidence, recomputed on every use)"
+    },
+    {
+     "commit": "7889bbd2f52bef36ee13c82f2bfc4b2665d6e78e",
+     "subject": "tmp integ-pit2 fix-up 7: immutable external baseline for stuck jobs (job 2065 manifest pinned in code); record refuses without it or on any difference"
+    }
+   ],
+   "integration_only_patch_command": "concatenation of `git show --format=%H%n%s --binary <commit>` over the listed commits in order",
+   "integration_only_patch_sha256": "ff04d8e1ecdb319363fe5d64b58236f95267dd6f29619af2c34462d4d3a99cf1",
+   "is_a_pr_commit": false,
+   "pushed": false,
+   "tests": {
+    "result": "608 passed, 0 skipped, five seeds in five isolated compose projects (matrix evidence in the baseline package, verified by its verifier)",
+    "run_in_this_review": false,
+    "source": "evidence/2026-11-07_job_baseline_review/matrix + verifier_output"
+   },
+   "title": "整合樹（PR #7 → PR #9 → PIT → PR #8 ＋ 手動衝突解決 ＋ 整合補丁 1–7）"
+  }
+ ]
+}
