@@ -1,0 +1,20 @@
+target=integ head=847a4457798541acfa3126255f3ba088c805075a branch=tmp/integ-pit2 dirty=0 image=aqt-backend:test-integ
+integ seed=unset project=aqtiso-integ-unset start 2026-11-07 04:20:09
+integ seed=unset container=aqtiso-integ-unset-testdb-1 id=ba87161d7334 created=2026-11-07 04:20:09 +0800 CST status=Up 9 minutes (healthy)
+integ seed=unset exit=0 containers_left_after_down=0 end 2026-11-07 04:29:17 result=================== 484 passed, 1 warning in 538.42s (0:08:58) ==================
+integ seed=0 project=aqtiso-integ-0 start 2026-11-07 04:29:17
+integ seed=0 container=aqtiso-integ-0-testdb-1 id=3f0fbc7a6d99 created=2026-11-07 04:29:18 +0800 CST status=Up 8 minutes (healthy)
+integ seed=0 exit=0 containers_left_after_down=0 end 2026-11-07 04:38:19 result=================== 484 passed, 1 warning in 531.92s (0:08:51) ==================
+integ seed=1 project=aqtiso-integ-1 start 2026-11-07 04:38:19
+integ seed=1 container=aqtiso-integ-1-testdb-1 id=968d2c2db769 created=2026-11-07 04:38:20 +0800 CST status=Up 7 hours (healthy)
+integ seed=1 exit=0 containers_left_after_down=0 end 2026-11-07 12:02:35 result=================== 484 passed, 1 warning in 457.37s (0:07:37) ==================
+integ seed=15 project=aqtiso-integ-15 start 2026-11-07 12:02:35
+integ seed=15 INTERRUPTED: the stream process for this matrix disappeared while this run was starting (the machine/session was interrupted; no test-run container existed, only the database container aqtiso-integ-15-testdb-1). Cleaned up by a project-scoped down at 2026-11-07 13:51:13: orphan before cleanup: /aqtiso-integ-15-testdb-1 id=cfceaeda1a95847e8e2d0f7c95dc8fdf94b0b905bacf2c16ccb4d5374ba5bf47 created=2026-11-07T04:02:36.049767492Z state=running  containers_left=0. This seed is rerun below under project aqtiso-integ-15-retry.
+resume: seeds=15 39; target=integ head=847a4457798541acfa3126255f3ba088c805075a branch=tmp/integ-pit2 dirty=0 image=aqt-backend:test-integ
+integ seed=15 project=aqtiso-integ-15-retry start 2026-11-07 13:51:29
+integ seed=15 container=aqtiso-integ-15-retry-testdb-1 id=7bc2c8f803bd created=2026-11-07 13:51:30 +0800 CST status=Up 9 minutes (healthy)
+integ seed=15 exit=0 containers_left_after_down=0 end 2026-11-07 14:01:09 result=================== 484 passed, 1 warning in 568.41s (0:09:28) ==================
+integ seed=39 project=aqtiso-integ-39 start 2026-11-07 14:01:09
+integ seed=39 container=aqtiso-integ-39-testdb-1 id=7e1c85f6a107 created=2026-11-07 14:01:09 +0800 CST status=Up 9 minutes (healthy)
+integ seed=39 exit=0 containers_left_after_down=0 end 2026-11-07 14:10:30 result=================== 484 passed, 1 warning in 551.05s (0:09:11) ==================
+finished

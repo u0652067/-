@@ -32,6 +32,7 @@ p.add_argument("--out", required=True)
 p.add_argument("--list", required=True)
 p.add_argument("--git", default="git")
 p.add_argument("--integ-head", required=True)
+p.add_argument("--prod-before", required=True, help="read-only docker inspect snapshot taken before the isolated runs")
 p.add_argument("--expect-pit", type=int, required=True)
 p.add_argument("--expect-integ", type=int, required=True)
 a = p.parse_args()
@@ -110,7 +111,8 @@ def tree(prefix):
     return [f for f in git("ls-tree", "-r", "--name-only", a.commit, prefix).decode().split("\n") if f]
 
 
-rule("24_seed_runs_v6 (git ls-tree)", {"24_seed_runs_v6/" + f[len(E + "seed_runs_v6/"):]: f for f in tree(E + "seed_runs_v6/")})
+rule("24_seed_runs_v7 (git ls-tree)", {"24_seed_runs_v7/" + f[len(E + "seed_runs_v7/"):]: f for f in tree(E + "seed_runs_v7/")})
+rule("29_isolation (git ls-tree)", {"29_isolation/" + f[len(E + "isolation/"):]: f for f in tree(E + "isolation/")})
 rule("23_integration_pit2 (git ls-tree)", {"23_integration_pit2/" + f[len(E + "integration_pit2/"):]: f for f in tree(E + "integration_pit2/")})
 CODE = ("requirements.lock", "Dockerfile", "ops/research_role.sql", "aqt/capability.py", "aqt/data/observed.py",
         "aqt/data/universe.py", "aqt/data/tradability.py", "aqt/research/fingerprint.py", "aqt/research/records.py",
@@ -186,7 +188,7 @@ res = {}
 for tgt, want in (("pit", a.expect_pit), ("integ", a.expect_integ)):
     lists = {}
     for sd in SEEDS:
-        name = f"24_seed_runs_v6/{tgt}/full_seed_{sd}.txt"
+        name = f"24_seed_runs_v7/{tgt}/full_seed_{sd}.txt"
         t = data[name].decode("utf-8", "replace") if name in data else ""
         ls = t.splitlines()
         passed = sorted(re.sub(r"\s*\[\s*\d+%\]\s*$", "", l) for l in ls if " PASSED" in l)
@@ -199,7 +201,7 @@ for tgt, want in (("pit", a.expect_pit), ("integ", a.expect_integ)):
     res[tgt] = set(lists["unset"])
 check("every PIT test is also in the integration run (PIT minus integration is empty)", not (res["pit"] - res["integ"]),
       f"pit-only={len(res['pit'] - res['integ'])} integration-only={len(res['integ'] - res['pit'])}")
-check("the stored 10_ output equals seed=unset PIT output", data.get("10_pit_test_output_full.txt") == data.get("24_seed_runs_v6/pit/full_seed_unset.txt"))
+check("the stored 10_ output equals seed=unset PIT output", data.get("10_pit_test_output_full.txt") == data.get("24_seed_runs_v7/pit/full_seed_unset.txt"))
 
 # ---------------------------------------------------------------- the proposed research role, re-read from the zip
 say("")
@@ -228,7 +230,10 @@ check("step 3 merge parents are PR #9 85f9457 and PIT b2f7b91", [x[:7] for x in 
 check("step 4 merge parents are step 3 and PR #8 5c894ae", [x[:7] for x in p4] == ["60e73f4", "5c894ae"], str([x[:7] for x in p4]))
 check("fix-up commit 4d11b6e has parent db3b1ef", [x[:7] for x in parents("4d11b6e")] == ["db3b1ef"])
 check("step 5 merge 1456b7b has parents 4d11b6e and PIT 79860d3", [x[:7] for x in parents("1456b7b")] == ["4d11b6e", "79860d3"], str([x[:7] for x in parents("1456b7b")]))
-check("fix-up 2 commit 939c3be has parent 1456b7b and is the integration HEAD", [x[:7] for x in parents(a.integ_head)] == ["1456b7b"] and head == a.integ_head)
+check("fix-up 2 commit 939c3be has parent 1456b7b", [x[:7] for x in parents("939c3be")] == ["1456b7b"])
+S6 = "8055ad6fee71383dc14a8e3c8e7054010f3e83ff"
+check("step 6 merge 8055ad6 has parents 939c3be and PIT 9a086b3", [x[:7] for x in parents(S6)] == ["939c3be", "9a086b3"], str([x[:7] for x in parents(S6)]))
+check("fix-up 3 (the integration HEAD) has parent 8055ad6", [x[:7] for x in parents(a.integ_head)] == ["8055ad6"] and head == a.integ_head)
 check("PR #9 contains PR #7 (fast-forward order is real)", subprocess.run([a.git, "--no-optional-locks", "merge-base", "--is-ancestor", "972d9e7", "85f9457"], cwd=W).returncode == 0)
 check("merge-base of both steps is main cbd07ba", all(git("merge-base", x, y, cwd=W).decode().strip().startswith("cbd07ba") for x, y in (("85f9457", "b2f7b91"), ("60e73f4", "5c894ae"))))
 
@@ -238,14 +243,17 @@ check("fix-up patch regenerated from git equals the stored patch (after CRLF/BOM
       f"regenerated sha256={sha(patch_regen)} stored(as-is)={sha(stored)} stored(normalised)={sha(norm(stored))}")
 check("stored patch file SHA-256 is 9c83bcc7a1a4663a0049cc57f932113641e9b4e2759c7c24b53f84de199a3324",
       sha(stored) == "9c83bcc7a1a4663a0049cc57f932113641e9b4e2759c7c24b53f84de199a3324")
-patch2 = git("diff", "1456b7bcdb0efd64ab759efc164285b8d492c892", a.integ_head, cwd=W)
+patch2 = git("diff", "1456b7bcdb0efd64ab759efc164285b8d492c892", "939c3be00561311f8fae489db8a13afad70ee93e", cwd=W)
 stored2 = data.get("23_integration_pit2/integ_pit2_fixup2.patch", b"")
 check("fix-up 2 patch regenerated from git equals the stored patch (after CRLF/BOM normalisation)", norm(patch2) == norm(stored2),
       f"regenerated sha256={sha(patch2)} stored(as-is)={sha(stored2)}")
+patch3 = git("diff", S6, a.integ_head, cwd=W)
+stored3 = data.get("23_integration_pit2/integ_pit2_fixup3.patch", b"")
+check("fix-up 3 patch regenerated from git equals the stored patch (after CRLF/BOM normalisation)", norm(patch3) == norm(stored3), f"regenerated sha256={sha(patch3)} stored(as-is)={sha(stored3)}")
 tst = git("show", f"{a.integ_head}:backend/tests/test_integration_cli_entries.py", cwd=W)
 check("the integration CLI entry test file in the zip equals the one in the integration worktree", norm(tst) == norm(data.get("23_integration_pit2/test_integration_cli_entries.py", b"")))
 for step, cm in (("step3_PIT", "60e73f4ba243a8bbcfb223590fb7c81cc071d1af"), ("step4_PR8", "db3b1ef9f29a935056cb8870a806cc00ae0147e5"),
-                 ("step5_PIT2", "1456b7bcdb0efd64ab759efc164285b8d492c892")):
+                 ("step5_PIT2", "1456b7bcdb0efd64ab759efc164285b8d492c892"), ("step6_PIT3", S6)):
     regen = git("show", "--format=%H %s", "--cc", cm, cwd=W)
     st = data.get(f"23_integration_pit2/conflict_resolution_{step}.diff", b"")
     check(f"conflict resolution {step} regenerated from `git show --cc` equals the stored copy", norm(regen).strip() == norm(st).strip(),
@@ -277,6 +285,41 @@ check("E:/aqt-integ HEAD is d602d11dcbb431eeb28861d82169e741a7830140", git("rev-
 st = [l for l in git("status", "--short", cwd=OW).decode().split("\n") if l.strip()]
 check("E:/aqt-integ still has exactly its 10 uncommitted modifications (and nothing else)", len(st) == 10 and all(l.startswith(" M") for l in st), f"{len(st)} entries")
 say("   read-only: git status/diff/rev-parse/show/ls-tree/log/merge-base only")
+
+say("")
+say("== isolation of the test runs (recomputed from the matrix logs inside the zip)")
+logs = {t: data.get(f"24_seed_runs_v7/seed_matrix_{t}.txt", b"").decode("utf-8", "replace") for t in ("pit", "integ")}
+seen_projects, seen_ids = [], []
+for t, lg in logs.items():
+    started = re.findall(r"project=(aqtiso-\S+) start", lg)
+    conts = re.findall(r"container=(\S+) id=(\S+) created", lg)
+    projects = [c[0][:-len("-testdb-1")] for c in conts]  # a run counts when it produced a database container and an exit line
+    interrupted = sorted(set(started) - set(projects))
+    if interrupted:
+        say(f"   {t}: interrupted attempts (started, never completed, cleaned up and rerun; listed, not counted): {interrupted}")
+    exits = re.findall(r"exit=(\d+) containers_left_after_down=(\d+)", lg)
+    check(f"{t}: five completed runs, five different compose projects named aqtiso-{t}-<seed>", len(projects) == 5 and len(set(projects)) == 5 and all(x.startswith(f"aqtiso-{t}-") for x in projects), str(projects))
+    check(f"{t}: five different database containers, each named after its own project", len(conts) == 5 and len({c[0] for c in conts}) == 5 and len({c[1] for c in conts}) == 5
+          and all(c[0].endswith("-testdb-1") and c[0].startswith("aqtiso-") for c in conts), str([c[0] for c in conts]))
+    check(f"{t}: every run exited 0 and left no container behind after `down`", len(exits) == 5 and all(e == ("0", "0") for e in exits), str(exits))
+    seen_projects += projects
+    seen_ids += [c[1] for c in conts]
+check("PIT and integration did not share a project or a database container", len(set(seen_projects)) == 10 and len(set(seen_ids)) == 10)
+check("no run used the shared production-named test database aqt-testdb-1 or the project `aqt`", "aqt-testdb-1" not in logs["pit"] + logs["integ"] and not re.search(r"project=aqt\b", logs["pit"] + logs["integ"]))
+check("the two targets used two different image tags", len(set(re.findall(r"image=(\S+)", logs["pit"] + logs["integ"]))) == 2)
+say("")
+say("== production containers (read-only `docker inspect`, compared with the snapshot taken before the isolated runs)")
+def inspect_prod():
+    r = subprocess.run(["docker", "inspect", "aqt-db-1", "aqt-api-1", "aqt-scheduler-1", "--format",
+                        "{{.Name}} id={{.Id}} started_at={{.State.StartedAt}} restart_count={{.RestartCount}} image={{.Image}} status={{.State.Status}}"],
+                       capture_output=True)
+    return [l for l in r.stdout.decode().splitlines() if l.strip()], r.returncode
+now, rc = inspect_prod()
+before = [l for l in open(a.prod_before, encoding="utf-8-sig").read().splitlines() if l.startswith("/aqt-")]
+check("docker inspect of the three production containers succeeded", rc == 0 and len(now) == 3, f"rc={rc}")
+check("id, started_at, restart_count, image and status of aqt-db-1, aqt-api-1, aqt-scheduler-1 are identical to the snapshot taken before the runs",
+      sorted(now) == sorted(before), f"before={len(before)} now={len(now)}")
+say("   read-only: docker inspect only")
 
 say("")
 say(f"SUMMARY: {'ALL CHECKS PASSED' if not fails else str(len(fails)) + ' CHECK(S) FAILED'}")

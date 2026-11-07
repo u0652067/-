@@ -1,0 +1,16 @@
+diff --git a/backend/tests/test_research.py b/backend/tests/test_research.py
+index ab148e9..1715ea8 100644
+--- a/backend/tests/test_research.py
++++ b/backend/tests/test_research.py
+@@ -265,7 +265,10 @@ def test_needs_rerun_and_revised_data_are_not_evidence(engine, market):
+     quality_review.record_post_hoc_issue(engine, sid, m.dates[70], "manual finding")
+     with session_scope(engine) as s:
+         p = pr.evidence_problems(s, s.get(BacktestRun, rid), vid)
+-        assert any("NEEDS_RERUN" in x for x in p) and any("data changed" in x for x in p)
++        # PIT cut-off semantics: the flag was only learned long after the window's last decision time, so it is not part of
++        # the window's data version; the run is held back by NEEDS_RERUN instead (the daily_prices restatement below is
++        # still reported as "data changed", because that data was available to the window)
++        assert any("NEEDS_RERUN" in x for x in p) and not any("data changed" in x for x in p)
+         rid2, _ = run_and_save(s, "ma_trend_momentum", PARAMS, _cfg(m), "IN_SAMPLE")
+         assert pr.evidence_problems(s, s.get(BacktestRun, rid2), vid) == []
+         s.execute(update(DailyPrice).where(DailyPrice.trade_date == m.dates[70], DailyPrice.security_id == sid)

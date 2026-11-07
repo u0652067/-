@@ -2,13 +2,14 @@
 
 最後更新：2026-11-03｜目前階段：**PHASE 1 條件式驗收候選＋缺口修正 PR 待審（未進入 PHASE 2）**｜測試：124 passed（PHASE 2 分支，本機 Docker）
 
-## 未關閉風險：future-data-leak（法人資料修訂時間）— 狀態：PIT 防護未完成：資料庫角色與未測研究入口待處理（角色提案已改為對五張表 fail closed，資料庫端窄介面只有提案；C3 不成立；入口已有直接測試；詳見 REVIEW_STATUS.md）（前兩項已實作待再審，第三項為硬限制；非 production 防護；見 SOURCE_OF_TRUTH.md；修正尚未進入 PR #7、#8、#9）
+## 未關閉風險：future-data-leak（法人資料修訂時間）— 狀態：PIT 防護未完成：資料庫端強制與資料庫角色未成立，同程序不受信任策略不受保護（應用層的時間截止已強制並有回歸測試）（角色提案已改為對五張表 fail closed，資料庫端窄介面只有提案；C3 不成立；入口已有直接測試；詳見 REVIEW_STATUS.md）（前兩項已實作待再審，第三項為硬限制；非 production 防護；見 SOURCE_OF_TRUTH.md；修正尚未進入 PR #7、#8、#9）
 - [x] 整合前交接：`PIT_INTEGRATION_PLAN.md`、`SOURCE_OF_TRUTH.md`、`PIT_ZIP_MANIFEST_VERIFICATION.md`（71/71 相符）
 - [x] 審查可追溯性：`REVIEW_STATUS.md`（版本控制版快照）、`INDEPENDENT_REVIEW_REQUEST.md`（審查請求，非核准）、manifest 文件補上 `E:/aqt-integ` 基準與保留理由
 - [x] 審查發現處理：`raw_payloads`、`data_quality_issues` 移出研究允許清單，改窄介面（`observed_payloads`、`quality_view`），+29 項測試（PIT 354 passed，五組 seed 一致）
 - [x] 新暫時整合 `E:/aqt-integ-pit2`（PR #7 → #9 → PIT `b2f7b91` → PR #8）：PIT 360 passed、整合 436 passed（各 5 個種子）；禁止表集合優先於允許清單；observed-data 逐向量測試
 - [x] 審查證據：`INTEGRATION_CONFLICT_REVIEW.md`（8 個衝突逐一審查）、獨立唯讀 verifier（`verifier/verify_review_package.py`）與完整輸出
 - [x] 第五輪：`ops/research_role.sql` 對五張受限／衍生表完全沒有權限（靜態測試 12 項）；資料庫端窄介面 `0005c_research_api.py` 與 `DB_SIDE_INTERFACE_PROPOSAL.md`（只有提案）；CLI 入口規則測試（PIT 7 項）與整合專屬 CLI 直接入口測試 7 項；PIT 379 passed、整合 462 passed（各 5 個種子）
+- [x] 第六輪：`raw_payload_marker(decision_at)` 與 `quality_view(known_at)` 必填 cutoff（缺值／naive 拒絕）；資料指紋與資料版本截止於視窗最後決策時間；提案 `0005c` 缺 cutoff 即 RAISE；`tests/test_pit_cutoffs.py` 22 項；隔離測試（每個種子獨立 compose 專案）；PIT 401 passed、整合 484 passed（各 5 個種子）
 - [ ] 仍待處理：資料庫角色與資料庫端窄介面套用（未授權；套用角色而沒有窄介面會讓研究命令停擺）；同程序策略信任邊界（文件化硬限制，獨立 runner／資料庫角色未授權）；quality 來源欄位（提案）；整合修補尚未成為 PR commit
 - [ ] **下一步：等待獨立程式碼與證據再審；任何合併、migration、部署或刪除工作樹均需使用者另行核准**（`E:/aqt-integ` 須保留）
 - [x] 查明 2026-11-02 差異（`evidence/2026-11-05_institutional_pit/`）

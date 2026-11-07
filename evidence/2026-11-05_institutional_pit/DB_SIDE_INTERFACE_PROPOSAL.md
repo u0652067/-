@@ -19,15 +19,19 @@
 - **C3 現在不成立。** `SOURCE_OF_TRUTH.md` 的 C3 只有在「角色」與「資料庫端窄介面」兩者都真正套用、並且應用程式改為呼叫該介面之後才成立。
 
 ## 設計：`research_api` 結構描述裡的三個函式
-檔案：`backend/alembic/proposed/0005c_research_api.py`（在 `proposed/`，**不在** alembic 版本鏈，`down_revision` 只是參考）。
+檔案：`backend/alembic/proposed/0005c_research_api.py`（在 `proposed/`，**不在** alembic 版本鏈，`down_revision` 只是參考）。**每個函式都需要決策時間；缺值是錯誤（`RAISE`），不是「全部」。**
 
 | 函式 | 做什麼 | 回傳 |
 |---|---|---|
-| `research_api.observed_payloads(dataset, since, as_of, decision_at)` | 只接受 `twse_institutional`（來源 `twse`）與 `tpex_institutional`（來源 `tpex`）；`decision_at` 不得為空；`fetched_at <= decision_at`、`http_status = 200`、`parse_status = 'OK'`、每個資料日取最新版 | `id, data_date, fetched_at, content_gz, sha256` |
-| `research_api.raw_payload_marker()` | 最大的 payload id | 一個數字 |
-| `research_api.quality_issues(known_at)` | 只含 `daily_prices`、`corporate_actions`、`trading_restrictions`、`market_indices`；`known_at` 非空時要求 `known_at` 與 `effective_at` 都不晚於它 | 明列欄位（不含 `detail`） |
+| `research_api.observed_payloads(dataset, since, as_of, decision_at)` | `decision_at` 為空 → 錯誤；只接受 `twse_institutional`（來源 `twse`）與 `tpex_institutional`（來源 `tpex`），其他資料集 → 錯誤；`fetched_at <= decision_at`、`http_status = 200`、`parse_status = 'OK'`、每個資料日取最新版 | `id, data_date, fetched_at, content_gz, sha256` |
+| `research_api.raw_payload_marker(decision_at)` | `decision_at` 為空 → 錯誤；**只計入與 `observed_payloads` 相同的兩個資料集／來源、`fetched_at <= decision_at`、200、解析成功的 payload** 的最大 id。較晚取得或修訂的 payload 不會改變較早決策日的 marker（前一版是全表最大 id，已修正） | 一個數字或 `NULL` |
+| `research_api.quality_issues(known_at)` | `known_at` 為空 → 錯誤（前一版 `NULL` 會回傳所有歷史與未來旗標，已修正）；只含 `daily_prices`、`corporate_actions`、`trading_restrictions`、`market_indices`；要求 `known_at` 與 `effective_at` 都不晚於它 | 明列欄位（不含 `detail`） |
 
-三個函式 `SECURITY DEFINER`、釘死 `search_path`、`REVOKE ALL … FROM PUBLIC`，只對 `aqt_research` 授與 `EXECUTE`，並對結構描述授與 `USAGE`。函式擁有者需要 `raw_payloads` 與 `data_quality_issues` 的 SELECT；研究登入沒有。白名單與 `aqt.capability` 的 `OBSERVED_DATASETS`、`RESEARCH_QUALITY_DATASETS` 逐字相同，`tests/test_research_role_sql.py::test_the_proposed_functions_keep_the_same_whitelists_as_the_application` 靜態比對。
+三個函式 `SECURITY DEFINER`、釘死 `search_path`、`REVOKE ALL … FROM PUBLIC`，只對 `aqt_research` 授與 `EXECUTE`，並對結構描述授與 `USAGE`。函式擁有者需要 `raw_payloads` 與 `data_quality_issues` 的 SELECT；研究登入沒有。白名單與 `aqt.capability` 逐字相同，並有測試比對。
+
+**資料庫無法分辨 naive 與 aware 的時間**（`timestamptz` 參數永遠是一個時間點），所以拒絕 naive datetime 是應用層（`aqt.capability.require_cutoff`）的責任，這個提案不聲稱資料庫做得到。
+
+**測試的意義（要讓審查者清楚）：** `tests/test_pit_cutoffs.py` 把這些函式本體在**拋棄式測試資料庫**裡建起來（測完 `DROP SCHEMA research_api`），並與 SQLAlchemy 實作逐一比對 10 個 cutoff 的 `observed_payloads`、marker、`quality_issues`，也測缺 cutoff 與非白名單資料集會出錯。這證明**語意一致**；它**不**證明任何角色、權限或 `SECURITY DEFINER` 的邊界被資料庫強制，也沒有在任何其他資料庫套用。資料庫端強制現在**不成立**。
 
 ## 套用前要做的事（都未授權、未做）
 1. 審查函式本身：它們是新的一道門（`SECURITY DEFINER` 把擁有者的讀取權交給有限的過濾）。

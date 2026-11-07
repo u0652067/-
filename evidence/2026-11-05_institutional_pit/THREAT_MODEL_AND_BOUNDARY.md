@@ -1,6 +1,8 @@
 # 受控資料邊界與威脅模型
 
-**狀態：PIT 防護未完成：資料庫角色與未測研究入口待處理。**
+**狀態：PIT 防護未完成：資料庫端強制與資料庫角色未成立，同程序不受信任策略不受保護（應用層的時間截止已強制並有回歸測試）。**
+
+**本輪（第六輪）明寫：C3（資料庫角色）與資料庫端強制目前仍未成立；同程序不受信任策略仍不受保護。** 本輪修的是應用層的時間截止，以及未套用的資料庫端提案的語意——它們不代表資料庫已強制任何事。
 
 本輪（第五輪）：資料庫角色提案已改為對五張受限／衍生表完全 fail closed（`backend/ops/research_role.sql`，不再對 `raw_payloads`、`data_quality_issues` 授與 SELECT），並提出未套用的資料庫端窄介面（`DB_SIDE_INTERFACE_PROPOSAL.md`、`backend/alembic/proposed/0005c_research_api.py`）。三個指令入口（`factor-study`、`research-registry`、`reconcile-job`）有了直接入口測試。**C3 僅在角色與資料庫端窄介面真正套用後才成立，現在不成立。**
 
@@ -164,6 +166,13 @@
 - observed-data 逐向量：`test_the_2215_revision_never_reaches_a_1745_decision`（來源、端點、版本時間、cutoff、內容雜湊；22:15 的修訂值 `999,999` 不在 17:45 決策拿到的內容裡）、`test_institutional_as_observed_gives_the_1745_value_at_1745_and_the_revision_after_2215`、`test_a_stored_response_that_does_not_match_its_hash_fails_closed`
 - 變異檢查（提交前做過，各被至少一個測試抓到）：A 把兩張表加回允許清單並拿掉禁止檢查；B 拿掉 `observed_payloads` 的 `fetched_at` 截止；C 拿掉 quality view 的 `dataset` 規則
 - 信任邊界：`test_untrusted_strategy_code_in_the_same_process_is_a_hard_limit__not_a_protected_case`
+
+## 時間截止是必填（第六輪）
+- `ResearchSession.raw_payload_marker(decision_at)`：必填且需時區；只計入與 `observed_payloads` 相同的兩個法人資料集與來源、`fetched_at <= decision_at`、HTTP 200、解析成功的 payload。以前是全表最大 id：較晚取得或修訂的 payload 會改變較早決策日的資料版本。
+- `quality_view(known_at)`：**沒有預設值**；缺值、naive 或非 datetime 一律 `DatasetNotAllowed`；永遠套用 `known_at <= cutoff` 與 `effective_at <= cutoff`。研究呼叫點：`universe`（`known_at`）、`tradability`（`known_at`）、`fingerprint`（預設為視窗結束日的決策時間 18:00）、`records.data_version`（同上）；測試用 spy 與 AST 掃描固定「每個呼叫點都帶 cutoff」。
+- **語意變更：** 資料指紋與資料版本現在在視窗最後一個決策時間截止。視窗結束之後才知道的旗標或 payload 不會改變該視窗的指紋（以前旗標會）；受影響的已存回測由 `run_validity` 標記 `NEEDS_RERUN`。`tests/test_backtest.py` 有一個斷言因此改了。
+- 資料庫端提案（未套用）的函式同樣缺 cutoff 就 `RAISE`；naive 與 aware 在資料庫層分不出來，由應用層拒絕。
+- 回歸測試：`tests/test_pit_cutoffs.py`（22 項）。**提案函式的測試只固定語意，不代表資料庫已強制。**
 
 ## 同程序策略的信任邊界（硬限制）與最小獨立 runner 設計
 **硬限制：不受信任的策略程式碼不可在持有 Session 的同一程序內執行。** `ResearchSession._session` 是普通的私有屬性；從它可以拿到連線、bind 與所有資料表，`gc`、`ctypes`、環境變數也都碰得到。研究入口的 `research_guard` 只是 contextvar，不是邊界。能被支持的情況只有「本倉庫內經過審查的策略程式」。外來策略、外掛、機器產生未審的程式碼，在做到下面的設計之前，不得執行，文件也不得說這個邊界能保護它們。

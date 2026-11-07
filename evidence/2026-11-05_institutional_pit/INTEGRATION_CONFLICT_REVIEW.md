@@ -2,7 +2,7 @@
 
 **這是供獨立審查者重查的證據，不是合併或部署的授權。** 本文件只描述已存在的整合 commit，沒有修改任何程式、測試或整合 commit。
 
-整合順序與結果 commit：main `cbd07ba` → PR #7 `972d9e7`（快轉）→ PR #9 `85f9457`（快轉）→ PIT `b2f7b91` 合併為 `60e73f4`（步驟 3）→ PR #8 `5c894ae` 合併為 `db3b1ef`（步驟 4）→ 整合修補 `4d11b6e` → 步驟 5 併入更新後的 PIT `79860d3`（合併為 `1456b7b`，1 個衝突）→ 整合修補 2 `939c3be`（第五輪新增，見最後一節）。三方基準（merge-base）兩次都是 main `cbd07ba6773285cfe12cc49aa014f157542da988`。
+整合順序與結果 commit：main `cbd07ba` → PR #7 `972d9e7`（快轉）→ PR #9 `85f9457`（快轉）→ PIT `b2f7b91` 合併為 `60e73f4`（步驟 3）→ PR #8 `5c894ae` 合併為 `db3b1ef`（步驟 4）→ 整合修補 `4d11b6e` → 步驟 5 併入更新後的 PIT `79860d3`（合併為 `1456b7b`，1 個衝突）→ 整合修補 2 `939c3be` → 步驟 6 併入 PIT `9a086b3`（合併 `8055ad6`，1 個文件衝突）→ 整合修補 3 `847a445`（第六輪新增，見「步驟 6 與整合修補 3」）。三方基準（merge-base）兩次都是 main `cbd07ba6773285cfe12cc49aa014f157542da988`。
 
 重查方式（唯讀）：
 ```
@@ -126,6 +126,19 @@ git -C E:/aqt-integ-pit2 rev-parse <commit>:<path>   # 下表的 blob
 
 - 可能丟失／行為改變：`factor-study`、`research-registry` 的 `check_readiness`、`save_studies`、`registry_listing` 現在經 `ResearchSession`（只有 execute／scalars／scalar／get／add／add_all／flush，限允許清單的表）；它們用到的只有 `execute`、`add`、`flush`（已讀碼並由 `test_factor_study_cli_saves_through_a_research_session_too` 與 `test_research_registry_cli_*` 實跑確認）。
 - 變異檢查：把兩個命令改回原始 Session，測試各自失敗。
+
+## 步驟 6 與整合修補 3（第六輪新增；前面的內容不變）
+**步驟 6：併入更新後的 PIT（`9a086b3`，必填 cutoff 的修正與 22 項回歸測試）**
+- ours `939c3be`，theirs `9a086b3`，結果 `8055ad6fee71383dc14a8e3c8e7054010f3e83ff`；衝突 1 個：
+- **#10 `CHANGELOG.md`**：兩邊都在最上面新增條目 → 兩邊條目全部保留。無程式、無丟失。完整差異：`integration_pit2/conflict_resolution_step6_PIT3.diff`。
+
+**整合修補 3（commit `847a4457798541acfa3126255f3ba088c805075a`）——一個語意衝突，不是文字衝突**
+補丁檔：`integration_pit2/integ_pit2_fixup3.patch`，SHA-256 `69bebf2113958eec2bab41af83ecf6e76cf17313250933e53b44df4e4dca59d7`。
+- **發現方式：** 隔離矩陣第一次跑整合時，PR #8 的 `tests/test_research.py::test_needs_rerun_and_revised_data_are_not_evidence` 在每個種子都失敗（1 failed、483 passed）。我在第二個種子失敗後自己停掉那一輪（輸出保留在 `seed_runs_v7/integ_attempt1_FAILED/`，沒有刪）。
+- **原因：** PR #8 的晉級檢查 `evidence_problems` 把「資料指紋變了」當成「資料被修訂」。PIT 現在讓資料指紋在視窗最後一個決策時間截止，視窗結束後 30 天才發現的異常旗標不在該視窗的資料版本裡，所以指紋不再改變；該回測仍由 `NEEDS_RERUN` 擋住。PR #8 的那個測試同時斷言了 `NEEDS_RERUN` 與 `data changed`，後者不再成立。
+- **處理：** 只改那一個斷言：保留 `NEEDS_RERUN`，並斷言**沒有**「data changed」（`tests/test_research.py` 第 `test_needs_rerun…` 函式，+4／−1 行）。同一個測試後半段（視窗內的 `daily_prices` 被修訂 → 仍然報 `data changed: daily_prices`）沒動，仍然通過。
+- **可能丟失的行為：** 對「視窗結束後才發現的品質旗標」，PR #8 的晉級檢查不再同時給出「資料變了」這一條訊息；仍然被 `NEEDS_RERUN` 擋下。對視窗內的資料修訂，行為不變。
+- **要審查者決定的：** 這是 PIT 的語意（較晚才知道的東西不可改變較早的資料版本）與 PR #8 原本的假設（指紋變了就代表證據過期）的取捨；我選擇前者，並把後者留在 `NEEDS_RERUN`。如果審查者認為 PR #8 需要保留「任何資料變動都使證據過期」，需要另外設計（例如把「已知於視窗結束後的旗標」另列），這一輪沒有做。
 
 ## 另外要讓審查者知道的事（與衝突無關，但同樣屬於整合的風險）
 - **資料庫角色提案已改為對五張表完全沒有權限**，但這代表：套用該角色而沒有資料庫端窄介面，所有研究命令會 `permission denied`。所以 C3 現在不成立（`SOURCE_OF_TRUTH.md`、`DB_SIDE_INTERFACE_PROPOSAL.md`）。

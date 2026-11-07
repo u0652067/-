@@ -1,6 +1,13 @@
-﻿* 939c3be 1456b7b | tmp integ-pit2 fix-up 2: factor-study and research-registry hand research code a ResearchSession; CLI entry classification for PR #7/#9 commands; direct CLI entry tests
-*   1456b7b 4d11b6e 79860d3 | tmp integ-pit2 step 5: merge PIT 79860d3 (hand-resolved CHANGELOG.md)
+﻿* 847a445 8055ad6 | tmp integ-pit2 fix-up 3: PR #8 test_needs_rerun_and_revised_data_are_not_evidence follows the PIT cut-off semantics (a flag learned after the window is held back by NEEDS_RERUN, not by data drift)
+*   8055ad6 939c3be 9a086b3 | tmp integ-pit2 step 6: merge PIT 9a086b3 (hand-resolved CHANGELOG.md)
 |\  
+| * 9a086b3 812dac0 | Cut-offs are mandatory for the research reads of raw_payloads and data_quality_issues
+| * 812dac0 1531564 | Verifier output for the final review zip, fifth-round review request and status snapshot
+| * 1531564 0c93cf4 | Verifier: account for the role and CLI test output member (its first run flagged it as EXTRA)
+| * 0c93cf4 79860d3 | Docs and evidence: role fails closed for five tables, DB-side interface proposal, CLI entry tests, new integration matrix (PIT 379, integration 462)
+* | 939c3be 1456b7b | tmp integ-pit2 fix-up 2: factor-study and research-registry hand research code a ResearchSession; CLI entry classification for PR #7/#9 commands; direct CLI entry tests
+* | 1456b7b 4d11b6e 79860d3 | tmp integ-pit2 step 5: merge PIT 79860d3 (hand-resolved CHANGELOG.md)
+|\| 
 | * 79860d3 ea24010 | Research role proposal fails closed for the five restricted or derived tables; DB-side interface proposal; CLI entry rules
 | * ea24010 27596de | Verifier output for the final review zip, final review request and status snapshot
 | * 27596de 5508cce | Remove outputs of a superseded verifier run (the final run is committed after the final zip)

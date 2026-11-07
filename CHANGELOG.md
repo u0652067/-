@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## [未發布] — 2026-11-07 — 時間截止必填、隔離測試（本機分支，風險未關閉）
+- 狀態：PIT 防護未完成：資料庫端強制與資料庫角色未成立，同程序不受信任策略不受保護（應用層的時間截止已強制並有回歸測試）。**C3 與資料庫端強制仍未成立；同程序不受信任策略仍不受保護。**
+- `ResearchSession.raw_payload_marker(decision_at)`：必填（時區感知）；只計入與 `observed_payloads` 相同的兩個法人資料集與來源、`fetched_at <= decision_at`、200、解析成功的 payload。以前是全表最大 id。
+- `quality_view(known_at)`：無預設值，缺值／naive 拒絕；`data_fingerprint(..., decision_at=None)`（預設視窗結束日 18:00）與 `records.data_version` 帶 cutoff：視窗結束後才知道的旗標不再改變該視窗的資料版本（受影響的已存回測由 `run_validity` 標 `NEEDS_RERUN`）。`tests/test_backtest.py` 一個斷言因此改變。
+- 提案 `0005c_research_api.py`：三個函式缺 cutoff 一律 `RAISE`；`raw_payload_marker(p_decision_at)` 只計入白名單資料集／來源與 `fetched_at <= decision_at` 的 payload。仍是提案，未套用。
+- 新測試 `tests/test_pit_cutoffs.py`（22 項）：早／晚／修訂 payload 與旗標、每個研究呼叫點（spy 與 AST 掃描）、缺 cutoff／naive／非白名單 fail closed、提案函式本體在拋棄式測試庫的語意比對（只代表語意）；三種變異檢查。
+- 整合（`E:/aqt-integ-pit2`）：併入更新後的 PIT（`8055ad6`）；整合修補 3 `847a445`——PR #8 的 `test_needs_rerun_and_revised_data_are_not_evidence` 配合 cut-off 語意。
+- 隔離：每個種子、每個目標用自己的 compose 專案與測試資料庫容器；事故紀錄（共用測試資料庫 deadlock、我刪掉被污染輸出的疏失）與正式容器前後快照在 `isolation/`。
+- 測試：PIT 401 passed、整合 484 passed，各以未設定／0／1／15／39 五個獨立專案執行。第一次整合矩陣失敗（保留於 `integ_attempt1_FAILED/`）；第二次中途被中斷一次，清理後補跑。
+
 ## [未發布] — 2026-11-07 — 資料庫角色 fail closed、CLI 入口直接測試（本機分支，風險未關閉）
 - 狀態：PIT 防護未完成：資料庫角色與未測研究入口待處理。
 - `backend/ops/research_role.sql`：研究角色對 `institutional_trades`、`margin_trades`、`valuations`、`raw_payloads`、`data_quality_issues` 完全沒有權限（移除對後兩張的 SELECT）。**套用它會讓現有研究命令 `permission denied`，因此不可套用**，直到資料庫端窄介面存在。
