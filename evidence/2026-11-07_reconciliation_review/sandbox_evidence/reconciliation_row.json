@@ -1,0 +1,30 @@
+{
+ "evidence_keys": [
+  "checks",
+  "data_date",
+  "datasets",
+  "downstream",
+  "job_result_in_job_runs",
+  "job_run_id",
+  "job_status_in_job_runs",
+  "method",
+  "method_version",
+  "outcome",
+  "rows_compared",
+  "rows_matching",
+  "rows_sha256",
+  "same_day_jobs",
+  "started_at",
+  "verified_at",
+  "written_scope"
+ ],
+ "evidence_sha256": "4a9696c5dfc8b8bff95614415c5df663dff0375c57897767c937b96e3af9a109",
+ "executed_by": "reviewer-test",
+ "id": 1,
+ "job_run_id": 5,
+ "method_version": "2026-11-05.2",
+ "outcome": "DATA_COMPLETE",
+ "reason": "killed by a deployment; rows verified against the stored payloads",
+ "reconciled_at": "2026-11-07 08:58:06.071429+00:00",
+ "verified_at": "2026-11-07 08:58:06.041424+00:00"
+}

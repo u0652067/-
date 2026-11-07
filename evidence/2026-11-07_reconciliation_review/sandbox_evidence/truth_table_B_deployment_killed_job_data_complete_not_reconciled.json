@@ -1,0 +1,13 @@
+{
+ "quality_status": "CLEAN",
+ "scenario": "B_deployment_killed_job_data_complete_not_reconciled",
+ "state": "job left RUNNING, data is in fact complete, nobody reconciled yet",
+ "technical_backtest_ready": false,
+ "technical_ready_through": "2024-01-04",
+ "usable_end_dates": {
+  "2024-01-02": true,
+  "2024-01-04": true,
+  "2024-01-05": false,
+  "2024-01-08": false
+ }
+}

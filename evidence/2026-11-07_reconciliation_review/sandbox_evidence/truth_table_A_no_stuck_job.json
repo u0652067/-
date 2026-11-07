@@ -1,0 +1,14 @@
+{
+ "quality_status": "CLEAN",
+ "scenario": "A_no_stuck_job",
+ "state": "every day finished SUCCESS",
+ "technical_backtest_ready": true,
+ "technical_ready_through": "2024-01-08",
+ "usable_end_dates": {
+  "2024-01-02": true,
+  "2024-01-04": true,
+  "2024-01-05": true,
+  "2024-01-08": true,
+  "2024-01-09": false
+ }
+}

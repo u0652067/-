@@ -36,3 +36,6 @@
 
 ## 下一步
 **等待獨立程式碼與證據再審；任何合併、migration、部署、套用資料庫角色／函式或刪除工作樹均需使用者另行核准。**
+
+## 另見：reconciliation 審查包（2026-11-07）
+PIT 不再擴大。最高優先事項是 2026-11-02 殘留 RUNNING 工作（job 2065）的 reconciliation 與 readiness：`evidence/2026-11-07_reconciliation_review/REVIEW_STATUS.md`。PIT 的程式與測試沒有改（438 passed）。

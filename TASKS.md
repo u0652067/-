@@ -2,6 +2,10 @@
 
 最後更新：2026-11-03｜目前階段：**PHASE 1 條件式驗收候選＋缺口修正 PR 待審（未進入 PHASE 2）**｜測試：124 passed（PHASE 2 分支，本機 Docker）
 
+## reconciliation 審查（2026-11-07）
+- [x] 2026-11-02 殘留 RUNNING 工作（job 2065）的獨立審查包：識別、資料集、寫入範圍、查核 SQL、append-only、readiness 真值表、重複執行、隔離（`evidence/2026-11-07_reconciliation_review/`）
+- [ ] 正式庫 reconciliation 仍**未授權、未做**；下一步：等待獨立審查；任何推送、合併、migration、正式庫寫入、重啟或部署均需使用者另行核准
+
 ## 未關閉風險：future-data-leak（法人資料修訂時間）— 狀態：PIT 防護未完成：資料庫端強制與資料庫角色未成立，同程序不受信任策略不受保護；研究 CLI 在未設定研究登入時僅有應用層（C3 未成立）（角色提案已改為對五張表 fail closed，資料庫端窄介面只有提案；C3 不成立；入口已有直接測試；詳見 REVIEW_STATUS.md）（前兩項已實作待再審，第三項為硬限制；非 production 防護；見 SOURCE_OF_TRUTH.md；修正尚未進入 PR #7、#8、#9）
 - [x] 整合前交接：`PIT_INTEGRATION_PLAN.md`、`SOURCE_OF_TRUTH.md`、`PIT_ZIP_MANIFEST_VERIFICATION.md`（71/71 相符）
 - [x] 審查可追溯性：`REVIEW_STATUS.md`（版本控制版快照）、`INDEPENDENT_REVIEW_REQUEST.md`（審查請求，非核准）、manifest 文件補上 `E:/aqt-integ` 基準與保留理由

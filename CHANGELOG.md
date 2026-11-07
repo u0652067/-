@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## [未發布] — 2026-11-07 — 轉回 reconciliation：獨立審查包（PIT 不再擴大）
+- 新增 `evidence/2026-11-07_reconciliation_review/`（`RECONCILIATION_REVIEW.md`）：2026-11-02 殘留 RUNNING 工作（`job_runs.id=2065`，`daily_update`）的識別、8 個資料集、8,838 列逐列比對、實際寫入範圍、完整性查核 SQL 清單與可重現輸出；append-only 驗證（前後逐表列數與內容雜湊、語句記錄、資料庫拒絕修改）；readiness 真值表 9 種情況；指令列入口與重複執行；隔離與正式容器前後快照。
+- 發現並處理（整合工作樹，PR #9 本身未改）：`reconcile.record` 重複執行不會被唯一鍵擋住（證據含查核時間），可能新增矛盾紀錄；改為一個工作只記一次，第二次明確拒絕，同時執行只成功一次。
+- 誠實的發現：`job_runs` 沒有資料庫觸發器；「reconciliation 不改 job_runs」靠程式與測試，不是資料庫權限。
+- 獨立 verifier `evidence/2026-11-07_reconciliation_review/verifier/verify_reconciliation_package.py`（重算 `rows_sha256`、重新產生 SQL 清單與差異、重讀沙箱證據、檢查隔離與正式容器）。
+- 正式庫沒有任何改變（仍是 `0003`，沒有 `job_reconciliations`）；PIT 的程式與測試沒有改（438 passed，commit `96f0c06`）。
+
 ## [未發布] — 2026-11-07 — marker 的資料日期範圍、角色權限實測、研究登入模式（本機分支，風險未關閉）
 - 狀態：PIT 防護未完成：資料庫端強制與資料庫角色未成立，同程序不受信任策略不受保護；研究 CLI 在未設定研究登入時僅有應用層（C3 未成立）。**C3 與資料庫端強制仍未成立；同程序不受信任策略仍不受保護。**
 - `ResearchSession.raw_payload_marker(decision_at, since, as_of)`：與 `observed_payloads` 同一份契約（`data_date > since AND <= as_of`、白名單資料集／來源、`fetched_at <= decision_at`、200、解析成功）；`since`、`as_of` 必須是 `date` 且 `since < as_of`，缺漏／反轉／空／型別錯誤 fail closed（`observed_payloads` 同）。`records.data_version` 傳入真正的指紋窗口（含 400 天 lookback）與結束日。提案 `0005c` 同契約。
