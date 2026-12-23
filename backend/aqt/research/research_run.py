@@ -4,6 +4,7 @@ Run it on a scratch copy of the database. Order matters: candidates are register
 studies, then the evaluations the plans fixed, then the promotion review of whatever came out. Every run
 is stored append-only; results that fail a gate stay on record. Nothing here claims effectiveness.
 """
+import hashlib
 import json
 import os
 import sys
@@ -40,7 +41,38 @@ def _save(out: dict) -> str | None:
     return path
 
 
+def _save_series(series: list[dict]) -> dict | None:
+    """One JSON file per run (equity, trades, fills, benchmark) plus an index of file and part hashes."""
+    rd = get_settings().report_dir
+    if not rd or not series:
+        return None
+    folder = os.path.join(rd, "research", f"research_series_{datetime.now(TPE):%Y%m%d}")
+    os.makedirs(folder, exist_ok=True)
+    index = []
+    for i, x in enumerate(series):
+        name = f"{i:03d}_run_{x['run_id']}_{x['kind']}_{x['role'] or 'run'}.json"
+        blob = json.dumps(x, ensure_ascii=False, sort_keys=True, default=str).encode()
+        with open(os.path.join(folder, name), "wb") as fh:
+            fh.write(blob)
+        index.append({"file": name, "file_sha256": hashlib.sha256(blob).hexdigest(), "run_id": x["run_id"],
+                      "kind": x["kind"], "role": x["role"], "results_hash": x["results_hash"], "parts": x["sha256"]})
+    with open(os.path.join(folder, "index.json"), "w", encoding="utf-8") as fh:
+        json.dump(index, fh, ensure_ascii=False, indent=1)
+    return {"folder": folder, "runs": len(index)}
+
+
 def main(start: date, end: date) -> dict:
+    evaluation.SERIES_SINK = []  # every backtest below also exports its full series as evidence
+    try:
+        out = _main(start, end)
+        out["series"] = _save_series(evaluation.SERIES_SINK)
+        out["saved_to"] = _save(out)
+        return out
+    finally:
+        evaluation.SERIES_SINK = None
+
+
+def _main(start: date, end: date) -> dict:
     engine = get_engine()
     out: dict = {"disclaimer": DISCLAIMER, "window": [str(start), str(end)], "code_ref": code_fingerprint()[:40]}
     with session_scope(engine) as s:

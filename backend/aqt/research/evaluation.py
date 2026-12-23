@@ -20,11 +20,17 @@ from aqt.models import MarketIndex
 from aqt.research.engine import BENCHMARKS, BacktestConfig, BacktestResult, PortfolioState, run_backtest
 from aqt.research.metrics import compute_metrics
 from aqt.research.regimes import load_regimes, regime_metrics
-from aqt.research.records import save_run
+from aqt.research.records import save_run, series_export
 from aqt.research.splits import chronological_split, trading_days, walk_forward_windows
 from aqt.research.strategies import make
 
 PERSIST = True  # False only for dry runs against a database without the PHASE 2 tables (no record kept)
+SERIES_SINK: list | None = None  # a list collects series_export() of every run (research_run writes them as evidence)
+
+
+def _collect(res: BacktestResult, run_id: int | None, kind: str, extra: dict | None) -> None:
+    if SERIES_SINK is not None:
+        SERIES_SINK.append(series_export(res, run_id, kind, extra))
 
 
 def _score(r: BacktestResult) -> float:
@@ -38,7 +44,9 @@ def run_and_save(session: Session, code: str, params: dict, cfg: BacktestConfig,
     started = datetime.now(timezone.utc)
     strat = make(code, **params)
     res = run_backtest(session, strat, cfg, initial_state)
-    return (save_run(session, strat, res, kind, started, extra) if PERSIST else None), res
+    rid = save_run(session, strat, res, kind, started, extra) if PERSIST else None
+    _collect(res, rid, kind, extra)
+    return rid, res
 
 
 def _select(session, code, grid, cfg) -> tuple[dict, list]:
@@ -152,6 +160,7 @@ def walk_forward(session: Session, code: str, grid: list[dict], base: BacktestCo
         {"role": "walk_forward_summary", "grid": grid, "windows": per_window, "child_run_ids": child_ids,
          "train_days": train_days, "test_days": test_days, "anchored": anchored,
          "window_run_ids": window_run_ids})
+    _collect(summary, sid, "WALK_FORWARD", {"role": "walk_forward_summary"})
     return {"summary_run_id": sid, "windows": per_window, "oos_metrics": metrics, "evaluation": evaluation,
             "rebalance_days": rebalance_days,
             "costs_total": _costs(fills), "results_hash": summary.results_hash(), "disclaimer": DISCLAIMER}

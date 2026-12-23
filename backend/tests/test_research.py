@@ -297,3 +297,46 @@ def test_walk_forward_summary_needs_clean_window_runs(engine, market):
 def s_sid(engine):
     with session_scope(engine) as s:
         return s.scalar(select(Security.id).where(Security.code == "2330"))
+
+
+# ------------------------------------------------------------------ evidence export and universe rule
+def test_universe_rule_is_part_of_the_config_and_changes_the_run(engine, market):
+    m = market
+    with session_scope(engine) as s:
+        loose = run_backtest(s, make("ma_trend_momentum", **PARAMS), _cfg(m, min_avg_turnover_twd=0.0, min_price_twd=0.0))
+        strict = run_backtest(s, make("ma_trend_momentum", **PARAMS),
+                              _cfg(m, min_avg_turnover_twd=1e15, min_price_twd=0.0))  # nothing passes: no trade
+    assert loose.config["universe_rule"] == {"min_avg_turnover_twd": 0.0, "min_price_twd": 0.0}
+    assert strict.config["universe_rule"]["min_avg_turnover_twd"] == 1e15
+    assert strict.fills == [] and strict.results_hash() != loose.results_hash()
+
+
+def test_universe_rule_defaults_are_frozen_from_the_environment(monkeypatch, engine, market):
+    from aqt.config import get_settings
+    cfg = _cfg(market)
+    env = get_settings()
+    assert cfg.to_dict()["universe_rule"] == {"min_avg_turnover_twd": float(env.min_avg_turnover_twd),
+                                              "min_price_twd": float(env.min_price_twd)}
+
+
+def test_every_run_exports_equity_trades_fills_and_benchmark_with_hashes(engine, market):
+    import hashlib
+    import json
+    from aqt.research import evaluation as ev
+    m = market
+    ev.SERIES_SINK = []
+    try:
+        with session_scope(engine) as s:
+            rid, res = run_and_save(s, "ma_trend_momentum", PARAMS, _cfg(m), "IN_SAMPLE", {"role": "x"})
+            stored = s.get(BacktestRun, rid).results_hash
+        (x,) = ev.SERIES_SINK
+    finally:
+        ev.SERIES_SINK = None
+    assert x["run_id"] == rid and x["role"] == "x" and x["results_hash"] == stored == res.results_hash()
+    assert x["equity_curve"] == res.equity_curve and x["trades"] == res.trades and x["fills"] == res.fills
+    assert x["benchmark"]["comparable"] is True and len(x["benchmark_curve"]) >= 2
+    for part in ("equity_curve", "trades", "fills", "benchmark_curve"):
+        assert x["sha256"][part] == hashlib.sha256(json.dumps(x[part], sort_keys=True, default=str).encode()).hexdigest()
+    # the headline total return can be recomputed offline from the exported curve
+    curve = x["equity_curve"]
+    assert abs(curve[-1][1] / x["config"]["start_equity"] - 1 - res.metrics["total_return"]) < 1e-9

@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## [0.4.2] — 2026-12-23 — 回測證據可離線重算、股票池門檻寫進設定（分支 `claude/phase2-research`，待審）
+- 每次回測都可匯出完整序列：每日權益、逐筆交易、每筆成交、基準指數序列，各自附 sha256；`results_hash` 與資料庫紀錄相同，可以對上（`records.series_export`）。
+- `research_run` 會把每個回測的序列寫到 `research_series_<日期>/`，另有 `index.json` 列出檔案與各部分的雜湊。**舊的 11/05 證據沒有序列，要在您電腦上重跑一次才會產生。**
+- 股票池流動性門檻（20 日均成交值、最低股價）成為 `BacktestConfig` 的欄位，寫進設定與所有雜湊；沒指定時，在建立設定當下從環境設定取值並固定。重跑時依紀錄的門檻，不受環境變數影響。
+- `code_fingerprint` 納入 `research/dataview.py`。
+- 新增 3 個測試；合入 PR #9 的不穩定測試修正。測試：230 passed。
+
 ## [0.4.1] — 2026-12-23 — PR #8 接在 PR #9 之後（分支 `claude/phase2-research`，待審）
 - 合入 `claude/job-reconciliation`（PR #9，含 PR #7）；PR #8 的合併目標改為 PR #9 分支，依序合併 #7 → #9 → #8。
 - migration `0006` 改接 `0005a`：鏈為 `0005 → 0005a → 0006`，只有一個 alembic head（新增測試）。

@@ -16,7 +16,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from aqt.data.pit import DECISION_TIME, TPE
-from aqt.data.universe import Universe, build_universe
+from aqt.data.universe import Universe, build_universe, universe_thresholds
 from aqt.models import CorporateAction, DailyPrice, MarketIndex, Security
 
 DEFAULT_DECISION_TIME = DECISION_TIME  # after quotes (14:30), institutional (16:30), valuations (17:30)
@@ -30,8 +30,14 @@ class FundamentalsNotAllowed(RuntimeError):
 class DataView:
     def __init__(self, session: Session, as_of: date, decision_time: time = DEFAULT_DECISION_TIME,
                  allow_fundamentals: bool = False, markets: tuple[str, ...] = ALL_MARKETS,
-                 universe_cache: dict | None = None):
+                 universe_cache: dict | None = None, min_turnover: float | None = None,
+                 min_price: float | None = None):
         self._s = session
+        if min_turnover is None or min_price is None:  # None: the environment's value, resolved now so cache keys match
+            env = universe_thresholds()
+            min_turnover = env["min_avg_turnover_twd"] if min_turnover is None else min_turnover
+            min_price = env["min_price_twd"] if min_price is None else min_price
+        self._min_turnover, self._min_price = float(min_turnover), float(min_price)
         self.markets = tuple(markets)
         self._cache = universe_cache  # same as_of and decision time -> same universe, within one run
         self.as_of = as_of
@@ -43,10 +49,11 @@ class DataView:
     def universe(self) -> Universe:
         """The only source of tradable candidates (restrictions, quality blocks, liquidity, history)."""
         if self._universe is None:
-            key = (self.as_of, self.decision_at)
+            key = (self.as_of, self.decision_at, self._min_turnover, self._min_price)
             u = self._cache.get(key) if self._cache is not None else None
             if u is None:
-                u = build_universe(self._s, self.as_of, known_at=self.decision_at)
+                u = build_universe(self._s, self.as_of, min_turnover=self._min_turnover, min_price=self._min_price,
+                                   known_at=self.decision_at)
                 if self._cache is not None:
                     self._cache[key] = u
             u = Universe(u.as_of, list(u.eligible), dict(u.excluded))

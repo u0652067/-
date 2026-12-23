@@ -17,7 +17,7 @@ from aqt.research.engine import BacktestResult
 from aqt.research.fingerprint import data_fingerprint
 from aqt.research.strategies import Strategy
 
-_CODE_FILES = ("research/engine.py", "research/costs.py", "research/dataview.py", "research/strategies.py",
+_CODE_FILES = ("research/engine.py", "research/costs.py", "research/dataview.py", "research/strategies.py", "research/dataview.py",
                "research/metrics.py", "research/splits.py", "research/fingerprint.py", "research/evaluation.py", "research/regimes.py", "data/universe.py", "data/tradability.py",
                "data/tw_rules.py", "data/fundamentals.py")
 
@@ -117,3 +117,21 @@ def _count(rows: list[dict]) -> dict:
     for r in rows:
         out[r["reason"]] = out.get(r["reason"], 0) + 1
     return out
+
+
+def _sha(obj) -> str:
+    return hashlib.sha256(json.dumps(obj, sort_keys=True, default=str).encode()).hexdigest()
+
+
+def series_export(result: BacktestResult, run_id: int | None, kind: str, extra: dict | None = None) -> dict:
+    """Everything needed to recompute a run's headline figures offline: daily equity, every closed trade,
+    every fill and the benchmark series, each with its own sha256 (canonical JSON, sorted keys).
+    `results_hash` is the same value stored on the backtest_runs row, so the export can be matched to it."""
+    bench = result.benchmark or {}
+    parts = {"equity_curve": result.equity_curve, "trades": result.trades, "fills": result.fills,
+             "benchmark_curve": bench.get("curve") or []}
+    return {"run_id": run_id, "kind": kind, "role": (extra or {}).get("role"), "config": result.config,
+            "results_hash": result.results_hash(),
+            "columns": {"equity_curve": ["date", "equity", "cash", "exposure"], "benchmark_curve": ["date", "close"]},
+            "benchmark": {k: v for k, v in bench.items() if k != "curve"},
+            **parts, "sha256": {k: _sha(v) for k, v in parts.items()}, "disclaimer": DISCLAIMER}
