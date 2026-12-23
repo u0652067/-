@@ -12,7 +12,7 @@
 5. [~] PHASE 3-1 風控與設定 ✅；3-2 委託成交 ✅（`aqt/sim/orders.py`）；3-3 現金帳／T+2／持倉 ✅（`aqt/sim/ledger.py`）；3-4 每日流程與排程 ✅（`daily.py`、`jobs.py`，18:30）；3-5 績效與唯讀 API ✅；3-6 與回測一致性 ✅。**待做：正式環境部署（套用 migration、建新映像、開帳戶），需要使用者電腦。**PHASE 3（設計：`autopilot/PHASE3_design.md`）：風控 → 委託成交 → 現金帳/T+2/持倉 → 每日排程 → 績效/API → 與回測一致性測試。
    策略決定（Claude 依建議採用）：正式模擬帳戶只交易晉級到 `WF_REVIEWED` 以上的策略，沒有就每日記錄觀望；另開「機制測試帳戶」跑基準策略，標記不是策略證據。
 
-6. [~] PHASE 4（設計：`autopilot/PHASE4_design.md`）：4-1 市場環境＋技術評分 ✅（`aqt/scan/`，排程 18:10）；4-2 分數驗證、4-3 評分策略、4-4 Claude 摘要、4-5 端到端。
+6. [x] PHASE 4（設計：`autopilot/PHASE4_design.md`，驗收：`autopilot/PHASE4_acceptance_report.md`）：4-1 市場環境＋技術評分（`aqt/scan/`，18:10）；4-2 分數驗證（`score_tech_v1` 進因子研究）；4-3 評分策略 `score_rank_v1`（候選，需晉級）；4-4 Claude 每日決策摘要（`aqt/ai/summary.py`，每日預算、`llm_calls`）；4-5 端到端測試。正式環境部署需使用者核准。
 
 ## 部署安全修正（`claude/deploy-safety`，待審）
 - [x] migration 不再由 start、compose up、重開機或服務重啟執行；版本不符時拒絕（`schema_guard.py`、`migrate.ps1`）

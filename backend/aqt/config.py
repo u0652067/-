@@ -27,6 +27,9 @@ class Settings(BaseSettings):
     # Optional third-party sources
     finmind_token: str | None = None
     anthropic_api_key: str | None = None
+    # Claude writes reports only (PHASE 4 daily decision summary); never decides. Cost capped per TPE day.
+    llm_model: str = "claude-opus-5-6"
+    llm_daily_budget_usd: float = 1.0
 
     # Data-quality / liquidity thresholds used by the universe filter
     min_avg_turnover_twd: float = 10_000_000  # 20-day average traded value

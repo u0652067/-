@@ -108,7 +108,29 @@ class MaTrendMomentum(Strategy):
         return {int(s): 1.0 / len(ranked) for s in ranked} if ranked else {}
 
 
-REGISTRY = {c().code: c for c in (CashBaseline, EqualWeightLiquid, MaTrendMomentum)}
+@dataclass
+class ScoreRankV1(Strategy):
+    """PHASE 4 candidate: the top N of the daily technical scan score (`aqt.scan.score`, tech_v1), equal
+    weight, weekly rebalance. Computed from the point-in-time history it is given, never from stored scans,
+    so a backtest and the live scan rank the same way. A candidate only: it must pass the promotion gates."""
+    code: str = "score_rank_v1"
+    version: str = "V1"
+    params: dict = field(default_factory=lambda: {"top_n": 10, "rebalance": "week", "min_score": 0.0})
+    description: str = "Top N by the tech_v1 scan score; candidate for the promotion pipeline."
+
+    def is_decision_day(self, d, prev):
+        return _first_of(self.params["rebalance"], d, prev)
+
+    def target_weights(self, view, holdings):
+        from aqt.scan.score import MIN_HISTORY, raw_factors, scores
+        eligible = view.universe().eligible
+        sc = scores(raw_factors(view.history(eligible, lookback_days=MIN_HISTORY + 5), view.as_of))
+        sc = sc[sc.total >= float(self.params.get("min_score", 0.0))].head(int(self.params["top_n"]))
+        ranked = sorted(int(x) for x in sc.sid)
+        return {s: 1.0 / len(ranked) for s in ranked} if ranked else {}
+
+
+REGISTRY = {c().code: c for c in (CashBaseline, EqualWeightLiquid, MaTrendMomentum, ScoreRankV1)}
 
 
 def make(code: str, **params) -> Strategy:

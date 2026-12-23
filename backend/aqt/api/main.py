@@ -231,6 +231,20 @@ def sim_trades(account_id: int, s: Session = Depends(db)):
                                    exit_reason=t.exit_reason, holding_days=t.holding_days) for t in closed]}
 
 
+@app.get("/api/sim/accounts/{account_id}/summaries")
+def sim_summaries(account_id: int, limit: int = Query(30, le=365), s: Session = Depends(db)):
+    """Daily decision summaries (Claude-written or code fallback; `source` says which). Reports only."""
+    from aqt.models import Review
+    _account_or_404(s, account_id)
+    rows = s.scalars(select(Review).where(Review.period_type == "DAILY",
+                                          Review.title.like(f"sim account {account_id} decisions %"))
+                     .order_by(Review.period_start.desc()).limit(limit)).all()
+    return {"note": SIM_NOTE + " Summaries describe decisions already made by code; they are not advice.",
+            "data": [dict(date=r.period_start, source=(r.findings or {}).get("source"), content_md=r.content_md,
+                          llm_call_id=r.llm_call_id, decision_ids=(r.findings or {}).get("decision_ids"))
+                     for r in rows]}
+
+
 # ------------------------------------------------------------------ PHASE 4: market scan (read-only)
 @app.get("/api/scan/latest")
 def scan_latest(limit: int = Query(50, le=2000), s: Session = Depends(db)):

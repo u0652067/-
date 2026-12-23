@@ -76,6 +76,10 @@ def factor_table(view: DataView, security_ids: list[int]) -> pd.DataFrame:
     if df.empty:
         return df
     df["score_composite"] = df[list(COMPOSITE_SCORE)].rank(pct=True).mean(axis=1, skipna=False)
+    # PHASE 4 daily scan score, computed by the scanner's own code on the same point-in-time history
+    from aqt.scan.score import raw_factors, scores
+    tech = scores(raw_factors(h, view.as_of)).set_index("sid")["total"]
+    df["score_tech_v1"] = df.sid.map(tech).astype(float)
     return df
 
 
@@ -175,7 +179,7 @@ class StudyConfig:
     quantiles: int = 5
     min_names: int = 50
     markets: tuple[str, ...] = ALL_MARKETS
-    factors: tuple[str, ...] = (*FACTORS, "score_composite")
+    factors: tuple[str, ...] = (*FACTORS, "score_composite", "score_tech_v1")
     oos_fraction: float = 0.3
     study_group: str = "technical_v1"
     universe_cache: dict = field(default_factory=dict, repr=False)

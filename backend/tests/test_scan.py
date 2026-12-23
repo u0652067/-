@@ -102,3 +102,111 @@ def test_cli_scan_and_api_latest(engine, market, monkeypatch, capsys):
         app.dependency_overrides.clear()
     assert r["scan_date"] == str(market.dates[85]) and [x["rank"] for x in r["data"]] == [1, 2, 3, 4, 5]
     assert "not a probability" in r["note"]
+
+
+# ------------------------------------------------------------------ PHASE 4-2: score validation
+def test_scan_score_is_validated_with_the_factor_study_machinery(engine, market):
+    from aqt.research import factors as fm
+    from aqt.research.dataview import DataView
+    m = market
+    with session_scope(engine) as s:
+        d = m.dates[80]
+        v = DataView(s, d)
+        table = fm.factor_table(v, v.universe().eligible).set_index("sid")["score_tech_v1"].dropna()
+        r = scan_run.scan(s, d)
+        stored = {x.security_id: x.total for x in
+                  s.scalars(select(StockScore).where(StockScore.scan_run_id == r["scan_run_id"]))}
+        assert table.to_dict() == pytest.approx(stored)              # the study tests exactly what the scan ranks
+        cfg = fm.StudyConfig(m.dates[65], m.dates[90], horizon=5, step=5, min_names=3, quantiles=3,
+                             factors=("score_tech_v1", "mom_20"))
+        res = fm.run_study(s, cfg)
+        mt = fm.multiple_testing(res)
+    assert res["score_tech_v1"]["overall"]["dates"] > 0 and mt["family_size"] == 2
+    label = fm.evidence_label(res["score_tech_v1"], mt["factors"].get("score_tech_v1", {}).get("holm_p"))
+    assert "effective" not in label.lower() or "not" in label.lower()     # never a claim of effectiveness
+
+
+# ------------------------------------------------------------------ PHASE 4-3: score strategy candidate
+def test_score_rank_strategy_matches_the_scan_and_runs_in_backtest_and_simulation(engine, market):
+    from aqt.jobs.runtime import set_state
+    from aqt.research.dataview import DataView
+    from aqt.research.engine import BacktestConfig, run_backtest
+    from aqt.research.promotion import ORDER
+    from aqt.research.strategies import make
+    from aqt.sim import daily, ledger
+    from aqt.sim.settings import resolve
+    m = market
+    set_state(engine, "data_readiness", {"technical_backtest_ready": True, "fundamental_backtest_ready": False,
+                                         "coverage_complete": True, "quality_status": "REVIEWED_WITH_EXCLUSIONS",
+                                         "window": "2019-01-01..2099-12-31"})
+    strat = make("score_rank_v1", top_n=3)
+    with session_scope(engine) as s:
+        d = m.dates[80]
+        r = scan_run.scan(s, d)
+        top3 = sorted(x.security_id for x in s.scalars(select(StockScore).where(
+            StockScore.scan_run_id == r["scan_run_id"], StockScore.rank <= 3)))
+        assert sorted(strat.target_weights(DataView(s, d), {})) == top3
+        res = run_backtest(s, strat, BacktestConfig(m.dates[61], m.dates[-1], initial_cash=3_000_000))
+        assert res.fills and res.metrics["net_of_costs"]
+    with session_scope(engine) as s:
+        aid = ledger.open_account(s, "SYNTHETIC", D(3_000_000), resolve("BALANCED", position_size_pct="0.30"),
+                                  datetime.combine(m.dates[61], time(9), tzinfo=TPE))
+        daily.set_plan(s, aid, daily.AccountPlan("MECHANISM_TEST", "score_rank_v1", {"top_n": 3}))
+    for d in m.dates[61:70]:
+        with session_scope(engine) as s:
+            daily.run_day(s, aid, d)
+    with session_scope(engine) as s:
+        from aqt.models import Position
+        assert s.scalars(select(Position).where(Position.account_id == aid)).all()
+    assert "WF_REVIEWED" in ORDER                                     # the gate an OFFICIAL account requires
+
+
+# ------------------------------------------------------------------ PHASE 4-5: one full simulated day, end to end
+def test_phase4_end_to_end_scan_decide_fill_summarize_and_show(engine, market, monkeypatch):
+    """Scheduler path: scan -> score strategy decides on the close -> next open fills -> summary -> read API.
+    No API key: the summary is the code fallback, and no Claude call is made or recorded."""
+    from fastapi.testclient import TestClient
+    from aqt.ai import summary
+    from aqt.api.main import app, db
+    from aqt.models import Fill, LlmCall, JobRun
+    from aqt.sim import daily, jobs, ledger
+    from aqt.sim.settings import resolve
+    m = market
+    monkeypatch.setattr(summary.get_settings(), "anthropic_api_key", None)
+    start = m.dates[70]
+    with session_scope(engine) as s:
+        aid = ledger.open_account(s, "SYNTHETIC e2e", D(3_000_000), resolve("BALANCED", position_size_pct="0.30"),
+                                  datetime.combine(start, time(9), tzinfo=TPE))
+        daily.set_plan(s, aid, daily.AccountPlan("MECHANISM_TEST", "score_rank_v1", {"top_n": 3}))
+        for d in m.dates[70:73]:
+            scan_run.scan(s, d)
+            if not any((j.params or {}).get("date") == str(d) for j in s.scalars(
+                    select(JobRun).where(JobRun.job_name == "daily_update", JobRun.status == "SUCCESS"))):
+                s.add(JobRun(job_name="daily_update", status="SUCCESS", params={"date": str(d)},
+                             started_at=datetime.now(TPE), finished_at=datetime.now(TPE)))
+    out = []
+    for d in m.dates[70:73]:
+        rr = jobs.run_pending(engine, d)
+        out += [r for r in rr if r["account_id"] == aid]
+    assert [r["date"] for r in out] == [str(d) for d in m.dates[70:73]] and out[0]["orders"] > 0
+    with session_scope(engine) as s:
+        assert s.scalars(select(Fill).where(Fill.account_id == aid)).all()           # orders filled at an open
+        runs = s.scalars(select(JobRun).where(JobRun.job_name == "sim_daily")).all()
+        mine = [j for j in runs if (j.params or {}).get("account_id") == str(aid)]
+        assert len(mine) == 3 and all(j.status == "SUCCESS" for j in mine)
+        assert all((j.result or {}).get("summary", {}).get("source") == "FALLBACK" for j in mine)
+        assert s.scalar(select(LlmCall).where(LlmCall.purpose == summary.PURPOSE)) is None
+
+    def _db():
+        with session_scope(engine) as s:
+            yield s
+    app.dependency_overrides[db] = _db
+    try:
+        c = TestClient(app)
+        sm = c.get(f"/api/sim/accounts/{aid}/summaries").json()
+        assert len(sm["data"]) == 3 and all(x["source"] == "FALLBACK" for x in sm["data"])
+        assert "not advice" in sm["note"]
+        assert c.get("/api/scan/latest?limit=3").json()["scan_date"] == str(m.dates[72])
+        assert c.get(f"/api/sim/accounts/{aid}/decisions").json()["data"]
+    finally:
+        app.dependency_overrides.clear()
