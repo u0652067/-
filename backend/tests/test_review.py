@@ -268,3 +268,39 @@ def test_scheduled_evolve_reads_the_account_plan_and_records_why_it_skips(engine
         assert all(p.status == "OPEN" and p.conclusion.startswith("尚未檢驗") for p in props)
         assert s.scalars(select(StrategyVersion)).all() == []
         assert evolve_pending(s, m.dates[-1]) == []                             # already explained, not re-tried
+
+
+def test_full_learning_loop_end_to_end(engine, market, traded, research_ready, monkeypatch):
+    """6-4: simulated trading -> daily review -> period review -> proposal -> new versions -> every gate ->
+    decision, with every step on an append-only record and the account itself never changed."""
+    from aqt.models import (Review, ResearchProposal, SimAccount, StrategyStageChange, StrategyVersion,
+                            SystemState)
+    from aqt.review import daily as rd, evolve, period as rp
+    m = market
+    with session_scope(engine) as s:
+        before_plan = dict(s.get(SystemState, f"sim_account:{traded}").value)
+        rd.review_day(s, traded, m.dates[-1])
+        out = rp.review_period(s, traded, "MONTHLY", m.dates[61], m.dates[-1])
+        assert out["proposals"]
+        # a NO_EDGE weakness of the same account (the SYNTHETIC run does not raise one; add it the way a
+        # review would, pointing at the review), so the backtestable branch of the loop runs too
+        rev_id = out["review_id"]
+        p = ResearchProposal(weakness="[NO_EDGE] SYNTHETIC: average trade below costs",
+                             hypothesis="SYNTHETIC: fewer holdings concentrate on stronger signals",
+                             plan="SYNTHETIC: test top_n variants", origin_review_id=rev_id)
+        s.add(p)
+        s.flush()
+        res = evolve.evolve_pending(s, m.dates[-1], years=1, limit=1)
+        tested = [r for r in res if not r.get("skipped")]
+        assert len(tested) == 1 and tested[0]["proposal_id"] == p.id
+        assert tested[0]["status"] in ("ACCEPTED", "REJECTED") and p.conclusion
+        versions = s.scalars(select(StrategyVersion)).all()
+        assert len(versions) == len(tested[0]["results"]) >= 1
+        for v in versions:                                                      # every version has a full trail
+            assert s.scalars(select(StrategyStageChange).where(
+                StrategyStageChange.strategy_version_id == v.id)).first() is not None
+            assert v.stage in ("CANDIDATE", "BACKTESTED", "OOS_REVIEWED", "WF_REVIEWED")
+        kinds = {r.period_type for r in s.scalars(select(Review)).all()}
+        assert {"DAILY", "MONTHLY"} <= kinds
+        assert s.get(SystemState, f"sim_account:{traded}").value == before_plan   # research never edits accounts
+        assert s.get(SimAccount, traded).mode == "SIMULATION"

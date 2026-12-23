@@ -14,7 +14,8 @@
 
 6. [x] PHASE 4（設計：`autopilot/PHASE4_design.md`，驗收：`autopilot/PHASE4_acceptance_report.md`）：4-1 市場環境＋技術評分（`aqt/scan/`，18:10）；4-2 分數驗證（`score_tech_v1` 進因子研究）；4-3 評分策略 `score_rank_v1`（候選，需晉級）；4-4 Claude 每日決策摘要（`aqt/ai/summary.py`，每日預算、`llm_calls`）；4-5 端到端測試。正式環境部署需使用者核准。
 7. [x] PHASE 5 網站（驗收：`autopilot/PHASE5_acceptance_report.md`）：`frontend/` 7 頁＋`aqt/api/web.py`；Playwright 23 過。正式部署需使用者核准。
-8. [ ] PHASE 6 自主學習：每日／每週／每月檢討、研究提案、版本循環、過度擬合檢查。
+8. [x] PHASE 6 自主學習：每日／每週／每月檢討、研究提案、版本循環、過度擬合檢查。
+9. [ ] 回測引擎加入停損／移動停利與市場環境濾網，讓風控類研究提案也能自動檢驗。
 
 ## 部署安全修正（`claude/deploy-safety`，待審）
 - [x] migration 不再由 start、compose up、重開機或服務重啟執行；版本不符時拒絕（`schema_guard.py`、`migrate.ps1`）
