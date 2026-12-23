@@ -29,7 +29,8 @@
 - [x] 查明 job 2065 實際結果：DATA_COMPLETE（`evidence/2026-11-05_job_2065_reconciliation/`）
 - [x] **暫行檔案證據完成**：唯讀查核、逐列比對 8,838 列、雜湊鏈 `reconciliation_ledger.jsonl`（不會讓 integrity-check 放行）
 - [ ] **正式資料庫 reconciliation 尚未授權**：核准 0005a 後才寫入 job 2065 的事件（正式庫目前尚無此紀錄）
-- [ ] `save_issues` 每次重跑都新增相同品質問題（全庫 63 筆重複），另案處理
+- [x] `save_issues` 每次重跑都新增相同品質問題：已修正，同一問題只記一次（phase5 分支）
+- [ ] 正式庫既有 63 筆重複品質問題的清理（需使用者核准）
 - [ ] PR #8 的 0006 改接在 0005a 之後
 - [ ] 法人、融資券、估值的 `available_at` 是規則時間，修訂值可能晚於它；使用這些資料前要先處理
 

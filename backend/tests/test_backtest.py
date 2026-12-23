@@ -7,7 +7,7 @@ from datetime import date, datetime, time, timedelta
 from decimal import Decimal as D
 
 import pytest
-from sqlalchemy import select, text, update
+from sqlalchemy import func, select, text, update
 from sqlalchemy.exc import DBAPIError
 
 from aqt.data import pipeline
@@ -659,3 +659,22 @@ def test_risk_params_are_validated(engine):
     for bad in ({"stop_loss_pct": 0}, {"stop_loss_pct": 1.5}, {"trailing_stop_pct": -0.1}):
         with pytest.raises(ValueError):
             _run_p(engine, ids, {65: {"1111": 0.5}}, bad)
+
+
+def test_rerunning_the_same_quality_checks_records_each_issue_once(engine):
+    from aqt.data.quality import Issue, save_issues
+    from aqt.models import DataQualityIssue
+    ids = _make(engine, {"2929": {}})
+    d = DAYS[10]
+    same = [Issue("move_exceeds_limit", "WARN", "daily_prices", ids["2929"], d, {"code": "2929", "move": "0.2000"}),
+            Issue("no_price_rows", "ERROR", "daily_prices", None, d, {"market": "TWSE"})]
+    with session_scope(engine) as s:
+        assert save_issues(s, same + same) == 2                                 # duplicates inside one run too
+    with session_scope(engine) as s:                                            # a later review adds its verdict
+        row = s.scalar(select(DataQualityIssue).where(DataQualityIssue.check_name == "move_exceeds_limit"))
+        row.detail = {**row.detail, "review": {"classification": "SYNTHETIC"}}
+    with session_scope(engine) as s:
+        assert save_issues(s, same) == 0                                        # re-run of the day: nothing new
+        changed = Issue("move_exceeds_limit", "WARN", "daily_prices", ids["2929"], d, {"code": "2929", "move": "0.3000"})
+        assert save_issues(s, [changed]) == 1                                   # a different finding is kept
+        assert s.scalar(select(func.count()).select_from(DataQualityIssue)) == 3

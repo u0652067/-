@@ -86,14 +86,37 @@ def check_institutional(session: Session, d: date) -> list[Issue]:
 
 
 def save_issues(session: Session, issues: list[Issue]) -> int:
+    """Record rule-based findings once: a re-run of the same day finds the same issue again (same check, dataset,
+    security, day and detail) and does not add a duplicate. A finding with a different detail is a new row.
+    Returns the number of rows added."""
+    added, seen = 0, set()
     for i in issues:
+        key = (i.check_name, i.dataset, i.security_id, i.trade_date, _canon(i.detail))
+        if key in seen:
+            continue
+        seen.add(key)
+        q = select(DataQualityIssue.detail).where(
+            DataQualityIssue.check_name == i.check_name, DataQualityIssue.dataset == i.dataset,
+            DataQualityIssue.detection_method == "AUTO_RULE",
+            DataQualityIssue.security_id.is_(None) if i.security_id is None else DataQualityIssue.security_id == i.security_id,
+            DataQualityIssue.trade_date.is_(None) if i.trade_date is None else DataQualityIssue.trade_date == i.trade_date)
+        if any(_canon(d) == key[4] for d in session.scalars(q)):
+            continue
         # rule-based checks are a function of the day's published data: a live system knows the result
         # at the daily run. Post-hoc findings use quality_review.record_post_hoc_issue instead.
         at = at_tpe(i.trade_date, QUALITY_CHECK_TIME) if i.trade_date else utcnow()
         session.add(DataQualityIssue(check_name=i.check_name, severity=i.severity, dataset=i.dataset,
                                      security_id=i.security_id, trade_date=i.trade_date, detail=i.detail,
                                      known_at=at, effective_at=at, detection_method="AUTO_RULE"))
-    return len(issues)
+        added += 1
+    session.flush()
+    return added
+
+
+def _canon(detail) -> str:
+    """The rule's own finding; the "review" key that a later review adds to a stored row is not part of it."""
+    import json
+    return json.dumps({k: v for k, v in (detail or {}).items() if k != "review"}, sort_keys=True, default=str)
 
 
 def summarize(issues: list[Issue]) -> dict:
