@@ -212,6 +212,8 @@ def test_cycle_stops_at_the_first_failed_gate_and_logs_it(engine, market, resear
                 StrategyStageChange.strategy_version_id == v.id).order_by(StrategyStageChange.id)).all()
             assert log[0] == "registered before evaluation" and log[-1].startswith("gate NOT met")
         assert "沒有版本通過" in s.get(ResearchProposal, pid).conclusion
+        kids = s.scalars(select(ResearchProposal).where(ResearchProposal.candidate_version_id.is_not(None))).all()
+        assert len(kids) == 3 and all(k.status == "REJECTED" and "停在回測關" in k.conclusion for k in kids)
 
 
 def test_cycle_can_promote_through_every_gate_when_the_rules_allow(engine, market, research_ready, monkeypatch):
@@ -241,7 +243,27 @@ def test_cycle_can_promote_through_every_gate_when_the_rules_allow(engine, marke
             StrategyStageChange.strategy_version_id == v.id).order_by(StrategyStageChange.id)).all()
         assert "overfitting check met" in reasons
         p = s.get(ResearchProposal, pid)
-        assert p.candidate_version_id == v.id and "操作者指定" in p.conclusion
+        assert p.candidate_version_id is None and f"id {v.id}" in p.conclusion and "操作者指定" in p.conclusion
+        child = s.scalar(select(ResearchProposal).where(ResearchProposal.candidate_version_id == v.id))
+        assert child.status == "ACCEPTED" and "通過全部關卡" in child.conclusion
+    from fastapi.testclient import TestClient
+    from aqt.api.main import app, db
+
+    def _db():
+        with session_scope(engine) as s2:
+            yield s2
+    app.dependency_overrides[db] = _db
+    try:
+        body = TestClient(app).get("/api/research").json()
+    finally:
+        app.dependency_overrides.clear()
+    top = [x for x in body["proposals"] if x["id"] == pid]
+    assert len(top) == 1 and len(body["proposals"]) == 1                     # version rows nest under their origin
+    vs = top[0]["versions"]
+    assert len(vs) == 3 and any(v["stage"] == "WF_REVIEWED" for v in vs)
+    gates = [g for v in vs for g in v["gates"]]
+    assert gates[0]["reason"] == "registered before evaluation"
+    assert any("overfitting" in g and g["overfitting"]["trials"] == 3 for g in gates)
 
 
 def test_risk_rule_proposals_are_left_open_with_the_reason(engine, market, research_ready):
@@ -263,6 +285,7 @@ def test_risk_proposals_become_stop_and_trailing_variants_of_the_account_rules()
     assert [v["trailing_stop_pct"] for v in variants_for("GAVE_BACK", base)] == [0.05, 0.08, 0.12]
     assert variants_for("REGIME_LOSS", base, {"regime": "BEAR_HIGH_VOL"}) == [{**base, "avoid_regimes": ["BEAR_HIGH_VOL"]}]
     assert variants_for("REGIME_LOSS", base, {"regime": "UNKNOWN"}) == []
+    assert [v["min_score"] for v in variants_for("EARLY_ADVERSE", {"top_n": 10, "min_score": 0.0})] == [50.0, 60.0, 70.0]
 
 
 def test_scheduled_evolve_tests_a_stop_proposal_with_the_account_rules(engine, market, traded, research_ready):

@@ -85,6 +85,17 @@ def _stage_note(s: Session, vid: int, reason: str, evidence: dict) -> None:
     s.flush()
 
 
+def _stopped_at(r: dict) -> str:
+    for key, name in (("BACKTESTED", "回測"), ("OOS_REVIEWED", "樣本外"), ("overfitting", "過度擬合檢查"),
+                      ("WF_REVIEWED", "Walk-forward")):
+        if key not in r:
+            return f"沒有進到{name}關"
+        if not r[key].get("passed"):
+            why = "；".join(r[key].get("gate_failures") or r[key].get("evidence_problems") or []) or "未達門檻"
+            return f"停在{name}關（{why}）"
+    return "通過全部關卡"
+
+
 def run_cycle(s: Session, proposal_id: int, code: str, variants: list[dict], plan: EvaluationPlan,
               steps: dict[str, list] | None = None, initial_cash: float = 10_000_000.0) -> dict:
     origin = s.get(ResearchProposal, proposal_id)
@@ -139,12 +150,15 @@ def run_cycle(s: Session, proposal_id: int, code: str, variants: list[dict], pla
     for r in results:
         r.pop("_test_run", None)
     passed = [r for r in results if r.get("WF_REVIEWED", {}).get("passed")]
+    for r, reg in zip(results, regs):   # each version's own proposal row records where it stopped
+        child = s.get(ResearchProposal, reg["proposal_id"])
+        child.status = "ACCEPTED" if r in passed else "REJECTED"
+        child.conclusion = _stopped_at(r)   # the parameters are on the version itself
     origin.status = "ACCEPTED" if passed else "REJECTED"
-    origin.candidate_version_id = passed[0]["strategy_version_id"] if passed else None
     origin.conclusion = (
         f"{len(variants)} 個版本中 {len(passed)} 個通過全部關卡（回測、樣本外、過度擬合檢查、Walk-forward）。"
-        + ("通過的版本仍需操作者指定給正式模擬帳戶才會交易；舊版本保留。" if passed else
-           "沒有版本通過，維持現行版本；所有結果（含失敗）已寫入晉級紀錄。"))
+        + (f"通過的版本 id {', '.join(str(r['strategy_version_id']) for r in passed)}，仍需操作者指定給正式模擬帳戶"
+           "才會交易；舊版本保留。" if passed else "沒有版本通過，維持現行版本；所有結果（含失敗）已寫入晉級紀錄。"))
     s.flush()
     return {"proposal_id": proposal_id, "status": origin.status, "results": json.loads(json.dumps(results, default=str)),
             "dsr_trials": len(trial_sharpes)}
@@ -152,8 +166,11 @@ def run_cycle(s: Session, proposal_id: int, code: str, variants: list[dict], pla
 
 # ------------------------------------------------------------------ which proposals the backtest can test
 STEPS = {"top_n": [3, 5, 10, 15, 20], "lookback": [5, 10, 20, 40, 60],
+         "min_score": [0.0, 50.0, 60.0, 70.0, 80.0],
          "stop_loss_pct": [0.05, 0.07, 0.10, 0.14, 0.20], "trailing_stop_pct": [0.05, 0.08, 0.12, 0.16, 0.20]}
-UNSUPPORTED = {"REGIME_LOSS": "提案沒有記下是哪一種市場環境，無法設定濾網"}
+UNSUPPORTED = {"REGIME_LOSS": "虧損發生在無法判斷的市場環境（UNKNOWN，指數歷史不足），或提案沒有記下是哪一種環境，"
+                              "無法設定濾網",
+               "EARLY_ADVERSE": "這個策略沒有可調整的進場條件參數（lookback 或 min_score）"}
 
 
 def pattern_of(p: ResearchProposal) -> str | None:
@@ -173,6 +190,8 @@ def variants_for(pattern: str, base: dict, facts: dict | None = None) -> list[di
         return [{**base, "top_n": n} for n in STEPS["top_n"] if n != base.get("top_n")][:3]
     if pattern == "EARLY_ADVERSE" and "lookback" in base:
         return [{**base, "lookback": n} for n in STEPS["lookback"] if n != base.get("lookback")][:3]
+    if pattern == "EARLY_ADVERSE" and "min_score" in base:   # entered too early: require a stronger score
+        return [{**base, "min_score": x} for x in STEPS["min_score"] if x > float(base["min_score"] or 0)][:3]
     if pattern == "STOP_WHIPSAW":      # stopped out, then the price recovered: test wider stops
         return [{**base, "stop_loss_pct": x} for x in _wider(STEPS["stop_loss_pct"], base.get("stop_loss_pct"))]
     if pattern == "GAVE_BACK":         # gains given back before the exit: test trailing stops

@@ -43,4 +43,8 @@ def test_seed_website_e2e_data(engine, fetcher, synthetic_market):
                              started_at=datetime.now(TPE), finished_at=datetime.now(TPE)))
     for d in m.dates[70:]:
         jobs.run_pending(engine, d)
+    # PHASE 6: the daily/period reviews ran inside run_pending; test one proposal through every gate
+    from aqt.review.evolve import evolve_pending
+    with session_scope(engine) as s:
+        evolve_pending(s, m.dates[-1], years=1, limit=1)
     print("SEEDED", json.dumps({"account_id": aid, "last_day": str(m.dates[-1])}))

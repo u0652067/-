@@ -183,7 +183,46 @@ def research(limit: int = Query(50, le=500), s: Session = Depends(_db)):
     return {"note": "研究紀錄；分數與因子結果不是獲利機率。",
             "reviews": [dict(id=r.id, period=r.period_type, start=r.period_start, end=r.period_end, title=r.title,
                              content_md=r.content_md, source=(r.findings or {}).get("source")) for r in reviews],
-            "proposals": [dict(id=p.id, weakness=p.weakness, hypothesis=p.hypothesis, plan=p.plan, status=p.status,
-                               conclusion=p.conclusion, created_at=p.created_at) for p in props],
+            "proposals": _proposals_with_versions(s, props),
             "factor_studies": [dict(id=f.id, group=f.study_group, factor=f.factor, horizon=f.horizon_days,
                                     start=f.period_start, end=f.period_end, result=f.result) for f in studies]}
+
+
+def _gate(c) -> dict:
+    """One stage-log entry for the page: the gate, whether it moved the version, and the overfitting numbers."""
+    ev = c.evidence or {}
+    out = dict(at=c.created_at, from_stage=c.from_stage, to_stage=c.to_stage, reason=c.reason)
+    if "deflated_sharpe" in ev:
+        out["overfitting"] = {"dsr": (ev.get("deflated_sharpe") or {}).get("dsr"),
+                              "trials": (ev.get("deflated_sharpe") or {}).get("trials"),
+                              "stable_share": ev.get("stable_share"), "rule": ev.get("rule")}
+    if ev.get("gate_failures"):
+        out["failures"] = ev["gate_failures"]
+    return out
+
+
+def _proposals_with_versions(s: Session, props) -> list[dict]:
+    """Each research proposal with the versions tested for it (their own proposal rows share its weakness and
+    hypothesis) and every stage-log entry of those versions, passed or not."""
+    from aqt.models import ResearchProposal, StrategyStageChange, StrategyVersion
+    origins = [p for p in props if p.candidate_version_id is None]
+    keys = {(p.weakness, p.hypothesis) for p in origins}
+    out = []
+    for p in props:
+        if p.candidate_version_id is not None and (p.weakness, p.hypothesis) in keys:
+            continue                                   # shown under its origin proposal
+        kids = [p] if p.candidate_version_id is not None else s.scalars(
+            select(ResearchProposal).where(ResearchProposal.weakness == p.weakness,
+                                           ResearchProposal.hypothesis == p.hypothesis,
+                                           ResearchProposal.candidate_version_id.is_not(None))
+            .order_by(ResearchProposal.id)).all()
+        versions = []
+        for k in kids:
+            v = s.get(StrategyVersion, k.candidate_version_id)
+            log = s.scalars(select(StrategyStageChange).where(StrategyStageChange.strategy_version_id == v.id)
+                            .order_by(StrategyStageChange.id)).all()
+            versions.append(dict(id=v.id, version=v.version, stage=v.stage, params=v.params, status=k.status,
+                                 conclusion=k.conclusion, gates=[_gate(c) for c in log]))
+        out.append(dict(id=p.id, weakness=p.weakness, hypothesis=p.hypothesis, plan=p.plan, status=p.status,
+                        conclusion=p.conclusion, created_at=p.created_at, versions=versions))
+    return out

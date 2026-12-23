@@ -51,9 +51,25 @@ test("decisions, fills and closed trades are listed in full", async ({ page, req
 
 test("an empty list says 尚無資料 instead of showing numbers", async ({ page, request }) => {
   const r = await (await request.get("/api/research")).json();
-  expect(r.proposals).toEqual([]);   // PHASE 6 has not produced any yet in the seed
+  expect(r.factor_studies).toEqual([]);   // the seed runs no factor study
   await page.goto("/learning");
   await expect(page.getByTestId("empty").first()).toHaveText("尚無資料");
+});
+
+test("learning center lists every review, proposal and every gate of each tested version", async ({ page, request }) => {
+  const r = await (await request.get("/api/research")).json();
+  expect(r.reviews.length).toBeGreaterThan(0);
+  const tested = r.proposals.filter((p: { versions: unknown[] }) => p.versions.length);
+  expect(tested.length).toBeGreaterThan(0);
+  await page.goto("/learning");
+  await expect(page.getByTestId("review")).toHaveCount(r.reviews.length);
+  await expect(page.getByTestId("proposals").locator("tbody tr")).toHaveCount(r.proposals.length);
+  await expect(page.getByTestId("proposal-versions")).toHaveCount(tested.length);
+  for (const d of await page.getByTestId("proposal-versions").all()) await d.locator("summary").click();
+  for (const p of tested) for (const v of p.versions) {
+    await expect(page.getByTestId(`gates-${v.id}`).locator("tbody tr")).toHaveCount(v.gates.length);
+    await expect(page.getByTestId(`gates-${v.id}`)).toContainText("登記為候選");
+  }
 });
 
 test("settings: writes need the token; with it the user opens an account and changes a setting", async ({ page }) => {
