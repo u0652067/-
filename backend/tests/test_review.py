@@ -102,3 +102,55 @@ def test_daily_review_narration_is_budgeted_and_recorded(engine, market, traded,
     assert out["source"] == "CLAUDE" and call.purpose == rd.KIND and "今天停損兩筆" in r.content_md
     assert "net_pnl" in calls[0]["messages"][0]["content"] and calls[0]["system"] == rd.SYSTEM
     assert "淨損益" in r.content_md                                              # the code-built facts stay in
+
+
+# ------------------------------------------------------------------ 6-2 weekly / monthly reviews and proposals
+def test_period_review_counts_every_trade_and_raises_proposals_once(engine, market, traded):
+    from aqt.models import ResearchProposal
+    from aqt.review import period as rp
+    m = market
+    start, end = m.dates[61], m.dates[-1]
+    with session_scope(engine) as s:
+        out = rp.review_period(s, traded, "MONTHLY", start, end)
+        r = s.get(Review, out["review_id"])
+        n_closed = len([t for t in s.scalars(select(ClosedTrade).where(ClosedTrade.account_id == traded))])
+        props = s.scalars(select(ResearchProposal).where(ResearchProposal.origin_review_id == r.id)).all()
+    st = r.findings["stats"]
+    assert st["closed_trades"] == n_closed == st["wins"] + st["losses"]          # losers counted too
+    assert len(r.findings["trade_ids"]) == n_closed
+    assert [p.id for p in props] == out["proposals"]
+    for p in props:                                                              # every proposal: weakness + method
+        assert p.weakness.startswith("[") and p.plan and p.hypothesis and p.status == "OPEN"
+    raised = {p["pattern"] for p in r.findings["proposals"]}
+    assert raised, "the SYNTHETIC losing run must raise at least one proposal"
+    for key in raised:
+        min_n = rp.RULES[key][0]
+        f = next(x["facts"] for x in r.findings["proposals"] if x["pattern"] == key)
+        assert f["n"] >= min_n                                                   # never from a tiny sample
+    with session_scope(engine) as s:
+        again = rp.review_period(s, traded, "WEEKLY", start, end)                # same patterns, another review
+        assert again["proposals"] == []                                          # an OPEN one already exists
+
+
+def test_proposal_thresholds_and_minimum_samples(engine, market, traded, monkeypatch):
+    from aqt.review import period as rp
+    m = market
+    monkeypatch.setitem(rp.RULES, "EARLY_ADVERSE", (1, 0.0) + rp.RULES["EARLY_ADVERSE"][2:])
+    monkeypatch.setitem(rp.RULES, "NO_EDGE", (10_000,) + rp.RULES["NO_EDGE"][1:])
+    with session_scope(engine) as s:
+        out = rp.review_period(s, traded, "WEEKLY", m.dates[61], m.dates[-1])
+        pats = {p["pattern"] for p in s.get(Review, out["review_id"]).findings["proposals"]}
+    assert "EARLY_ADVERSE" in pats and "NO_EDGE" not in pats
+
+
+def test_period_ends_on_the_last_trading_day_of_a_week_and_month(engine, market):
+    from datetime import date
+    from aqt.review.period import period_ends
+    m = market
+    with session_scope(engine) as s:
+        fridays = [d for d in m.dates if d.weekday() == 4]
+        assert any(p == "WEEKLY" for p, _, _ in period_ends(s, fridays[0]))
+        assert period_ends(s, [d for d in m.dates if d.weekday() == 1][0]) == [] or \
+            all(p == "MONTHLY" for p, _, _ in period_ends(s, [d for d in m.dates if d.weekday() == 1][0]))
+        last_jan = max(d for d in m.dates if d.month == 1)
+        assert ("MONTHLY", date(2024, 1, 1), date(2024, 1, 31)) in period_ends(s, last_jan)
