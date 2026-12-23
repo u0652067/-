@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## [0.3.5] — 2026-12-23 — 工作被停止時不再永遠卡在 RUNNING（分支 `claude/job-reconciliation`，待審）
+- `job_run` 攔截 `SystemExit`／`KeyboardInterrupt`（`docker stop` 的 SIGTERM 會變成 SystemExit）：把該筆 `job_runs` 記為 FAILED（附 `interrupted` 與原因），再拋出原本的中斷，關機流程不變。寫入失敗只記錄錯誤，不蓋掉原本的中斷，也絕不記成 SUCCESS／PARTIAL。
+- `alembic/env.py`：`fileConfig(..., disable_existing_loggers=False)`。原本在同一程序跑 migration 會把 `aqt` logger 關掉，之後的錯誤紀錄全部消失。
+- 新增 `tests/test_runtime_job_run.py`（9 個離線測試，合成資料）。
+- 測試：189 passed。不含 migration，不動正式環境。
+
 ## [0.3.4] — 2026-11-05 — 殘留工作對帳與 readiness 截止日修正（分支 `claude/job-reconciliation`，待審）
 - 新增 `job_reconciliations`（migration 0005a，只能新增，尚未套用到正式庫）與 `reconcile-job`。不修改 `job_runs`。
 - `integrity-check` 只有在該工作有 `DATA_COMPLETE` 紀錄時才放行。
