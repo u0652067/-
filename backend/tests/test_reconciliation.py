@@ -80,7 +80,7 @@ def test_a_changed_row_makes_the_outcome_incomplete_and_does_not_clear_the_day(e
     job, m = stuck
     with engine.begin() as c:
         c.execute(text("UPDATE daily_prices SET close = close + 1 WHERE trade_date=:d "
-                       "AND security_id=(SELECT min(security_id) FROM daily_prices)"), {"d": m.dates[3]})
+                       "AND security_id=(SELECT min(security_id) FROM daily_prices WHERE close IS NOT NULL)"), {"d": m.dates[3]})
     ev = reconcile.verify_daily_job(engine, job)
     assert ev["outcome"] == "DATA_INCOMPLETE" and sum(d["value_mismatches"] for d in ev["datasets"]) == 1
     assert reconcile.record(engine, job, "checked", "tester")["outcome"] == "DATA_INCOMPLETE"
@@ -375,7 +375,7 @@ def test_reconciliation_never_lets_data_in_before_it_was_known(engine, stuck):
                 tuple(c.execute(text("SELECT count(*), max(known_at), max(effective_at) FROM data_quality_issues")).one())]
     before = stamps()
     with session_scope(engine) as s:
-        sid = s.query(Security.id).first()[0]
+        sid = s.execute(text("SELECT min(security_id) FROM daily_prices WHERE close IS NOT NULL")).scalar()
         s.add(DataQualityIssue(check_name="manual", severity="ERROR", dataset="daily_prices", security_id=sid,
                                trade_date=day, detail={}, blocks_backtest=True, classification="X",
                                known_at=at_tpe(day, time(20, 0)), effective_at=at_tpe(day, time(20, 0)),
