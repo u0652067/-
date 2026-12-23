@@ -38,7 +38,7 @@ from aqt.data.tradability import blocked_securities
 from aqt.data.universe import universe_thresholds
 from aqt.models import CorporateAction, DailyPrice, MarketIndex, Security
 from aqt.research import DISCLAIMER, ENGINE_VERSION
-from aqt.research.costs import CostModel, FillResult
+from aqt.research.costs import CostModel, FillResult, simulate_open_fill
 from aqt.research.dataview import ALL_MARKETS, DEFAULT_DECISION_TIME, DataView, FundamentalsNotAllowed
 from aqt.research.metrics import compute_metrics
 from aqt.research.regimes import load_regimes, regime_metrics
@@ -277,36 +277,11 @@ class Backtester:
         # only pre-open facts of the fill day: whether it opened, the open price and the price limits
         if bar is None or bar.open is None:
             return FillResult(False, reason="no_open_on_fill_day")
-        reason = blocked.get(o.sid)
-        if reason in NO_TRADE_BLOCKS:
-            return FillResult(False, reason=f"restricted:{reason}")
-        if o.side == "BUY" and reason:
-            return FillResult(False, reason=f"restricted:{reason}")  # no new positions in restricted names
-        is_etf = self._stype(o.sid) == "ETF"
-        if o.side == "BUY" and bar.limit_up is not None and bar.open >= bar.limit_up:
-            return FillResult(False, reason="limit_up_at_open")
-        if o.side == "SELL" and bar.limit_down is not None and bar.open <= bar.limit_down:
-            return FillResult(False, reason="limit_down_at_open")
         avg_vol, avg_turnover = self._liquidity(o.sid, o.decided_on)
-        cap = self.cm.round_lots((avg_vol or 0) * self.cm.max_participation)
-        if o.side == "BUY":
-            want = self.cm.round_lots(o.shares)
-            shares = min(want, cap)
-        else:
-            want = o.shares  # may hold an odd remainder created by stock dividends / reductions
-            shares = min(want, cap) if cap > 0 else 0
-            if shares > 0 and want - shares < self.cm.lot_size:
-                shares = want  # the odd remainder goes with the last sale
-        if shares <= 0:
-            return FillResult(False, reason="volume_participation_cap",
-                              detail={"avg_volume_basis": avg_vol, "decided_on": str(o.decided_on)})
-        price = self.cm.fill_price(o.side, bar.open, avg_turnover, bar.limit_up, bar.limit_down, is_etf)
-        amount = (price * Decimal(str(shares))).quantize(Decimal("1"))
-        res = FillResult(True, shares=shares, price=price, commission=self.cm.commission(amount),
-                         tax=self.cm.tax(amount, is_etf) if o.side == "SELL" else Decimal(0),
-                         slippage_cost=abs(price - bar.open) * Decimal(str(shares)))
-        if shares < want:
-            res.detail["partial_of"] = want
+        res = simulate_open_fill(self.cm, o.side, o.shares, bar.open, bar.limit_up, bar.limit_down, avg_vol,
+                                 avg_turnover, blocked.get(o.sid), NO_TRADE_BLOCKS, self._stype(o.sid) == "ETF")
+        if res.reason == "volume_participation_cap":
+            res.detail["decided_on"] = str(o.decided_on)
         return res
 
     def _execute(self, d: date) -> None:

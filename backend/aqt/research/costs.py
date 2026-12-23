@@ -66,3 +66,41 @@ class FillResult:
     @property
     def costs(self) -> Decimal:
         return self.commission + self.tax
+
+
+def simulate_open_fill(cm: CostModel, side: str, shares: float, open_price: Decimal | None,
+                       limit_up: Decimal | None, limit_down: Decimal | None, avg_volume: float | None,
+                       avg_turnover: float | None, restriction: str | None, no_trade_blocks: frozenset,
+                       is_etf: bool = False) -> FillResult:
+    """Fill of one order at the open, from pre-open facts only (open price, price limits, restrictions known
+    before the open, liquidity up to the decision day). Shared by the PHASE 2 backtest engine and the PHASE 3
+    simulated account, so both always fill the same order the same way."""
+    if open_price is None:
+        return FillResult(False, reason="no_open_on_fill_day")
+    if restriction in no_trade_blocks:
+        return FillResult(False, reason=f"restricted:{restriction}")
+    if side == "BUY" and restriction:
+        return FillResult(False, reason=f"restricted:{restriction}")  # no new positions in restricted names
+    if side == "BUY" and limit_up is not None and open_price >= limit_up:
+        return FillResult(False, reason="limit_up_at_open")
+    if side == "SELL" and limit_down is not None and open_price <= limit_down:
+        return FillResult(False, reason="limit_down_at_open")
+    cap = cm.round_lots((avg_volume or 0) * cm.max_participation)
+    if side == "BUY":
+        want = cm.round_lots(shares)
+        n = min(want, cap)
+    else:
+        want = shares  # may hold an odd remainder created by stock dividends / reductions
+        n = min(want, cap) if cap > 0 else 0
+        if n > 0 and want - n < cm.lot_size:
+            n = want  # the odd remainder goes with the last sale
+    if n <= 0:
+        return FillResult(False, reason="volume_participation_cap", detail={"avg_volume_basis": avg_volume})
+    price = cm.fill_price(side, open_price, avg_turnover, limit_up, limit_down, is_etf)
+    amount = (price * Decimal(str(n))).quantize(Decimal("1"))
+    res = FillResult(True, shares=n, price=price, commission=cm.commission(amount),
+                     tax=cm.tax(amount, is_etf) if side == "SELL" else Decimal(0),
+                     slippage_cost=abs(price - open_price) * Decimal(str(n)))
+    if n < want:
+        res.detail["partial_of"] = want
+    return res
