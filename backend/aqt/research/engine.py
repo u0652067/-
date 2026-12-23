@@ -35,11 +35,13 @@ from sqlalchemy.orm import Session
 
 from aqt.data.pit import MARKET_OPEN_TIME, TPE, at_tpe
 from aqt.data.tradability import blocked_securities
+from aqt.data.universe import universe_thresholds
 from aqt.models import CorporateAction, DailyPrice, MarketIndex, Security
 from aqt.research import DISCLAIMER, ENGINE_VERSION
 from aqt.research.costs import CostModel, FillResult
 from aqt.research.dataview import ALL_MARKETS, DEFAULT_DECISION_TIME, DataView, FundamentalsNotAllowed
 from aqt.research.metrics import compute_metrics
+from aqt.research.regimes import load_regimes, regime_metrics
 from aqt.research.strategies import Strategy
 
 log = logging.getLogger(__name__)
@@ -66,8 +68,13 @@ class BacktestConfig:
     dividend_mode: str = "TOTAL_RETURN_REINVEST"
     volume_lookback_days: int = 20  # participation cap basis: average daily volume up to the decision day
     markets: tuple[str, ...] = ALL_MARKETS  # universe scope; the benchmark comparison depends on it
+    universe_cache: dict | None = field(default=None, compare=False, repr=False)  # speed only, never serialised
     terminal: str = "MARK"  # MARK: open positions are valued at the last close net of selling costs
                             # (labelled, not an execution); CARRY: state handed to the next walk-forward window
+    # universe liquidity rule, fixed when the config is made (None -> the environment's value at that moment), so
+    # it is part of the stored config and of every hash over it, and a replay uses it whatever the environment says
+    min_avg_turnover_twd: float | None = None
+    min_price_twd: float | None = None
 
     def __post_init__(self):
         if self.dividend_mode not in DIVIDEND_MODES:
@@ -75,6 +82,12 @@ class BacktestConfig:
                              "verifiable payment dates, which are not ingested")
         if self.terminal not in ("MARK", "CARRY"):
             raise ValueError("terminal must be MARK or CARRY")
+        if self.min_avg_turnover_twd is None or self.min_price_twd is None:
+            env = universe_thresholds()
+            if self.min_avg_turnover_twd is None:
+                self.min_avg_turnover_twd = env["min_avg_turnover_twd"]
+            if self.min_price_twd is None:
+                self.min_price_twd = env["min_price_twd"]
 
     def benchmark_comparable(self) -> bool:
         return set(self.markets) <= set(BENCHMARKS[self.dividend_mode][2])
@@ -88,7 +101,9 @@ class BacktestConfig:
                 "markets": list(self.markets), "benchmark_comparable": self.benchmark_comparable(),
                 "volume_lookback_days": self.volume_lookback_days,
                 "participation_basis": "average daily volume of the volume_lookback_days up to the decision day",
-                "fill_rule": "next trading day open", "terminal": self.terminal, "engine_version": ENGINE_VERSION}
+                "fill_rule": "next trading day open", "terminal": self.terminal, "engine_version": ENGINE_VERSION,
+                "universe_rule": {"min_avg_turnover_twd": self.min_avg_turnover_twd,
+                                  "min_price_twd": self.min_price_twd}}
 
 
 @dataclass
@@ -146,6 +161,7 @@ class BacktestResult:
     benchmark: dict
     evaluation: dict = field(default_factory=dict)  # usability verdict + untradable holdings
     rebalance_days: list = field(default_factory=list)  # days the strategy actually decided
+    regime_metrics: dict = field(default_factory=dict)
     final_state: PortfolioState | None = None
     disclaimer: str = DISCLAIMER
 
@@ -444,7 +460,8 @@ class Backtester:
             # the last day of the final window has no next open; a CARRY window fills in the next one
             can_fill_later = d != days[-1] or self.cfg.terminal == "CARRY"
             if self.strategy.is_decision_day(d, prev) and can_fill_later:
-                view = DataView(self.s, d, self.cfg.decision_time, self.cfg.allow_fundamentals, self.cfg.markets)
+                view = DataView(self.s, d, self.cfg.decision_time, self.cfg.allow_fundamentals, self.cfg.markets,
+                                self.cfg.universe_cache, self.cfg.min_avg_turnover_twd, self.cfg.min_price_twd)
                 targets = self.strategy.target_weights(view, {k: v.shares for k, v in self.pos.items()})
                 if targets is not None:
                     self._rebalance(d, targets, view)
@@ -480,7 +497,8 @@ class Backtester:
                                         "params": self.strategy.params, "params_hash": self.strategy.params_hash()},
                               equity_curve=self.equity_curve, trades=self.trades, fills=self.fills,
                               rejections=self.rejections, metrics=metrics, benchmark=bench, evaluation=evaluation,
-                              rebalance_days=self.rebalance_days, final_state=deepcopy(state))
+                              rebalance_days=self.rebalance_days, final_state=deepcopy(state),
+                              regime_metrics=regime_metrics(self.equity_curve, load_regimes(self.s, end)))
 
     def _benchmark(self, days: list[date]) -> dict:
         if not days:

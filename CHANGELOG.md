@@ -1,5 +1,24 @@
 # CHANGELOG
 
+## [0.4.2] — 2026-12-23 — 回測證據可離線重算、股票池門檻寫進設定（分支 `claude/phase2-research`，待審）
+- 每次回測都可匯出完整序列：每日權益、逐筆交易、每筆成交、基準指數序列，各自附 sha256；`results_hash` 與資料庫紀錄相同，可以對上（`records.series_export`）。
+- `research_run` 會把每個回測的序列寫到 `research_series_<日期>/`，另有 `index.json` 列出檔案與各部分的雜湊。**舊的 11/05 證據沒有序列，要在您電腦上重跑一次才會產生。**
+- 股票池流動性門檻（20 日均成交值、最低股價）成為 `BacktestConfig` 的欄位，寫進設定與所有雜湊；沒指定時，在建立設定當下從環境設定取值並固定。重跑時依紀錄的門檻，不受環境變數影響。
+- `code_fingerprint` 納入 `research/dataview.py`。
+- 新增 3 個測試；合入 PR #9 的不穩定測試修正。測試：230 passed。
+
+## [0.4.1] — 2026-12-23 — PR #8 接在 PR #9 之後（分支 `claude/phase2-research`，待審）
+- 合入 `claude/job-reconciliation`（PR #9，含 PR #7）；PR #8 的合併目標改為 PR #9 分支，依序合併 #7 → #9 → #8。
+- migration `0006` 改接 `0005a`：鏈為 `0005 → 0005a → 0006`，只有一個 alembic head（新增測試）。
+- `factor_studies` 納入回滾保護：有紀錄時禁止 downgrade（`AUDIT_RECORDS`、`DOWNGRADE_LOSES["0006"]`，新增測試）。
+- 研究測試的 readiness 測試資料補上 `window`（PR #9 的截止日規則）。
+- 測試：227 passed。不套用任何 migration，不動正式環境。
+
+## [0.4.0] — 2026-11-05 — PHASE 2 研究層（分支 `claude/phase2-research`，待審）
+- 候選登錄、因子驗證（IC、分位、Holm）、市場環境分析、晉級規則；migration 0006（未套用到正式庫）。
+- 登錄計畫在暫存複本執行：候選 `V1-bbe8a8a9` 未通過 BACKTESTED（全期淨 Sharpe -0.14），維持 CANDIDATE。不構成任何策略有效的宣稱。
+- 測試 154 passed。
+
 ## [0.3.5] — 2026-12-23 — 工作被停止時不再永遠卡在 RUNNING（分支 `claude/job-reconciliation`，待審）
 - `job_run` 攔截 `SystemExit`／`KeyboardInterrupt`（`docker stop` 的 SIGTERM 會變成 SystemExit）：把該筆 `job_runs` 記為 FAILED（附 `interrupted` 與原因），再拋出原本的中斷，關機流程不變。寫入失敗只記錄錯誤，不蓋掉原本的中斷，也絕不記成 SUCCESS／PARTIAL。
 - `alembic/env.py`：`fileConfig(..., disable_existing_loggers=False)`。原本在同一程序跑 migration 會把 `aqt` logger 關掉，之後的錯誤紀錄全部消失。

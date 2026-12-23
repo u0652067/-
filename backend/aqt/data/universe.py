@@ -28,6 +28,13 @@ class Universe:
         return out
 
 
+def universe_thresholds() -> dict:
+    """The liquidity thresholds build_universe() uses when none are given (from the environment settings).
+    Backtests copy them into their config so a run records, hashes and replays the exact rule it used."""
+    s = get_settings()
+    return {"min_avg_turnover_twd": float(s.min_avg_turnover_twd), "min_price_twd": float(s.min_price_twd)}
+
+
 def build_universe(session: Session, as_of: date, min_turnover: float | None = None,
                    min_price: float | None = None, known_at: datetime | None = None) -> Universe:
     """Uses only rows with trade_date <= as_of known at `known_at` (default: as_of 18:00, the decision

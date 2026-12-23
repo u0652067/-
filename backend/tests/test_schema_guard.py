@@ -1,5 +1,6 @@
 """Deployment safety: no implicit migration, refusal on schema mismatch, rollback policy, table audit."""
 import json
+import os
 
 import pytest
 from sqlalchemy import text
@@ -56,7 +57,7 @@ def test_init_db_needs_the_explicit_flag(engine):
 
 def test_rollback_is_allowed_only_before_any_audit_record(engine):
     r = schema_guard.rollback_check(engine)
-    assert r["downgrade_allowed"] is True and set(r["downgrade_would_lose"]) == {"0004", "0005", "0005a"}
+    assert r["downgrade_allowed"] is True and set(r["downgrade_would_lose"]) == {"0004", "0005", "0005a", "0006"}
     assert any("backtest_run_invalidations" in x for x in r["downgrade_would_lose"]["0005"])
     with session_scope(engine) as s:
         s.add(DataQualityIssue(check_name="manual_review", severity="ERROR", dataset="daily_prices", detail={},
@@ -117,3 +118,23 @@ def test_health_reports_build_and_schema(engine, monkeypatch):
     client = TestClient(api.app)
     body = client.get("/api/health").json()
     assert body["build_commit"] == "abc123" and body["schema"]["match"] is True
+
+
+def test_rollback_blocked_by_a_factor_study_record(engine):
+    with engine.begin() as c:
+        c.execute(text("INSERT INTO factor_studies (study_group, factor, horizon_days, period_start, period_end, config, "
+                       "result, data_version_hash, data_manifest, code_ref, results_hash, disclaimer) VALUES "
+                       "('SYNTHETIC','f',5,'2024-01-01','2024-02-01','{}','{}',repeat('0',64),'{}','x',repeat('0',64),'d')"))
+    r = schema_guard.rollback_check(engine)
+    assert r["downgrade_allowed"] is False and r["audit_records"]["factor_studies"] == 1
+    assert "0006" in r["downgrade_would_lose"]
+
+
+def test_alembic_has_a_single_head_chained_through_0005a():
+    from alembic.config import Config
+    from alembic.script import ScriptDirectory
+    cfg = Config(os.path.join(schema_guard.BACKEND, "alembic.ini"))
+    cfg.set_main_option("script_location", os.path.join(schema_guard.BACKEND, "alembic"))
+    sd = ScriptDirectory.from_config(cfg)
+    assert sd.get_heads() == ["0006"]
+    assert sd.get_revision("0006").down_revision == "0005a" and sd.get_revision("0005a").down_revision == "0005"
