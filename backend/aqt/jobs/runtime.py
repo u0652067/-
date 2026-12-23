@@ -42,10 +42,34 @@ def job_run(engine: Engine, name: str, params: dict | None = None):
         log_event(engine, "ERROR", name, f"job failed: {e}")
         notify(engine, "ERROR", f"排程工作失敗：{name}", str(e)[:2000])
         raise
+    except (SystemExit, KeyboardInterrupt) as e:
+        # Termination (docker stop -> SIGTERM -> SystemExit, Ctrl+C) is not an Exception: without this branch the
+        # job_runs row stayed RUNNING forever. Record it best-effort as FAILED (an existing status; never SUCCESS or
+        # PARTIAL), then re-raise the ORIGINAL interrupt so shutdown still happens.
+        _record_interrupt(engine, name, ctx, e)
+        raise
     else:
         with session_scope(engine) as s:
             jr = s.get(JobRun, ctx.run_id)
             jr.status, jr.finished_at, jr.result = ctx.status, utcnow(), ctx.result
+
+
+def _record_interrupt(engine: Engine, name: str, ctx: JobContext, e: BaseException) -> None:
+    """Best-effort bookkeeping for an interrupted job. Only the job_runs row is written (no system log or
+    notification rows, to keep shutdown short). Any failure here is logged and swallowed so that the caller
+    re-raises the original SystemExit / KeyboardInterrupt, which stays the primary cause."""
+    kind = type(e).__name__
+    detail = f" code={e.code!r}" if isinstance(e, SystemExit) else ""
+    try:
+        with session_scope(engine) as s:
+            jr = s.get(JobRun, ctx.run_id)
+            jr.status, jr.finished_at = "FAILED", utcnow()
+            jr.result = {**ctx.result, "interrupted": kind}
+            jr.error = (f"INTERRUPTED: {kind}{detail} (process termination; status recorded as FAILED)\n"
+                        + "".join(traceback.format_exception(e)))[-8000:]
+        log.warning(f"[{name}] job interrupted by {kind}{detail}; job_runs {ctx.run_id} recorded as FAILED")
+    except Exception as write_err:  # noqa: BLE001 - must never mask the original interrupt
+        log.error(f"[{name}] job interrupted by {kind}{detail}; could not record job_runs {ctx.run_id}: {write_err!r}")
 
 
 def get_state(engine: Engine, key: str, default=None):

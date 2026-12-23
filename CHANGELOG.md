@@ -1,5 +1,25 @@
 # CHANGELOG
 
+## [0.3.5] — 2026-12-23 — 工作被停止時不再永遠卡在 RUNNING（分支 `claude/job-reconciliation`，待審）
+- `job_run` 攔截 `SystemExit`／`KeyboardInterrupt`（`docker stop` 的 SIGTERM 會變成 SystemExit）：把該筆 `job_runs` 記為 FAILED（附 `interrupted` 與原因），再拋出原本的中斷，關機流程不變。寫入失敗只記錄錯誤，不蓋掉原本的中斷，也絕不記成 SUCCESS／PARTIAL。
+- `alembic/env.py`：`fileConfig(..., disable_existing_loggers=False)`。原本在同一程序跑 migration 會把 `aqt` logger 關掉，之後的錯誤紀錄全部消失。
+- 新增 `tests/test_runtime_job_run.py`（9 個離線測試，合成資料）。
+- 測試：189 passed。不含 migration，不動正式環境。
+
+## [0.3.4] — 2026-11-05 — 殘留工作對帳與 readiness 截止日修正（分支 `claude/job-reconciliation`，待審）
+- 新增 `job_reconciliations`（migration 0005a，只能新增，尚未套用到正式庫）與 `reconcile-job`。不修改 `job_runs`。
+- `integrity-check` 只有在該工作有 `DATA_COMPLETE` 紀錄時才放行。
+- 新增 `technical_ready_through`；回測依結束日判斷資格，結束日晚於已檢查視窗時拒絕。
+- 正式庫唯讀查核：job 2065 的 8 組資料、8,838 列與原始回應完全相符，無遺漏、無重複，結論 DATA_COMPLETE。先前寫的 9,840 列是算錯，已更正。殘留原因是 2026-11-02 22:15:34 的 `start.ps1` 部署，更正先前的 Docker Desktop 說法。
+- 查核輸出實際寫入範圍、重複與遺漏、查核方法；`reconciliation_ledger.jsonl` 是 migration 授權前的暫行紀錄。
+- 新增部署中斷、殘留 RUNNING、未對帳時回測不可用的回歸測試。
+- 逐列比對輸出 `job_2065_row_by_row.csv`（8,838 列）、原始回應定位與內容雜湊。
+- ledger 改為雜湊鏈：`entry_id`、`entry_sha256`、`method_version`、`tool_commit`、查核時間與寫入者；`reconcile-ledger-verify`。ledger 不影響 readiness。
+- 0005a 新增 `method`、`method_version`、`verified_at` 與 `UNIQUE (job_run_id, evidence_sha256)`。設計見 `evidence/MIGRATION_0005A_DESIGN.md`。
+- 暫行檔案證據已完成；正式資料庫 reconciliation 尚未授權，未寫入。
+- ledger 驗證補上重複 entry_id、不合法狀態與結果；新增 known_at 回歸測試。
+- 發現：法人資料修訂值的 `available_at` 是規則時間，目前回測未讀取，未來使用前要處理（`JOB_2065_INCIDENT.md`）。
+- 測試 180 passed。
 ## [0.3.3a] — 2026-12-23 — 正式映像可重現（分支 `claude/deploy-safety`，待審）
 - Dockerfile 以 digest 固定 `python:3.12-slim`，只用 `requirements.lock`（41 個套件，各附 sha256）以 `--require-hashes` 安裝；保留 `AQT_BUILD_COMMIT` 標籤。lock 與 digest 取自本機分支 `claude/pit-institutional`（已在您電腦上用同一映像跑過測試）。
 - `build-release.ps1`：`git fetch origin` 失敗時停止，不再用可能過時的 origin/main 建映像。
