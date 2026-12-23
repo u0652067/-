@@ -77,15 +77,60 @@ def fallback_text(account_id: int, d: date, decisions: list[dict], why: str) -> 
     return f"**模擬交易帳戶 {account_id}，{d} 決策紀錄**（模擬，非真實下單）\n\n{body}\n\n_摘要由程式產生：{why}_"
 
 
-def _call_claude(client, model: str, prompt: str):
+def _call_claude(client, model: str, prompt: str, system: str = SYSTEM):
     """One short Messages request. Returns (text, input_tokens, output_tokens, stop_reason)."""
     resp = client.beta.messages.create(
-        model=model, max_tokens=MAX_TOKENS, system=SYSTEM,
+        model=model, max_tokens=MAX_TOKENS, system=system,
         messages=[{"role": "user", "content": prompt}],
         output_config={"effort": "low"},
         betas=["server-side-fallback-2026-07-01"], fallbacks="default")
     text = "".join(b.text for b in resp.content if b.type == "text").strip()
     return text, resp.usage.input_tokens, resp.usage.output_tokens, resp.stop_reason
+
+
+def narrate(session: Session, purpose: str, system: str, prompt: str, client=None, now: datetime | None = None,
+            skip_reason: str | None = None) -> dict:
+    """One budgeted, recorded Claude call that only rewrites facts already computed by code.
+
+    Returns {"source": "CLAUDE"|"FALLBACK", "text", "why", "llm_call_id", "sha", "model"}. Never raises on an
+    API failure: the caller then stores its own code-built text, with `why` saying what happened."""
+    st = get_settings()
+    model = st.llm_model
+    sha = hashlib.sha256((system + prompt).encode()).hexdigest()
+    today = (now or datetime.now(TPE)).astimezone(TPE).date()
+    budget = float(st.llm_daily_budget_usd)
+    # worst case: prompt chars as tokens (over-estimate for CJK-heavy JSON is fine) + full max_tokens out
+    worst = cost_usd(model, len(system) + len(prompt), MAX_TOKENS)
+    out = {"source": "FALLBACK", "text": None, "why": None, "llm_call_id": None, "sha": sha, "model": model}
+    if skip_reason:
+        out["why"] = skip_reason
+    elif client is None and not st.anthropic_api_key:
+        out["why"] = "AQT_ANTHROPIC_API_KEY not set"
+    elif spent_today(session, today) + worst > budget:
+        out["why"] = f"daily LLM budget USD {budget} would be exceeded"
+    else:
+        if client is None:
+            import anthropic
+            client = anthropic.Anthropic(api_key=st.anthropic_api_key, timeout=60.0, max_retries=2)
+        t0 = _time.monotonic()
+        try:
+            text, tin, tout, stop = _call_claude(client, model, prompt, system)
+            status = "OK" if stop == "end_turn" and text else ("REFUSED" if stop == "refusal" else "INCOMPLETE")
+        except Exception as e:  # noqa: BLE001 - any API/network failure falls back; recorded, never raised
+            log.warning("claude %s failed: %s", purpose, type(e).__name__)
+            tin = tout = 0
+            status, text = "ERROR", None
+        call = LlmCall(purpose=purpose, model=model, input_tokens=tin, output_tokens=tout,
+                       cost_usd=cost_usd(model, tin, tout), latency_ms=int((_time.monotonic() - t0) * 1000),
+                       prompt_sha256=sha, status=status)
+        session.add(call)
+        session.flush()
+        out["llm_call_id"] = call.id
+        if status == "OK":
+            out.update(source="CLAUDE", text=text)
+        else:
+            out["why"] = f"Claude call {status}"
+    return out
 
 
 def summarize_day(session: Session, account_id: int, d: date, client=None, now: datetime | None = None) -> dict:
@@ -94,45 +139,12 @@ def summarize_day(session: Session, account_id: int, d: date, client=None, now: 
     existing = session.scalar(select(Review).where(Review.period_type == "DAILY", Review.title == title))
     if existing is not None:
         return {"review_id": existing.id, "source": existing.findings.get("source"), "created": False}
-    st = get_settings()
     decisions = decisions_of(session, account_id, d)
-    model = st.llm_model
     prompt = json.dumps({"account_id": account_id, "date": str(d), "simulation_only": True,
                          "decisions": decisions}, ensure_ascii=False, default=str, sort_keys=True)
-    sha = hashlib.sha256((SYSTEM + prompt).encode()).hexdigest()
-    today = (now or datetime.now(TPE)).astimezone(TPE).date()
-    budget = float(st.llm_daily_budget_usd)
-    # worst case: prompt chars as tokens (over-estimate for CJK-heavy JSON is fine) + full max_tokens out
-    worst = cost_usd(model, len(SYSTEM) + len(prompt), MAX_TOKENS)
-    source, why, call_id, text = "FALLBACK", None, None, None
-    if not decisions:
-        why = "no decisions"
-    elif client is None and not st.anthropic_api_key:
-        why = "AQT_ANTHROPIC_API_KEY not set"
-    elif spent_today(session, today) + worst > budget:
-        why = f"daily LLM budget USD {budget} would be exceeded"
-    else:
-        if client is None:
-            import anthropic
-            client = anthropic.Anthropic(api_key=st.anthropic_api_key, timeout=60.0, max_retries=2)
-        t0 = _time.monotonic()
-        try:
-            text, tin, tout, stop = _call_claude(client, model, prompt)
-            status = "OK" if stop == "end_turn" and text else ("REFUSED" if stop == "refusal" else "INCOMPLETE")
-        except Exception as e:  # noqa: BLE001 - any API/network failure falls back; recorded, never raised
-            log.warning("claude summary failed for account %s %s: %s", account_id, d, type(e).__name__)
-            tin = tout = 0
-            status, text = "ERROR", None
-        call = LlmCall(purpose=PURPOSE, model=model, input_tokens=tin, output_tokens=tout,
-                       cost_usd=cost_usd(model, tin, tout), latency_ms=int((_time.monotonic() - t0) * 1000),
-                       prompt_sha256=sha, status=status)
-        session.add(call)
-        session.flush()
-        call_id = call.id
-        if status == "OK":
-            source = "CLAUDE"
-        else:
-            why, text = f"Claude call {status}", None
+    n = narrate(session, PURPOSE, SYSTEM, prompt, client=client, now=now,
+                skip_reason=None if decisions else "no decisions")
+    source, why, call_id, text, sha, model = n["source"], n["why"], n["llm_call_id"], n["text"], n["sha"], n["model"]
     content = (f"**模擬交易帳戶 {account_id}，{d} 決策摘要**（模擬，非真實下單）\n\n{text}\n\n"
                f"_由 Claude（{model}）根據當日已寫入的決策紀錄撰寫；決策本身由程式產生。_"
                if source == "CLAUDE" else fallback_text(account_id, d, decisions, why))
