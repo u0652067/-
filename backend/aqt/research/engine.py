@@ -33,6 +33,7 @@ from decimal import Decimal
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from aqt.capability import as_research_session, guarded
 from aqt.data.pit import MARKET_OPEN_TIME, TPE, at_tpe
 from aqt.data.tradability import blocked_securities
 from aqt.data.universe import universe_thresholds
@@ -204,6 +205,7 @@ def check_readiness(session: Session, allow_fundamentals: bool = False, end: dat
 class Backtester:
     def __init__(self, session: Session, strategy: Strategy, config: BacktestConfig,
                  initial_state: PortfolioState | None = None):
+        session = as_research_session(session)
         self.readiness = check_readiness(session, config.allow_fundamentals, config.end)
         self.s, self.strategy, self.cfg = session, strategy, config
         self.cm = config.cost_model
@@ -425,6 +427,7 @@ class Backtester:
                 "terminal": self.cfg.terminal}
 
     # ------------------------------------------------------------------ run
+    @guarded
     def run(self) -> BacktestResult:
         days = self._days()
         prev = self.last_trading_day  # the real previous trading day, also across window boundaries

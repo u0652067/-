@@ -1,0 +1,42 @@
+# every SQL string of the reconciliation (reconcile.py) and of the integrity check that reads its result (integrity.py), file:line: statement
+# regenerated and compared by verify_reconciliation_package.py
+backend/aqt/data/integrity.py:44: f'SELECT count(*) FROM {t}'
+backend/aqt/data/integrity.py:45: SELECT market, security_type, status, count(*) n FROM securities GROUP BY 1,2,3 ORDER BY 1,2,3
+backend/aqt/data/integrity.py:48: WITH k AS ( SELECT DISTINCT p.trade_date d FROM daily_prices p WHERE p.trade_date BETWEEN :s AND :e UNION SELECT cal_date FROM trading_calendar WHERE is_trading_day AND cal_date BETWEEN :s AND :e)
+backend/aqt/data/integrity.py:53: , m AS (SELECT DISTINCT s.market, p.trade_date d FROM daily_prices p JOIN securities s ON s.id=p.security_id WHERE p.trade_date BETWEEN :s AND :e) SELECT mk.market, extract(year FROM k.d)::int AS year, count(*) AS known_trading_days, count(m.d) AS days_with_quotes, count(*) - count(m.d) AS days_missing_quotes FROM k CROSS JOIN (VALUES ('TWSE'), ('TPEX')) mk(market) LEFT JOIN m ON m.d = k.d AND m.market = mk.market GROUP BY 1, 2 ORDER BY 1, 2
+backend/aqt/data/integrity.py:61: , m AS (SELECT DISTINCT s.market, p.trade_date d FROM daily_prices p JOIN securities s ON s.id=p.security_id WHERE p.trade_date BETWEEN :s AND :e) SELECT mk.market, k.d::text AS day FROM k CROSS JOIN (VALUES ('TWSE'), ('TPEX')) mk(market) LEFT JOIN m ON m.d = k.d AND m.market = mk.market WHERE m.d IS NULL ORDER BY 1, 2
+backend/aqt/data/integrity.py:66: SELECT g::date::text AS day FROM generate_series(CAST(:s AS date), CAST(:e AS date), '1 day') g WHERE extract(isodow FROM g) < 6 AND NOT EXISTS (SELECT 1 FROM trading_calendar t WHERE t.cal_date = g::date) AND NOT EXISTS (SELECT 1 FROM daily_prices p WHERE p.trade_date = g::date) ORDER BY 1
+backend/aqt/data/integrity.py:74: f'\n WITH q AS (SELECT DISTINCT s.market, p.trade_date d FROM daily_prices p\n JOIN securities s ON s.id=p.security_id WHERE p.trade_date BETWEEN :s AND :e),\n x AS (SELECT DISTINCT s.market, t.trade_date d FROM {table} t\n JOIN securities s ON s.id=t.security_id WHERE t.trade_date BETWEEN :s AND :e)\n SELECT q.market, count(*) AS days_missing, min(q.d)::text AS first, max(q.d)::text AS last,\n (array_agg(q.d::text ORDER BY q.d))[1:30] AS sample\n FROM q LEFT JOIN x ON x.market=q.market AND x.d=q.d WHERE x.d IS NULL GROUP BY 1'
+backend/aqt/data/integrity.py:85: WITH months AS (SELECT g::date m FROM generate_series(date_trunc('month', CAST(:s AS date)), CAST(:e AS date), '1 month') g), r AS (SELECT s.market, r.period m, count(*) n FROM monthly_revenues r JOIN securities s ON s.id=r.security_id GROUP BY 1, 2) SELECT mk.market, count(*) AS months_expected, count(*) FILTER (WHERE coalesce(r.n,0) >= 100) AS months_ok, (array_agg(to_char(months.m,'YYYY-MM') ORDER BY months.m) FILTER (WHERE coalesce(r.n,0) < 100))[1:200] AS months_missing_or_few FROM months CROSS JOIN (VALUES ('TWSE'), ('TPEX')) mk(market) LEFT JOIN r ON r.m = months.m AND r.market = mk.market GROUP BY 1
+backend/aqt/data/integrity.py:96: SELECT source, dataset, parse_status, count(*) n FROM raw_payloads GROUP BY 1,2,3 ORDER BY 1,2,3
+backend/aqt/data/integrity.py:98: SELECT count(*) FROM raw_payloads WHERE http_status <> 200
+backend/aqt/data/integrity.py:99: SELECT id, dataset, data_date::text, left(parse_error, 200) err FROM raw_payloads WHERE parse_status='ERROR' ORDER BY id DESC LIMIT 20
+backend/aqt/data/integrity.py:103: SELECT id, sha256, content_gz FROM raw_payloads ORDER BY random() LIMIT :n
+backend/aqt/data/integrity.py:109: SELECT check_name, severity, count(*) n FROM data_quality_issues GROUP BY 1,2 ORDER BY 3 DESC
+backend/aqt/data/integrity.py:111: SELECT source, dataset, status, consecutive_failures, latest_data_date::text, left(last_error,160) last_error FROM data_source_status ORDER BY 1,2
+backend/aqt/data/integrity.py:114: SELECT DISTINCT ON (params->>'date') params->>'date' AS day, status, id AS job_run_id, left(coalesce(result->>'warnings', error, ''), 200) AS why FROM job_runs WHERE job_name='daily_update' AND params->>'date' BETWEEN :s AND :e ORDER BY params->>'date', started_at DESC
+backend/aqt/data/integrity.py:123: SELECT DISTINCT ON (job_run_id) job_run_id, outcome, id AS reconciliation_id, executed_by, reconciled_at::text AS reconciled_at FROM job_reconciliations ORDER BY job_run_id, id DESC
+backend/aqt/data/integrity.py:132: SELECT value FROM system_state WHERE key='safe_mode'
+backend/aqt/data/integrity.py:133: SELECT s.market, a.action_type, count(*) n FROM corporate_actions a JOIN securities s ON s.id=a.security_id GROUP BY 1,2 ORDER BY 1,2
+backend/aqt/data/integrity.py:135: SELECT s.market, r.restriction_type, count(*) n, count(DISTINCT r.security_id) securities, min(r.start_date)::text first, max(coalesce(r.end_date, r.start_date))::text last FROM trading_restrictions r JOIN securities s ON s.id=r.security_id GROUP BY 1,2 ORDER BY 1,2
+backend/aqt/data/integrity.py:139: SELECT fiscal_year, published_basis, pit_reliable, count(*) n FROM financial_statements GROUP BY 1,2,3 ORDER BY 1,2,3
+backend/aqt/data/integrity.py:141: SELECT check_name, severity, coalesce(classification,'UNCLASSIFIED') classification, blocks_backtest, count(*) n FROM data_quality_issues GROUP BY 1,2,3,4 ORDER BY 1,2,3
+backend/aqt/data/reconcile.py:70: SELECT id, source, url, params, sha256, content_gz, http_status, parse_status, fetched_at FROM raw_payloads WHERE dataset=:t AND data_date=:d AND fetched_at>=:a AND fetched_at<:b ORDER BY fetched_at DESC LIMIT 1
+backend/aqt/data/reconcile.py:78: SELECT sha256 FROM raw_payloads WHERE dataset=:t AND data_date=:d AND fetched_at<:a ORDER BY fetched_at DESC LIMIT 1
+backend/aqt/data/reconcile.py:83: f'SELECT s.code, t.* FROM {table} t JOIN securities s ON s.id=t.security_id WHERE t.trade_date=:d AND s.market=:m'
+backend/aqt/data/reconcile.py:119: SELECT id FROM raw_payloads WHERE fetched_at BETWEEN :a AND :b
+backend/aqt/data/reconcile.py:121: SELECT table_name FROM information_schema.columns WHERE table_schema='public' AND column_name='raw_payload_id' ORDER BY 1
+backend/aqt/data/reconcile.py:124: f'SELECT count(*) FROM {t} WHERE raw_payload_id = ANY(:i)'
+backend/aqt/data/reconcile.py:132: SET TRANSACTION READ ONLY
+backend/aqt/data/reconcile.py:133: SELECT id, job_name, status, started_at, finished_at, params, result FROM job_runs WHERE id=:i
+backend/aqt/data/reconcile.py:144: SELECT id, status, started_at, finished_at FROM job_runs WHERE job_name='daily_update' AND params->>'date'=:d ORDER BY started_at
+backend/aqt/data/reconcile.py:149: SELECT count(*) FROM daily_prices WHERE trade_date=:d AND close IS NOT NULL
+backend/aqt/data/reconcile.py:154: SELECT count(*) FROM technical_indicators WHERE trade_date=:d
+backend/aqt/data/reconcile.py:155: SELECT max(computed_at) FROM technical_indicators WHERE trade_date=:d
+backend/aqt/data/reconcile.py:156: SELECT count(*) FROM data_quality_issues WHERE trade_date=:d
+backend/aqt/data/reconcile.py:157: SELECT count(*) FROM data_quality_issues WHERE trade_date=:d AND classification IS NULL
+backend/aqt/data/reconcile.py:159: SELECT count(*) - count(DISTINCT (check_name, security_id)) FROM data_quality_issues WHERE trade_date=:d
+backend/aqt/data/reconcile.py:161: SELECT count(*) FROM job_runs WHERE job_name='daily_update' AND status='SUCCESS' AND (params->>'date')::date > :d
+backend/aqt/data/reconcile.py:182: SELECT id, outcome, executed_by, reconciled_at, evidence_sha256 FROM job_reconciliations WHERE job_run_id=:j ORDER BY id LIMIT 1
+backend/aqt/data/reconcile.py:209: SELECT pg_advisory_xact_lock(:k)
+backend/aqt/data/reconcile.py:214: INSERT INTO job_reconciliations (job_run_id, outcome, reason, method, method_version, verified_at, evidence, evidence_sha256, executed_by) VALUES (:j, :o, :r, :m, :v, :t, CAST(:e AS jsonb), :s, :b) RETURNING id

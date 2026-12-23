@@ -14,6 +14,7 @@ from datetime import date, timedelta
 from sqlalchemy import select
 from sqlalchemy.engine import Engine
 
+from aqt.capability import capability
 from aqt.data import quality, repository as repo
 from aqt.data.http import Fetcher, FetchError, mark_parsed
 from aqt.data.parsing import parse_any_date
@@ -77,7 +78,7 @@ def ingest_daily(engine: Engine, fetcher: Fetcher, market: str, dataset: str, d:
         if "res" in locals():
             mark_parsed(engine, res.raw_id, "ERROR", str(e)[:2000])
         raise
-    with session_scope(engine) as s:
+    with capability("INGEST"), session_scope(engine) as s:
         if dataset == "quotes":
             n = repo.upsert_prices(s, parsed.records, source, res.raw_id)
             repo.upsert_indices(s, parsed.indices, source, res.raw_id)
@@ -119,7 +120,7 @@ _DATASET_MODEL = {"quotes": DailyPrice, "institutional": InstitutionalTrade, "ma
 
 def _stored(engine: Engine, market: str, dataset: str, d: date) -> bool:
     model = _DATASET_MODEL[dataset]
-    with session_scope(engine) as s:
+    with capability("INGEST"), session_scope(engine) as s:
         return s.scalar(select(model.security_id).join(Security, Security.id == model.security_id)
                         .where(model.trade_date == d, Security.market == market).limit(1)) is not None
 

@@ -75,7 +75,7 @@ def ensure_securities(session: Session, items: list[tuple[str, str, str]], seen:
     existing = security_id_map(session)
     new = [dict(code=c, market=m, name=n, security_type=classify_code(c), status="ACTIVE",
                 first_seen_date=seen, last_seen_date=seen, created_at=utcnow(), updated_at=utcnow())
-           for c, n, m in {(c, n, m) for c, n, m in items if (c, m) not in existing}]
+           for c, n, m in sorted({(c, n, m) for c, n, m in items if (c, m) not in existing})]  # stable ids
     if new:
         session.execute(insert(Security).values(new).on_conflict_do_nothing())
         existing = security_id_map(session)

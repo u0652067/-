@@ -1,0 +1,12 @@
+{
+ "first_sight_view": {
+  "outcome": "DATA_INCOMPLETE",
+  "snapshot_sha256": "2228f377578d7c1e",
+  "verification_ran": true
+ },
+ "message": "job 5 or its data scope is not what the immutable baseline says; nothing was written. Differs in: job.data_date, job.params, datasets_without_payload=['tpex_institutional', 'tpex_margin', 'tpex_quotes', 'tpex_valuation', 'twse_institutional', 'twse_margin', 'twse_quotes', 'twse_valuation'], datasets.tpex_institutional (missing now), datasets.tpex_margin (missing now), datasets.tpex_quotes (missing",
+ "no_table_changed_by_the_attempt": true,
+ "reconciliation_rows": 0,
+ "record_refused": true,
+ "tamper_sql": "UPDATE job_runs SET params = jsonb_set(params, '{date}', to_jsonb(CAST(:d2 AS text))) WHERE id=:j"
+}

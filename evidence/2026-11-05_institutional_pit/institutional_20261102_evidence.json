@@ -1,0 +1,251 @@
+{
+ "data_date": "2026-11-02",
+ "versions": [
+  {
+   "market": "TWSE",
+   "raw_payload_id": 15718,
+   "url": "https://www.twse.com.tw/rwd/zh/fund/T86?date=20261102&selectType=ALLBUT0999&response=json",
+   "params": {
+    "date": "20261102",
+    "response": "json",
+    "selectType": "ALLBUT0999"
+   },
+   "fetched_at": "2026-11-02 17:45:10.043210+08:00",
+   "http_status": 200,
+   "parse_status": "OK",
+   "sha256": "b508c3b5f18826b519ef10b3cc86e55d80acffbf80467b686553693a0f1db442",
+   "sha256_verified": true,
+   "source_date_in_payload": "20261102",
+   "source_title": "115年11月02日 三大法人買賣超日報",
+   "records": 1340
+  },
+  {
+   "market": "TWSE",
+   "raw_payload_id": 15733,
+   "url": "https://www.twse.com.tw/rwd/zh/fund/T86?date=20261102&selectType=ALLBUT0999&response=json",
+   "params": {
+    "date": "20261102",
+    "response": "json",
+    "selectType": "ALLBUT0999"
+   },
+   "fetched_at": "2026-11-02 22:15:10.225719+08:00",
+   "http_status": 200,
+   "parse_status": "OK",
+   "sha256": "e106ef295d33cf0f267bb9076547baa2bfd08f1cf0de8e93230b6ad15c045f7e",
+   "sha256_verified": true,
+   "source_date_in_payload": "20261102",
+   "source_title": "115年11月02日 三大法人買賣超日報",
+   "records": 1343
+  },
+  {
+   "market": "TPEX",
+   "raw_payload_id": 15721,
+   "url": "https://www.tpex.org.tw/www/zh-tw/insti/dailyTrade?type=Daily&sect=EW&date=2026%2F11%2F02&response=json",
+   "params": {
+    "date": "2026/11/02",
+    "sect": "EW",
+    "type": "Daily",
+    "response": "json"
+   },
+   "fetched_at": "2026-11-02 17:45:21.168572+08:00",
+   "http_status": 200,
+   "parse_status": "OK",
+   "sha256": "e84f11e13a25fdd121168e46e21056494e9f733edcb4ce212aab6dd51d99c3af",
+   "sha256_verified": true,
+   "source_date_in_payload": "20261102",
+   "source_title": null,
+   "records": 884
+  },
+  {
+   "market": "TPEX",
+   "raw_payload_id": 15736,
+   "url": "https://www.tpex.org.tw/www/zh-tw/insti/dailyTrade?type=Daily&sect=EW&date=2026%2F11%2F02&response=json",
+   "params": {
+    "date": "2026/11/02",
+    "sect": "EW",
+    "type": "Daily",
+    "response": "json"
+   },
+   "fetched_at": "2026-11-02 22:15:22.777939+08:00",
+   "http_status": 200,
+   "parse_status": "OK",
+   "sha256": "0c5f25ed0395d188a4e6fa40dea23b00c3b94282d211ff9bcba8cca9bb38cd5e",
+   "sha256_verified": true,
+   "source_date_in_payload": "20261102",
+   "source_title": null,
+   "records": 884
+  }
+ ],
+ "field_changes": 145,
+ "codes_changed": 41,
+ "all_stored_equal_second_version": true,
+ "stored_rows_point_to": [
+  {
+   "raw_payload_id": 15733,
+   "available_at": "2026-11-02 16:30:00+08",
+   "n": 1343
+  },
+  {
+   "raw_payload_id": 15736,
+   "available_at": "2026-11-02 16:30:00+08",
+   "n": 884
+  }
+ ],
+ "survey": [
+  {
+   "dataset": "tpex_institutional",
+   "days": 1902,
+   "days_fetched_twice": 3,
+   "days_with_differing_payloads": 2,
+   "first_day": "2019-01-02",
+   "last_day": "2026-11-04",
+   "days_first_fetched_same_day": 3
+  },
+  {
+   "dataset": "tpex_margin",
+   "days": 1902,
+   "days_fetched_twice": 3,
+   "days_with_differing_payloads": 2,
+   "first_day": "2019-01-02",
+   "last_day": "2026-11-04",
+   "days_first_fetched_same_day": 3
+  },
+  {
+   "dataset": "tpex_quotes",
+   "days": 2047,
+   "days_fetched_twice": 3,
+   "days_with_differing_payloads": 0,
+   "first_day": "2019-01-01",
+   "last_day": "2026-11-04",
+   "days_first_fetched_same_day": 3
+  },
+  {
+   "dataset": "tpex_valuation",
+   "days": 1902,
+   "days_fetched_twice": 3,
+   "days_with_differing_payloads": 0,
+   "first_day": "2019-01-02",
+   "last_day": "2026-11-04",
+   "days_first_fetched_same_day": 3
+  },
+  {
+   "dataset": "twse_institutional",
+   "days": 1902,
+   "days_fetched_twice": 3,
+   "days_with_differing_payloads": 3,
+   "first_day": "2019-01-02",
+   "last_day": "2026-11-04",
+   "days_first_fetched_same_day": 3
+  },
+  {
+   "dataset": "twse_margin",
+   "days": 1902,
+   "days_fetched_twice": 3,
+   "days_with_differing_payloads": 2,
+   "first_day": "2019-01-02",
+   "last_day": "2026-11-04",
+   "days_first_fetched_same_day": 3
+  },
+  {
+   "dataset": "twse_quotes",
+   "days": 2047,
+   "days_fetched_twice": 3,
+   "days_with_differing_payloads": 0,
+   "first_day": "2019-01-01",
+   "last_day": "2026-11-04",
+   "days_first_fetched_same_day": 3
+  },
+  {
+   "dataset": "twse_valuation",
+   "days": 1902,
+   "days_fetched_twice": 3,
+   "days_with_differing_payloads": 0,
+   "first_day": "2019-01-02",
+   "last_day": "2026-11-04",
+   "days_first_fetched_same_day": 3
+  }
+ ],
+ "days_with_differing_payloads": [
+  {
+   "dataset": "twse_institutional",
+   "d": "2026-11-04",
+   "n": 2,
+   "v": 2,
+   "f": "2026-11-04 21:08:14.633256+08",
+   "l": "2026-11-04 22:15:40.076031+08",
+   "st": "OK"
+  },
+  {
+   "dataset": "tpex_institutional",
+   "d": "2026-11-03",
+   "n": 2,
+   "v": 2,
+   "f": "2026-11-03 17:45:50.898747+08",
+   "l": "2026-11-03 22:15:51.455836+08",
+   "st": "OK"
+  },
+  {
+   "dataset": "tpex_margin",
+   "d": "2026-11-03",
+   "n": 2,
+   "v": 2,
+   "f": "2026-11-03 17:45:55.440392+08",
+   "l": "2026-11-03 22:15:56.41023+08",
+   "st": "EMPTY,OK"
+  },
+  {
+   "dataset": "twse_institutional",
+   "d": "2026-11-03",
+   "n": 2,
+   "v": 2,
+   "f": "2026-11-03 17:45:40.034246+08",
+   "l": "2026-11-03 22:15:40.036028+08",
+   "st": "OK"
+  },
+  {
+   "dataset": "twse_margin",
+   "d": "2026-11-03",
+   "n": 2,
+   "v": 2,
+   "f": "2026-11-03 17:45:45.025106+08",
+   "l": "2026-11-03 22:15:45.034198+08",
+   "st": "EMPTY,OK"
+  },
+  {
+   "dataset": "tpex_institutional",
+   "d": "2026-11-02",
+   "n": 2,
+   "v": 2,
+   "f": "2026-11-02 17:45:21.168572+08",
+   "l": "2026-11-02 22:15:22.777939+08",
+   "st": "OK"
+  },
+  {
+   "dataset": "tpex_margin",
+   "d": "2026-11-02",
+   "n": 2,
+   "v": 2,
+   "f": "2026-11-02 17:45:25.611897+08",
+   "l": "2026-11-02 22:15:26.602285+08",
+   "st": "EMPTY,OK"
+  },
+  {
+   "dataset": "twse_institutional",
+   "d": "2026-11-02",
+   "n": 2,
+   "v": 2,
+   "f": "2026-11-02 17:45:10.04321+08",
+   "l": "2026-11-02 22:15:10.225719+08",
+   "st": "OK"
+  },
+  {
+   "dataset": "twse_margin",
+   "d": "2026-11-02",
+   "n": 2,
+   "v": 2,
+   "f": "2026-11-02 17:45:15.035429+08",
+   "l": "2026-11-02 22:15:15.225213+08",
+   "st": "EMPTY,OK"
+  }
+ ]
+}

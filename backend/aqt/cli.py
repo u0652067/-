@@ -4,6 +4,7 @@ import json
 import logging
 import os
 import signal
+import sys
 from datetime import date, datetime, timedelta
 
 from aqt.config import get_settings
@@ -46,6 +47,19 @@ def _require_schema_unless_offline(cmd: str) -> None:
     except SchemaMismatch as e:
         logging.getLogger("aqt").error(str(e))
         raise SystemExit(str(e)) from None
+
+
+def _open_research_engine():
+    """The only way a research command gets its engine. Prints, on stderr, what protects the run (never 'C3 established') and
+    refuses when production-safe mode is on and no research login is configured."""
+    from aqt.db import ResearchLoginRequired, research_engine, research_protection
+    try:
+        engine = research_engine()
+    except ResearchLoginRequired as e:
+        raise SystemExit(str(e)) from None
+    p = research_protection()
+    print(f"RESEARCH PROTECTION: {p['mode']}; C3 (database role) NOT established; {p['note']}", file=sys.stderr)
+    return engine
 
 
 def main(argv=None) -> None:
@@ -281,7 +295,8 @@ def main(argv=None) -> None:
         from aqt.research import DISCLAIMER
         from aqt.research.engine import BacktestConfig
         from aqt.research import evaluation as ev_mod
-        with session_scope(engine) as s:
+        from aqt.db import research_protection
+        with session_scope(_open_research_engine()) as s:  # a separate login when AQT_RESEARCH_DATABASE_URL is set
             if args.cmd == "backtest":
                 cfg = BacktestConfig(args.start, args.end, initial_cash=args.cash)
                 rid, res = ev_mod.run_and_save(s, args.strategy, json.loads(args.params), cfg, "IN_SAMPLE",
@@ -295,6 +310,7 @@ def main(argv=None) -> None:
                        ev_mod.walk_forward(s, args.strategy, grid, cfg, args.train_days, args.test_days,
                                            anchored=args.anchored))
         out["disclaimer"] = DISCLAIMER
+        out["protection"] = research_protection()  # application layer only / separate login, and always "C3 not established"
         rd = get_settings().report_dir
         if rd:
             os.makedirs(os.path.join(rd, "backtests"), exist_ok=True)
@@ -309,7 +325,7 @@ def main(argv=None) -> None:
         from aqt.research.records import code_fingerprint
         cfg = fm.StudyConfig(args.start, args.end, horizon=args.horizon, markets=tuple(args.markets.split(",")),
                              study_group=args.group)
-        with session_scope(engine) as s:
+        with session_scope(_open_research_engine()) as s:
             check_readiness(s)
             results = fm.run_study(s, cfg)
             ids = fm.save_studies(s, cfg, results, code_fingerprint()[:40])
@@ -356,7 +372,7 @@ def main(argv=None) -> None:
             out = status(s)
     elif args.cmd == "research-registry":
         from aqt.research.registry import registry_listing
-        with session_scope(engine) as s:
+        with session_scope(_open_research_engine()) as s:
             out = registry_listing(s)
     elif args.cmd == "reconcile-job":
         from aqt.data.reconcile import NotReconcilable, record

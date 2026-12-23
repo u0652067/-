@@ -1,0 +1,48 @@
+{
+ "an_update_of_job_runs_would_be_accepted_by_the_database": true,
+ "attempts": [
+  {
+   "message": "table job_reconciliations is append-only: UPDATE is not allowed",
+   "rejected": true,
+   "statement": "UPDATE job_reconciliations SET outcome='DATA_INCOMPLETE'",
+   "table": "job_reconciliations"
+  },
+  {
+   "message": "table job_reconciliations is append-only: UPDATE is not allowed",
+   "rejected": true,
+   "statement": "UPDATE job_reconciliations SET reason='x'",
+   "table": "job_reconciliations"
+  },
+  {
+   "message": "table job_reconciliations is append-only: DELETE is not allowed",
+   "rejected": true,
+   "statement": "DELETE FROM job_reconciliations",
+   "table": "job_reconciliations"
+  },
+  {
+   "message": "table job_reconciliations is append-only: TRUNCATE is not allowed",
+   "rejected": true,
+   "statement": "TRUNCATE job_reconciliations",
+   "table": "job_reconciliations"
+  },
+  {
+   "message": "raw payload content is immutable",
+   "rejected": true,
+   "statement": "UPDATE raw_payloads SET content_gz='\\x01'",
+   "table": "raw_payloads"
+  },
+  {
+   "message": "raw_payloads rows cannot be deleted",
+   "rejected": true,
+   "statement": "DELETE FROM raw_payloads",
+   "table": "raw_payloads"
+  },
+  {
+   "message": "cannot truncate a table referenced in a foreign key constraint",
+   "rejected": true,
+   "statement": "TRUNCATE raw_payloads",
+   "table": "raw_payloads"
+  }
+ ],
+ "job_runs_has_no_trigger": true
+}

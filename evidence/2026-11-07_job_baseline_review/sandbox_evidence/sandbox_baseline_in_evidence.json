@@ -1,0 +1,8 @@
+{
+ "audit_state": "MATCH",
+ "comparison": "IDENTICAL",
+ "fields_compared": 133,
+ "job_snapshot_sha256": "911713d8b4a97ff13d326e9958d5a463f0da04c455f8ca006fbb6771c286c408",
+ "manifest_sha256": "5b8fc6402318d5972e3dd8fb0554d3b1e753adbf234487614e24d3fa312a588e",
+ "pinned_in_code": false
+}

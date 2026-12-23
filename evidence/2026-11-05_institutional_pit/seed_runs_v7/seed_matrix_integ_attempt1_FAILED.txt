@@ -1,0 +1,9 @@
+target=integ head=8055ad6fee71383dc14a8e3c8e7054010f3e83ff branch=tmp/integ-pit2 dirty=0 image=aqt-backend:test-integ
+integ seed=unset project=aqtiso-integ-unset start 2026-11-07 03:56:52
+integ seed=unset container=aqtiso-integ-unset-testdb-1 id=e39727618182 created=2026-11-07 03:56:52 +0800 CST status=Up 8 minutes (healthy)
+integ seed=unset exit=1 containers_left_after_down=0 end 2026-11-07 04:05:53 result============== 1 failed, 483 passed, 1 warning in 530.44s (0:08:50) =============
+integ seed=0 project=aqtiso-integ-0 start 2026-11-07 04:05:53
+integ seed=0 container=aqtiso-integ-0-testdb-1 id=c9fa921183b8 created=2026-11-07 04:05:53 +0800 CST status=Up 9 minutes (healthy)
+integ seed=0 exit=1 containers_left_after_down=0 end 2026-11-07 04:15:10 result============== 1 failed, 483 passed, 1 warning in 547.16s (0:09:07) =============
+integ seed=1 project=aqtiso-integ-1 start 2026-11-07 04:15:10
+# NOTE: I stopped this attempt myself during seed=1 (its containers aqtiso-integ-1-* were stopped and removed with that project's down) after seeds unset and 0 each failed 1 test, tests/test_research.py::test_needs_rerun_and_revised_data_are_not_evidence. Kept as evidence, not part of the final matrix.

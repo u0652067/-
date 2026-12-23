@@ -1,0 +1,11 @@
+target=pit head=ec1e43a814e01c120b358aa4ef2c241220e61414 branch=claude/pit-institutional dirty=0
+pit seed=unset start 22:42:20
+pit seed=unset exit=0 command=docker compose --profile test run --rm -T  test python -m pytest -v --no-header -p no:cacheprovider result=================== 354 passed, 1 warning in 233.61s (0:03:53) ==================
+pit seed=0 start 22:46:19
+pit seed=0 exit=0 command=docker compose --profile test run --rm -T -e PYTHONHASHSEED=0 test python -m pytest -v --no-header -p no:cacheprovider result=================== 354 passed, 1 warning in 228.42s (0:03:48) ==================
+pit seed=1 start 22:50:15
+pit seed=1 exit=0 command=docker compose --profile test run --rm -T -e PYTHONHASHSEED=1 test python -m pytest -v --no-header -p no:cacheprovider result=================== 354 passed, 1 warning in 227.74s (0:03:47) ==================
+pit seed=15 start 22:54:10
+pit seed=15 exit=0 command=docker compose --profile test run --rm -T -e PYTHONHASHSEED=15 test python -m pytest -v --no-header -p no:cacheprovider result=================== 354 passed, 1 warning in 228.79s (0:03:48) ==================
+pit seed=39 start 22:58:07
+pit seed=39 exit=0 command=docker compose --profile test run --rm -T -e PYTHONHASHSEED=39 test python -m pytest -v --no-header -p no:cacheprovider result=================== 354 passed, 1 warning in 228.49s (0:03:48) ==================

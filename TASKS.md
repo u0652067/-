@@ -30,6 +30,40 @@
 - [ ] PR #8 的 0006 改接在 0005a 之後
 - [ ] 法人、融資券、估值的 `available_at` 是規則時間，修訂值可能晚於它；使用這些資料前要先處理
 
+## reconciliation 審查（2026-11-07）
+- [x] 2026-11-02 殘留 RUNNING 工作（job 2065）的獨立審查包：識別、資料集、寫入範圍、查核 SQL、append-only、readiness 真值表、重複執行、隔離（`evidence/2026-11-07_reconciliation_review/`）
+- [ ] 正式庫 reconciliation 仍**未授權、未做**；下一步：等待獨立審查；任何推送、合併、migration、正式庫寫入、重啟或部署均需使用者另行核准
+
+## 未關閉風險：future-data-leak（法人資料修訂時間）— 狀態：PIT 防護未完成：資料庫端強制與資料庫角色未成立，同程序不受信任策略不受保護；研究 CLI 在未設定研究登入時僅有應用層（C3 未成立）（角色提案已改為對五張表 fail closed，資料庫端窄介面只有提案；C3 不成立；入口已有直接測試；詳見 REVIEW_STATUS.md）（前兩項已實作待再審，第三項為硬限制；非 production 防護；見 SOURCE_OF_TRUTH.md；修正尚未進入 PR #7、#8、#9）
+- [x] 整合前交接：`PIT_INTEGRATION_PLAN.md`、`SOURCE_OF_TRUTH.md`、`PIT_ZIP_MANIFEST_VERIFICATION.md`（71/71 相符）
+- [x] 審查可追溯性：`REVIEW_STATUS.md`（版本控制版快照）、`INDEPENDENT_REVIEW_REQUEST.md`（審查請求，非核准）、manifest 文件補上 `E:/aqt-integ` 基準與保留理由
+- [x] 審查發現處理：`raw_payloads`、`data_quality_issues` 移出研究允許清單，改窄介面（`observed_payloads`、`quality_view`），+29 項測試（PIT 354 passed，五組 seed 一致）
+- [x] 新暫時整合 `E:/aqt-integ-pit2`（PR #7 → #9 → PIT `b2f7b91` → PR #8）：PIT 360 passed、整合 436 passed（各 5 個種子）；禁止表集合優先於允許清單；observed-data 逐向量測試
+- [x] 審查證據：`INTEGRATION_CONFLICT_REVIEW.md`（8 個衝突逐一審查）、獨立唯讀 verifier（`verifier/verify_review_package.py`）與完整輸出
+- [x] 第五輪：`ops/research_role.sql` 對五張受限／衍生表完全沒有權限（靜態測試 12 項）；資料庫端窄介面 `0005c_research_api.py` 與 `DB_SIDE_INTERFACE_PROPOSAL.md`（只有提案）；CLI 入口規則測試（PIT 7 項）與整合專屬 CLI 直接入口測試 7 項；PIT 379 passed、整合 462 passed（各 5 個種子）
+- [x] 第六輪：`raw_payload_marker(decision_at)` 與 `quality_view(known_at)` 必填 cutoff（缺值／naive 拒絕）；資料指紋與資料版本截止於視窗最後決策時間；提案 `0005c` 缺 cutoff 即 RAISE；`tests/test_pit_cutoffs.py` 22 項；隔離測試（每個種子獨立 compose 專案）；PIT 401 passed、整合 484 passed（各 5 個種子）
+- [x] 第七輪：`raw_payload_marker(decision_at, since, as_of)` 與 `observed_payloads` 同契約（窗口外的合法 payload 不改變 marker／資料版本）；`backend/ops/privilege_check.py` 在拋棄式 PostgreSQL 以 `aqt_research` 實連取證（43 項，不證明 C3）；研究 CLI 一律標示「僅應用層、C3 未成立」並新增 `AQT_RESEARCH_REQUIRE_LOGIN` 拒絕模式；PIT 438 passed、整合 525 passed（各 5 個獨立專案）
+- [ ] 仍待處理：資料庫角色與資料庫端窄介面套用（未授權；套用角色而沒有窄介面會讓研究命令停擺）；同程序策略信任邊界（文件化硬限制，獨立 runner／資料庫角色未授權）；quality 來源欄位（提案）；整合修補尚未成為 PR commit
+- [ ] **下一步：等待獨立程式碼與證據再審；任何合併、migration、部署或刪除工作樹均需使用者另行核准**（`E:/aqt-integ` 須保留）
+- [x] 查明 2026-11-02 差異（`evidence/2026-11-05_institutional_pit/`）
+- [x] 暫時封鎖：`institutional_trades`、`margin_trades`、`valuations` 不得用於任何研究
+- [x] `institutional_as_observed` 與回歸測試
+- [x] 回測、樣本外、Walk-forward、選股、DataView 入口封鎖（186 passed）
+- [x] 單一來源 guard 接到 repository、API、quality、integrity；因子研究在本機整合中驗證，不需 patch
+- [x] 查明 PIT + PR #9 整合 6 項失敗；暫時整合 301 passed，5 組 seed 獨立執行一致
+- [x] `ensure_securities` 順序改為穩定排序（只在 PIT 分支，main 還沒有）
+- [ ] 把 `integration_fixes.patch` 帶進正式整合：PR #7、#8、#9 都還沒改
+- [x] 依賴基準：`requirements.lock` + 基底映像 digest（沒有套件雜湊）
+- [x] guard 改為資料表物件辨識；研究內原生 SQL fail closed
+- [x] 稽核收斂到 `@audit_only` 服務（只回摘要）
+- [x] 受控研究資料邊界（ResearchSession）、匯入圖與語法測試、研究登入掛鉤
+- [x] 鎖定檔加 sha256、從零重建驗證
+- [ ] 研究外的原生 SQL 仍不分類；同一程序有意繞過無法隔離；真正封鎖需要資料庫角色 `backend/ops/research_role.sql`（提案，未授權）
+- [ ] 正式解法：`FUTURE_SOLUTION_DESIGN.md`，只有設計
+- [ ] **風險未關閉**：`institutional_trades` 仍只留最新版，舊版只存在 `raw_payloads`
+- [ ] 歷史法人資料沒有修訂時間，目前不得用於任何研究
+- [ ] 審查、合併與 migration 都未授權
+
 ## PHASE 1 條件式驗收 — 狀態說明
 「條件式」= 程式與部署流程完成、真實來源在本機（台灣家用 IP）驗證可用，但下列資料缺口尚未補齊或尚無官方來源。缺口補齊並經使用者驗收前，**不得進入 PHASE 2**。
 
@@ -59,6 +93,14 @@
 | L4 | TPEx 暫停交易只由每日「停止交易」欄位涵蓋，無獨立區間查詢 | 已足以排除當日 |
 | L5 | 處置隔日生效以「公布日 18:00 可得」計 | 保守處理 |
 | L6 | 回測／模擬引擎尚未存在（PHASE 2/3） | 已以 `build_universe()`、`latest_statements_as_of()` 為唯一入口，寫入 CLAUDE.md 規則 |
+
+## release-review gate（2026-11-07，只整理既有成果；不新增功能）
+- [x] `evidence/2026-11-07_release_review/`：RELEASE_REVIEW_MANIFEST（md＋json）、JOB_2065_APPROVAL_CHECKLIST、MIGRATION_DECISION_TABLE、REVIEWER_MATERIAL_INDEX；PR #7／#8／#9 遠端 head 各自隔離實跑 153／154／165 passed（單 seed）
+- [x] 全新臨時目錄重驗：11 個 zip 雜湊與 CRC 全部相符；刻意差異（改一個空白並重寫 SHA256SUMS、或移除 SHA256SUMS）被 verifier 偵測；PIT／snapshot verifier 的時點檢查因整合樹前進而失敗（已說明）
+- [x] **verifier 加固**（commit a087ab2）：缺清單／壞 JSON／未知工具版本／缺檔／extra／commit 不存在／非 zip 一律非零結束碼＋可讀訊息；回歸 60 案例全部符合；PIT／snapshot／baseline 的整合樹時點假陽性已修正（記錄保留）
+- [x] PR #7／#8／#9 source review package（`data/reports/PR{7,8,9}_source_review.zip`）：確切 head／base、可重算 diff SHA-256、SHA256SUMS、原始測試輸出、獨立 verifier；PR #9 的 review base＝PR #7 head；舊 zip 保留為歷史參考
+- [ ] **G1–G11 全部等待人類決定**；本機 deploy-safety +1、job-reconciliation +5 commit 尚未推送；整合補丁 1–7 不是任何 PR commit
+- [ ] job 2065 正式 `--record` 前：核准者逐項確認 JOB_2065_APPROVAL_CHECKLIST 的指紋（未授權）
 
 ## ▶ 下一步（依序）
 1. [x] 雲端環境開放交易所網域、GitHub App 安裝（2026-10-31）。

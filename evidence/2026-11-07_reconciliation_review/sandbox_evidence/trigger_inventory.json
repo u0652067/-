@@ -1,0 +1,341 @@
+{
+ "tables_with_triggers": [
+  "account_settings_history",
+  "backtest_run_invalidations",
+  "backtest_runs",
+  "backtest_trades",
+  "cash_ledger",
+  "factor_studies",
+  "fills",
+  "job_reconciliations",
+  "order_events",
+  "orders",
+  "raw_payloads",
+  "reviews",
+  "strategy_stage_changes",
+  "strategy_versions",
+  "trade_decisions"
+ ],
+ "triggers": [
+  {
+   "function_name": "aqt_forbid_change",
+   "level": "ROW",
+   "on_delete": true,
+   "on_insert": false,
+   "on_truncate": false,
+   "on_update": true,
+   "table_name": "account_settings_history",
+   "trigger_name": "account_settings_history_append_only"
+  },
+  {
+   "function_name": "aqt_forbid_change",
+   "level": "STATEMENT",
+   "on_delete": false,
+   "on_insert": false,
+   "on_truncate": true,
+   "on_update": false,
+   "table_name": "account_settings_history",
+   "trigger_name": "account_settings_history_no_truncate"
+  },
+  {
+   "function_name": "aqt_forbid_change",
+   "level": "ROW",
+   "on_delete": true,
+   "on_insert": false,
+   "on_truncate": false,
+   "on_update": true,
+   "table_name": "backtest_run_invalidations",
+   "trigger_name": "backtest_run_invalidations_append_only"
+  },
+  {
+   "function_name": "aqt_forbid_change",
+   "level": "STATEMENT",
+   "on_delete": false,
+   "on_insert": false,
+   "on_truncate": true,
+   "on_update": false,
+   "table_name": "backtest_run_invalidations",
+   "trigger_name": "backtest_run_invalidations_no_truncate"
+  },
+  {
+   "function_name": "aqt_forbid_change",
+   "level": "ROW",
+   "on_delete": true,
+   "on_insert": false,
+   "on_truncate": false,
+   "on_update": true,
+   "table_name": "backtest_runs",
+   "trigger_name": "backtest_runs_append_only"
+  },
+  {
+   "function_name": "aqt_forbid_change",
+   "level": "STATEMENT",
+   "on_delete": false,
+   "on_insert": false,
+   "on_truncate": true,
+   "on_update": false,
+   "table_name": "backtest_runs",
+   "trigger_name": "backtest_runs_no_truncate"
+  },
+  {
+   "function_name": "aqt_forbid_change",
+   "level": "ROW",
+   "on_delete": true,
+   "on_insert": false,
+   "on_truncate": false,
+   "on_update": true,
+   "table_name": "backtest_trades",
+   "trigger_name": "backtest_trades_append_only"
+  },
+  {
+   "function_name": "aqt_forbid_change",
+   "level": "STATEMENT",
+   "on_delete": false,
+   "on_insert": false,
+   "on_truncate": true,
+   "on_update": false,
+   "table_name": "backtest_trades",
+   "trigger_name": "backtest_trades_no_truncate"
+  },
+  {
+   "function_name": "aqt_forbid_change",
+   "level": "ROW",
+   "on_delete": true,
+   "on_insert": false,
+   "on_truncate": false,
+   "on_update": true,
+   "table_name": "cash_ledger",
+   "trigger_name": "cash_ledger_append_only"
+  },
+  {
+   "function_name": "aqt_hash_chain",
+   "level": "ROW",
+   "on_delete": false,
+   "on_insert": true,
+   "on_truncate": false,
+   "on_update": false,
+   "table_name": "cash_ledger",
+   "trigger_name": "cash_ledger_hash_chain"
+  },
+  {
+   "function_name": "aqt_forbid_change",
+   "level": "STATEMENT",
+   "on_delete": false,
+   "on_insert": false,
+   "on_truncate": true,
+   "on_update": false,
+   "table_name": "cash_ledger",
+   "trigger_name": "cash_ledger_no_truncate"
+  },
+  {
+   "function_name": "aqt_forbid_change",
+   "level": "ROW",
+   "on_delete": true,
+   "on_insert": false,
+   "on_truncate": false,
+   "on_update": true,
+   "table_name": "factor_studies",
+   "trigger_name": "factor_studies_append_only"
+  },
+  {
+   "function_name": "aqt_forbid_change",
+   "level": "STATEMENT",
+   "on_delete": false,
+   "on_insert": false,
+   "on_truncate": true,
+   "on_update": false,
+   "table_name": "factor_studies",
+   "trigger_name": "factor_studies_no_truncate"
+  },
+  {
+   "function_name": "aqt_forbid_change",
+   "level": "ROW",
+   "on_delete": true,
+   "on_insert": false,
+   "on_truncate": false,
+   "on_update": true,
+   "table_name": "fills",
+   "trigger_name": "fills_append_only"
+  },
+  {
+   "function_name": "aqt_hash_chain",
+   "level": "ROW",
+   "on_delete": false,
+   "on_insert": true,
+   "on_truncate": false,
+   "on_update": false,
+   "table_name": "fills",
+   "trigger_name": "fills_hash_chain"
+  },
+  {
+   "function_name": "aqt_forbid_change",
+   "level": "STATEMENT",
+   "on_delete": false,
+   "on_insert": false,
+   "on_truncate": true,
+   "on_update": false,
+   "table_name": "fills",
+   "trigger_name": "fills_no_truncate"
+  },
+  {
+   "function_name": "aqt_forbid_change",
+   "level": "ROW",
+   "on_delete": true,
+   "on_insert": false,
+   "on_truncate": false,
+   "on_update": true,
+   "table_name": "job_reconciliations",
+   "trigger_name": "job_reconciliations_append_only"
+  },
+  {
+   "function_name": "aqt_forbid_change",
+   "level": "STATEMENT",
+   "on_delete": false,
+   "on_insert": false,
+   "on_truncate": true,
+   "on_update": false,
+   "table_name": "job_reconciliations",
+   "trigger_name": "job_reconciliations_no_truncate"
+  },
+  {
+   "function_name": "aqt_forbid_change",
+   "level": "ROW",
+   "on_delete": true,
+   "on_insert": false,
+   "on_truncate": false,
+   "on_update": true,
+   "table_name": "order_events",
+   "trigger_name": "order_events_append_only"
+  },
+  {
+   "function_name": "aqt_hash_chain",
+   "level": "ROW",
+   "on_delete": false,
+   "on_insert": true,
+   "on_truncate": false,
+   "on_update": false,
+   "table_name": "order_events",
+   "trigger_name": "order_events_hash_chain"
+  },
+  {
+   "function_name": "aqt_forbid_change",
+   "level": "STATEMENT",
+   "on_delete": false,
+   "on_insert": false,
+   "on_truncate": true,
+   "on_update": false,
+   "table_name": "order_events",
+   "trigger_name": "order_events_no_truncate"
+  },
+  {
+   "function_name": "aqt_order_guard",
+   "level": "ROW",
+   "on_delete": true,
+   "on_insert": false,
+   "on_truncate": false,
+   "on_update": true,
+   "table_name": "orders",
+   "trigger_name": "orders_guard"
+  },
+  {
+   "function_name": "aqt_raw_payload_guard",
+   "level": "ROW",
+   "on_delete": true,
+   "on_insert": false,
+   "on_truncate": false,
+   "on_update": true,
+   "table_name": "raw_payloads",
+   "trigger_name": "raw_payloads_guard"
+  },
+  {
+   "function_name": "aqt_forbid_change",
+   "level": "STATEMENT",
+   "on_delete": false,
+   "on_insert": false,
+   "on_truncate": true,
+   "on_update": false,
+   "table_name": "raw_payloads",
+   "trigger_name": "raw_payloads_no_truncate"
+  },
+  {
+   "function_name": "aqt_forbid_change",
+   "level": "ROW",
+   "on_delete": true,
+   "on_insert": false,
+   "on_truncate": false,
+   "on_update": true,
+   "table_name": "reviews",
+   "trigger_name": "reviews_append_only"
+  },
+  {
+   "function_name": "aqt_forbid_change",
+   "level": "STATEMENT",
+   "on_delete": false,
+   "on_insert": false,
+   "on_truncate": true,
+   "on_update": false,
+   "table_name": "reviews",
+   "trigger_name": "reviews_no_truncate"
+  },
+  {
+   "function_name": "aqt_forbid_change",
+   "level": "ROW",
+   "on_delete": true,
+   "on_insert": false,
+   "on_truncate": false,
+   "on_update": true,
+   "table_name": "strategy_stage_changes",
+   "trigger_name": "strategy_stage_changes_append_only"
+  },
+  {
+   "function_name": "aqt_forbid_change",
+   "level": "STATEMENT",
+   "on_delete": false,
+   "on_insert": false,
+   "on_truncate": true,
+   "on_update": false,
+   "table_name": "strategy_stage_changes",
+   "trigger_name": "strategy_stage_changes_no_truncate"
+  },
+  {
+   "function_name": "aqt_strategy_version_guard",
+   "level": "ROW",
+   "on_delete": true,
+   "on_insert": false,
+   "on_truncate": false,
+   "on_update": true,
+   "table_name": "strategy_versions",
+   "trigger_name": "strategy_versions_guard"
+  },
+  {
+   "function_name": "aqt_forbid_change",
+   "level": "ROW",
+   "on_delete": true,
+   "on_insert": false,
+   "on_truncate": false,
+   "on_update": true,
+   "table_name": "trade_decisions",
+   "trigger_name": "trade_decisions_append_only"
+  },
+  {
+   "function_name": "aqt_hash_chain",
+   "level": "ROW",
+   "on_delete": false,
+   "on_insert": true,
+   "on_truncate": false,
+   "on_update": false,
+   "table_name": "trade_decisions",
+   "trigger_name": "trade_decisions_hash_chain"
+  },
+  {
+   "function_name": "aqt_forbid_change",
+   "level": "STATEMENT",
+   "on_delete": false,
+   "on_insert": false,
+   "on_truncate": true,
+   "on_update": false,
+   "table_name": "trade_decisions",
+   "trigger_name": "trade_decisions_no_truncate"
+  }
+ ]
+}

@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## [未發布] — 2026-12-24 — 法人防護分支併入目前 main（PR 待審，未合併）
+- 本機分支 `claude/pit-institutional`（55 個 commit）以 merge 方式併到目前 main，保留全部歷史與審查證據。
+- 規則對齊：
+  - 股票池門檻改用程式常數（`universe_rules`），回測仍凍結在設定裡；
+  - `research-registry`、`factor-study` 改走研究連線；
+  - PHASE 3/4 的新指令分類到 OTHER／AUDIT；
+  - 每日掃描登記為 ScanRun／StockScore 的已審查使用者，並測試它不讀受限資料表；
+  - 事後發現的資料問題標 NEEDS_RERUN，但不改變原決策時間的資料版本（依 PIT 設計）。
+- 測試：雲端 588 個中，只有 2 個鎖檔／Dockerfile 測試因雲端是 Python 3.13 而失敗（正式容器為 3.12）。
+
 ## [0.9.0] — 2026-12-24 — PHASE 4-2～4-5：分數驗證、評分策略、Claude 決策摘要、端到端
 - 4-2：每日掃描分數 `score_tech_v1` 加入因子研究（`factors.factor_table`，預設研究清單），沿用分位報酬、IC、Holm 多重檢定；研究裡的分數與掃描存下的分數完全相同（測試比對）。
 - 4-3：新策略 `score_rank_v1`（掃描分數前 N 名、等權、每週調整），回測與模擬帳戶都能跑；它只是候選，正式帳戶仍需晉級到 WF_REVIEWED 以上才會交易。
@@ -94,6 +104,118 @@
 - 回復政策：有紀錄後唯一標準回復是從備份還原。
 - 隔離沙箱演練通過。第一輪抓到 PowerShell 吃掉 `docker inspect` 格式字串引號的錯誤，修正後重跑腳本步驟。
 - 測試 153 passed。
+## [未發布] — 2026-11-07 — review／verifier 工具加固與 PR source package（只改工具與材料；沒有交易、資料、migration、服務變更）
+- 四個既有 verifier 加固：缺 `SHA256SUMS.txt`、壞 JSON、未知工具版本、期望 commit 不存在、缺檔、extra 檔、非 zip 都以非零結束碼與可讀訊息失敗（不再是 `KeyError`）；整合樹時點檢查改為「package 命名的 commit 存在、內容對應、是目前 HEAD 的祖先」，修正 PIT（2 項）與 snapshot（1 項）的時點假陽性（記錄保留於 `evidence/2026-11-07_release_review/revalidate_output/revalidate_summary_before_fix.json`）。
+- 新增 `evidence/2026-11-07_source_packages/`：PR #7／#8／#9 source review package 的建包腳本與獨立 verifier（`--online` 可向遠端確認 head）、60 案例的 verifier 回歸；回歸發現並修正一個真缺口（README 被改且清單同步改寫會漏）。
+- 更新 release manifest／材料索引／狀態：標明哪些 artifact 可作核准依據、哪些僅為歷史參考。
+## [未發布] — 2026-11-07 — release-review gate（只整理文件與重驗；沒有程式、資料庫變更）
+- 新增 `evidence/2026-11-07_release_review/`：待審單位的精確 branch／HEAD／base／完整 diff SHA-256／測試／依賴矩陣（PR #7、#8、#9、本機未推送 commit、PIT、整合補丁），job 2065 人工核准前置清單，migration／部署決策表（提案、整合測試 DDL、可正式 migration 分開），審查者材料索引與全新目錄重驗腳本。
+- 發現並如實記錄：遠端 PR head 與本機分支不同（deploy-safety +1、job-reconciliation +5 未推送）；PR #9 包含 PR #7；PR #8 的 0006 與 PR #9 的 0005a 鏈衝突；PIT／snapshot verifier 的整合樹時點檢查在整合樹前進後失敗（預期）。
+- 正式庫沒有任何改變；沒有推送、合併、migration、重啟或部署。
+
+## [未發布] — 2026-11-07 — 轉回 reconciliation：獨立審查包（PIT 不再擴大）
+- 新增 `evidence/2026-11-07_reconciliation_review/`（`RECONCILIATION_REVIEW.md`）：2026-11-02 殘留 RUNNING 工作（`job_runs.id=2065`，`daily_update`）的識別、8 個資料集、8,838 列逐列比對、實際寫入範圍、完整性查核 SQL 清單與可重現輸出；append-only 驗證（前後逐表列數與內容雜湊、語句記錄、資料庫拒絕修改）；readiness 真值表 9 種情況；指令列入口與重複執行；隔離與正式容器前後快照。
+- 發現並處理（整合工作樹，PR #9 本身未改）：`reconcile.record` 重複執行不會被唯一鍵擋住（證據含查核時間），可能新增矛盾紀錄；改為一個工作只記一次，第二次明確拒絕，同時執行只成功一次。
+- 誠實的發現：`job_runs` 沒有資料庫觸發器；「reconciliation 不改 job_runs」靠程式與測試，不是資料庫權限。
+- 獨立 verifier `evidence/2026-11-07_reconciliation_review/verifier/verify_reconciliation_package.py`（重算 `rows_sha256`、重新產生 SQL 清單與差異、重讀沙箱證據、檢查隔離與正式容器）。
+- 正式庫沒有任何改變（仍是 `0003`，沒有 `job_reconciliations`）；PIT 的程式與測試沒有改（438 passed，commit `96f0c06`）。
+- 審查包 zip `data/reports/RECONCILIATION_review.zip` SHA-256 `21a99990…d41c8d`（證據 commit `0033776`）；整合矩陣五個獨立專案各 545 passed；獨立 verifier 全部通過（61 個成員，60 個與 git 逐位元相同）。
+
+## [未發布] — 2026-11-07 — marker 的資料日期範圍、角色權限實測、研究登入模式（本機分支，風險未關閉）
+- 狀態：PIT 防護未完成：資料庫端強制與資料庫角色未成立，同程序不受信任策略不受保護；研究 CLI 在未設定研究登入時僅有應用層（C3 未成立）。**C3 與資料庫端強制仍未成立；同程序不受信任策略仍不受保護。**
+- `ResearchSession.raw_payload_marker(decision_at, since, as_of)`：與 `observed_payloads` 同一份契約（`data_date > since AND <= as_of`、白名單資料集／來源、`fetched_at <= decision_at`、200、解析成功）；`since`、`as_of` 必須是 `date` 且 `since < as_of`，缺漏／反轉／空／型別錯誤 fail closed（`observed_payloads` 同）。`records.data_version` 傳入真正的指紋窗口（含 400 天 lookback）與結束日。提案 `0005c` 同契約。
+- `backend/ops/privilege_check.py`：每次建立全新、結束即銷毀的 compose 專案（一個 `postgres:16`），不使用 Alembic，原樣套用 `research_role.sql` 與 `0005c` 的 DDL，以 `aqt_research` 實連取證（`has_*_privilege`、實際 `permission denied`、函式回傳）。43 項全過。**只證明提案可行，不證明 C3。**
+- 研究 CLI：無研究登入時一律標示「僅應用層、C3 未成立」（日誌、stderr、JSON `protection`）；設定了研究登入也標示 C3 未成立；`AQT_RESEARCH_REQUIRE_LOGIN=true` 時缺研究登入就拒絕執行。預設仍是開發回退。`.env.example` 與 `config.py` 記載；沒有改動任何正式環境設定。
+- 新測試：`test_pit_window.py`、`test_research_login_modes.py`、`test_privilege_check_script.py`；整合：`test_integration_cli_entries.py` 增至 11 項。三種變異檢查。
+- 整合（`E:/aqt-integ-pit2`）：步驟 7（PIT `28d7658`，2 個衝突）、修補 4、步驟 8（PIT `96f0c06`，無衝突）。
+- 測試：PIT 438 passed、整合 525 passed，各以未設定／0／1／15／39 五個獨立專案執行，全部完整完成。先前的 deadlock、失敗與中斷證據全部保留。
+- zip SHA-256 `87d15218…e77844`（建置 commit `8f0b6bf`）；獨立 verifier 全部通過（387 項 blob 相同，零 MISSING／EXTRA；權限證據、隔離與正式容器檢查通過）。verifier 又抓到我一個錯誤（測試檔副本結尾換行），已修正。
+
+## [未發布] — 2026-11-07 — 時間截止必填、隔離測試（本機分支，風險未關閉）
+- 狀態：PIT 防護未完成：資料庫端強制與資料庫角色未成立，同程序不受信任策略不受保護（應用層的時間截止已強制並有回歸測試）。**C3 與資料庫端強制仍未成立；同程序不受信任策略仍不受保護。**
+- `ResearchSession.raw_payload_marker(decision_at)`：必填（時區感知）；只計入與 `observed_payloads` 相同的兩個法人資料集與來源、`fetched_at <= decision_at`、200、解析成功的 payload。以前是全表最大 id。
+- `quality_view(known_at)`：無預設值，缺值／naive 拒絕；`data_fingerprint(..., decision_at=None)`（預設視窗結束日 18:00）與 `records.data_version` 帶 cutoff：視窗結束後才知道的旗標不再改變該視窗的資料版本（受影響的已存回測由 `run_validity` 標 `NEEDS_RERUN`）。`tests/test_backtest.py` 一個斷言因此改變。
+- 提案 `0005c_research_api.py`：三個函式缺 cutoff 一律 `RAISE`；`raw_payload_marker(p_decision_at)` 只計入白名單資料集／來源與 `fetched_at <= decision_at` 的 payload。仍是提案，未套用。
+- 新測試 `tests/test_pit_cutoffs.py`（22 項）：早／晚／修訂 payload 與旗標、每個研究呼叫點（spy 與 AST 掃描）、缺 cutoff／naive／非白名單 fail closed、提案函式本體在拋棄式測試庫的語意比對（只代表語意）；三種變異檢查。
+- 整合（`E:/aqt-integ-pit2`）：併入更新後的 PIT（`8055ad6`）；整合修補 3 `847a445`——PR #8 的 `test_needs_rerun_and_revised_data_are_not_evidence` 配合 cut-off 語意。
+- zip SHA-256 `a8a86d22…2b9835`（建置 commit `300e909`）；獨立 verifier 對它全部通過（303 項 blob 相同，零 MISSING／EXTRA；隔離與正式容器檢查通過）。verifier 又兩次抓到我漏列的成員，已修正。
+- 隔離：每個種子、每個目標用自己的 compose 專案與測試資料庫容器；事故紀錄（共用測試資料庫 deadlock、我刪掉被污染輸出的疏失）與正式容器前後快照在 `isolation/`。
+- 測試：PIT 401 passed、整合 484 passed，各以未設定／0／1／15／39 五個獨立專案執行。第一次整合矩陣失敗（保留於 `integ_attempt1_FAILED/`）；第二次中途被中斷一次，清理後補跑。
+
+## [未發布] — 2026-11-07 — 資料庫角色 fail closed、CLI 入口直接測試（本機分支，風險未關閉）
+- 狀態：PIT 防護未完成：資料庫角色與未測研究入口待處理。
+- `backend/ops/research_role.sql`：研究角色對 `institutional_trades`、`margin_trades`、`valuations`、`raw_payloads`、`data_quality_issues` 完全沒有權限（移除對後兩張的 SELECT）。**套用它會讓現有研究命令 `permission denied`，因此不可套用**，直到資料庫端窄介面存在。
+- 新增提案（未套用、不在 alembic 版本鏈）：`backend/alembic/proposed/0005c_research_api.py`（`research_api.observed_payloads`、`raw_payload_marker`、`quality_issues`，`SECURITY DEFINER`）與 `DB_SIDE_INTERFACE_PROPOSAL.md`。C3 僅在角色與資料庫端窄介面真正套用後才成立，現在不成立。
+- 新測試：`tests/test_research_role_sql.py`（12 項，靜態）、`tests/test_cli_entry_rules.py`（7 項，每個指令必須分類；研究指令只用 `research_engine()`；PR #8／#9 指令在其模組出現前被固定為不存在）。
+- 整合（`E:/aqt-integ-pit2`）：併入更新後的 PIT；整合修補 2 讓 `factor-study`、`research-registry` 把 session 包成 `ResearchSession`；整合專屬 `tests/test_integration_cli_entries.py` 7 項直接驅動 `cli.main`（factor-study、research-registry、reconcile-job）。
+- 測試：PIT 379 passed、整合 462 passed，各以未設定／0／1／15／39 五個獨立程序（循序）執行。
+- zip SHA-256 `416d673d…ba4eae`（建置 commit `1531564`）；獨立 verifier 對它全部通過（243 項 blob 相同，零 MISSING／EXTRA）。verifier 第一次執行就抓到我漏列的一個成員，已修正。
+
+## [未發布] — 2026-11-07 — 整合可重查性：衝突審查與獨立 verifier（僅文件與驗證工具，沒有改程式、測試或整合 commit）
+- 狀態：PIT 應用層防護已於暫時整合工作樹通過測試，等待獨立程式碼／衝突／證據審查；未部署、未套用 DB 角色、未完成程序隔離。
+- 新增 `INTEGRATION_CONFLICT_REVIEW.md`：8 個手動衝突的三方 blob、採用邏輯、可能丟失的行為、對應測試，以及整合修補每一段的檔案／函式／行號／hunk 雜湊與補丁 SHA-256。
+- 新增獨立唯讀 verifier `verifier/verify_review_package.py`：不讀既有 manifest，自行重算 zip 成員與 git blob 的 SHA-256，列出 MISSING／EXTRA，並從 git 重新產生補丁與衝突解法比對；完整輸出與「blob 相同」清單存於 `verifier_output/`。
+- zip SHA-256 `07fe118d…10d6f7`（建置 commit `27596de`）；verifier 對它的檢查全部通過（204 項 blob 相同，無 MISSING／EXTRA）。
+- 揭露：資料庫角色提案仍對 `raw_payloads`、`data_quality_issues` 授與 SELECT，這兩張表只受應用層保護；PR #8 的 `factor-study`、`research-registry` CLI 與 `reconcile-job` 分派沒有測試。
+
+## [未發布] — 2026-11-07 — 新暫時整合與防回歸（本機分支，風險未關閉）
+- 狀態：PIT 防護未完成：raw_payloads／quality provenance／同程序策略信任邊界待處理。
+- `RESEARCH_FORBIDDEN_TABLES`（受限三表、`raw_payloads`、`data_quality_issues`）先於允許清單檢查：把名稱加回 `RESEARCH_READ_TABLES` 不會重新開洞。
+- `observed_payloads` 回傳 `sha256`；`institutional_as_observed` 在內容與 sha256 不符時 fail closed。
+- 新測試：禁止表優先（3 項）、observed-data 逐向量（來源、端點、版本時間、cutoff、內容雜湊；22:15 修訂值不到 17:45 決策，3 項）；`test_pit_provenance.py` 共 35 項；提交前做過三種變異檢查。
+- 新暫時整合 `E:/aqt-integ-pit2`：PR #7 → PR #9 → PIT `b2f7b91` → PR #8，8 個手動衝突與補丁 SHA-256 記錄於 `INTEGRATION_PIT2.md`。PIT 360 passed、整合 436 passed，各以未設定／0／1／15／39 五個獨立程序執行。舊 401 項（舊 PIT）不適用。
+- 程式 commit `b2f7b91`；review zip SHA-256 `240f851e…cc8c66`。
+
+## [未發布] — 2026-11-06 — 處理獨立審查：raw_payloads 與 data_quality_issues 的研究讀取（本機分支，風險未關閉）
+- 狀態：PIT 防護未完成：raw_payloads／quality provenance／同程序策略信任邊界待處理（前兩項已實作待再審）。
+- `raw_payloads`、`data_quality_issues` 移出 `RESEARCH_READ_TABLES`；直接 select 一律被 `ResearchSession` 拒絕。
+- 新增 `ResearchSession.observed_payloads`（只限兩個法人資料集與對應來源，`fetched_at` 截止在方法內）與 `raw_payload_marker`；`institutional_as_observed` 改用它。
+- 新增 `quality_view(known_at)`：`dataset` 白名單加 `known_at`／`effective_at` 截止；受限資料導出的旗標與未宣告來源整類不可見；`universe`、`tradability`、`fingerprint` 改讀它（指紋因此不含受限導出旗標）。
+- 硬限制與文件：不受信任策略不可在持有 Session 的同程序執行；最小獨立 runner 設計（未實作）。
+- 測試：新增 `tests/test_pit_provenance.py` 29 項；PIT 354 passed，未設定／0／1／15／39 一致。暫時整合沒有重跑，舊 401 項不適用於本版。
+- 程式 commit `ec1e43a`；review zip SHA-256 `24ce89a3…f51f12`。
+
+## [未發布] — 2026-11-06 — 審查可追溯性文件（僅文件）
+- 新增版本控制內的 `REVIEW_STATUS.md`（審查快照；本機 `data/reports/STATUS_FOR_CHATGPT.md` 是即時報告且被忽略）與 `INDEPENDENT_REVIEW_REQUEST.md`（精確 commit、zip SHA-256、待審聲明、不得接受的殘餘風險、驗證命令；不是核准）。
+- `PIT_ZIP_MANIFEST_VERIFICATION.md` 補上 `E:/aqt-integ`（`tmp/integ-all` `d602d11`，10 個未提交修改）的基準與保留理由；撤回先前「移除工作樹」的建議。
+- 下一步：等待獨立程式碼與證據審查；任何合併、migration、部署或刪除工作樹均需使用者另行核准。
+
+## [未發布] — 2026-11-06 — PIT 整合前規劃與交接（僅文件，無程式與測試變更）
+- 狀態：PIT 正常研究路徑已防護，等待獨立審查與未來安全整合（非 production 防護；威脅模型未解決部分保留）。
+- 新增 `evidence/2026-11-05_institutional_pit/PIT_INTEGRATION_PLAN.md`（PR #7→#9→PIT→#8 順序、驗收、備份、migration、回退；不授權任何合併或部署）。
+- 新增 `SOURCE_OF_TRUTH.md`（防護成立的三個條件 C1/C2/C3、三種威脅模型的保護／不保護範圍）。
+- 新增 `PIT_ZIP_MANIFEST_VERIFICATION.md`：對 review zip（SHA-256 `6b9af1f8…bd6cb`，PIT commit `678b280`）純讀取驗證，71/71 相符。
+
+## [未發布] — 2026-11-05 — 法人資料未來資料洩漏防護（本機分支 `claude/pit-institutional`，待審，**風險未關閉**）
+- 查核：2026-11-02 同一交易日的法人資料在 17:45 與 22:15 不同（41 檔、145 個欄位值），`institutional_trades` 只留最新版，`available_at` 仍是 16:30。
+- 法人、融資券、估值三張表不得用於回測、因子研究或選股，靜態測試固定這個限制。
+- `institutional_as_observed`：只用 `raw_payloads.fetched_at` 重建決策當下實際收到的版本；沒有觀測就沒有資料。不需要 migration。
+- 提案 migration 放在 `alembic/proposed/`，不在版本鏈內，不會被套用。
+- 純技術面回測不受影響。
+- 連線層守門 `research_guard`：回測、樣本外、Walk-forward、選股、`DataView` 讀取三張表時，不論查詢怎麼寫都拒絕，錯誤訊息標示 PIT revision-time 風險。
+- 歷史缺版本一律不用，不以目前值或固定 16:30 填補。
+- 新增風險驗收說明、正式解法設計、測試集合差異。
+- 單一來源 `aqt/capability.py`：連線層預設拒絕三張表，未標記的程式也一樣；ingest、quality、integrity、API 改為明確持有 capability；研究入口內 capability 無效。
+- 行為改變：`/api/stocks/{code}/institutional` 預設 403，`purpose=display` 才回傳並帶 `pit_warning`。
+- AUDIT_ONLY：quality、integrity、reconcile、table audit 可在明確的稽核 context 讀取；`AuditOnly` 不透明載體不能進研究入口；稽核讀取記錄 PIT 風險。
+- 查明 PIT + PR #9 整合的 6 項失敗：5 項是測試依賴雜湊種子，1 項是 `reconcile.py` 要接 capability（`INTEGRATION_FAILURES.md`）。
+- `alembic/env.py` 不再停用既有 logger。
+- 新增 `ROOT_CAUSE_AND_REPRODUCIBILITY.md`：五項 hash-seed 失敗的最小重現、根因（`ensure_securities` 用 set 決定 id 順序）、影響範圍與 seed 矩陣。
+- 修正：新股票依 `(code, name, market)` 排序寫入，id 不再依 PYTHONHASHSEED。seed 測試改為在獨立程序呼叫真正的 `ensure_securities`；放回舊程式碼時兩項測試都失敗。
+- `@audit_only` 函式在研究內一律拒絕（含只讀檔案的 `ledger_verify`）；`AuditRecord` 不能當參數交給研究入口，巢狀也算。
+- 測試：PIT 225 passed；全部暫時整合 301 passed，未設定與種子 0、1、15、39 各一個獨立程序，結果與測試名單一致。
+- **受控研究資料邊界**：研究只拿 `ResearchSession`（capability-aware repository）：只有 execute／scalars／scalar／get／add／add_all／flush；每個陳述看資料表物件，原生 SQL、受限資料集、不在研究允許清單的資料表一律拒絕；沒有連線、bind、commit、query。`@guarded`、`DataView`、`Backtester` 會把 Session 換掉。
+- 研究邏輯的匯入圖碰不到 `aqt.db`、`aqt.config`、ingest、稽核模組、API；語法測試禁止驅動程式、環境變數、動態匯入、`eval`；`universe` 門檻改為程式常數；`observed.py` 改用純解析器。
+- `research_engine()` 與 `AQT_RESEARCH_DATABASE_URL`：研究命令可用另一個登入；`backend/ops/research_role.sql` 是**沒有套用的**資料庫角色提案。
+- `AuditRecord`／`AuditList` 在研究內不可複製或序列化；`ResearchSession` 拒絕帶稽核結果的參數與物件。
+- `requirements.lock` 加上 sha256，Dockerfile 改用 `--require-hashes`；從零重建的 `pip freeze` 與測試環境逐行相同；把雜湊改錯時建置失敗。
+- 威脅模型分兩種：防止正常程式碼誤用；對同一程序中有意繞過的程式碼無法隔離（`THREAT_MODEL_AND_BOUNDARY.md`）。
+- 重新設計 guard：改由 SQLAlchemy 資料表物件辨識資料集（`Dataset`），不再比對 SQL 文字；研究內的原生 SQL 與無法分類的語句一律拒絕；`fingerprint.py`、`observed.py` 改為 SQLAlchemy 建構（指紋雜湊與舊版逐字相同，有等價測試）。
+- 稽核收斂到受控服務 API：`@audit_only` 在研究內拒絕、只能回傳摘要（DataFrame、ORM 物件、Row、Result、Session、查詢句柄會 `TypeError`）、結果標記為 `AuditRecord`／`AuditList`；固定哪些模組可以持有哪個 capability。
+- 依賴基準：`backend/requirements.lock`（已安裝版本，未升級）、Dockerfile 以 digest 釘住基底映像並用 `-c requirements.lock` 安裝；重建後 `pip freeze` 逐行相同。
+- 測試：PIT 303 passed；暫時整合 379 passed；各以未設定與種子 0、1、15、39 五個獨立程序執行，結果與測試名單一致。
+- 測試：PIT 325 passed、暫時整合 401 passed，各以未設定與種子 0、1、15、39 五個獨立程序執行，一致。
+- 狀態：PIT 防護部分完成：正常研究路徑已無繞過入口，待獨立審查（對同一程序中惡意程式碼無法隔離；未整合至 PR #7／#8／#9 前不可宣稱正式防護）。
 
 ## [0.3.2] — 2026-11-04 — PHASE 2 第二輪審查修正（同分支 `claude/phase2-fixes`，PR #5 待審）
 - #1 `blocked_securities()` 的 `known_at` 改為必填；決策用 T 18:00，開盤成交用 T+1 09:00，且只看當日生效的限制。修正前有 30 筆委託被當晚才公告的處置擋下（時間洩漏）。

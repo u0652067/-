@@ -1,0 +1,101 @@
+﻿# minimal isolated reproduction: pit  tree=E:\自我成長股票分析  head=9a086b3f7e45cd3ebece6a193bc815dfa4b05ccf  image=aqt-backend:repro-pit  project=aqtiso-repro-pit  started=2026-11-07 03:55:48
+# database container of this project (own testdb, not aqt-testdb-1): aqtiso-repro-pit-testdb-1 id=eb52a21439b5 created=2026-11-07 03:55:48 +0800 CST status=Up 18 seconds (healthy)
+# containers left in the project after down: 0
+# files: tests/test_research_role_sql.py tests/test_cli_entry_rules.py tests/test_pit_cutoffs.py
+
+ Network aqtiso-repro-pit_default Creating 
+ Network aqtiso-repro-pit_default Creating 
+ Network aqtiso-repro-pit_default Created 
+ Network aqtiso-repro-pit_default Created 
+ Container aqtiso-repro-pit-testdb-1 Creating 
+ Container aqtiso-repro-pit-testdb-1 Created 
+ Container aqtiso-repro-pit-testdb-1 Starting 
+ Container aqtiso-repro-pit-testdb-1 Started 
+ Image aqt-backend:local Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 533B 0.0s done
+#1 DONE 0.0s
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 614B done
+#2 DONE 0.0s
+#3 [internal] load metadata for docker.io/library/python:3.12-slim@sha256:e695ab189fa2d082b1c61c69a6b888a5adeca61ceeccad107b1ed2a125721a9e
+#3 DONE 0.0s
+#4 [internal] load .dockerignore
+#4 transferring context: 2B done
+#4 DONE 0.1s
+#5 [1/6] FROM docker.io/library/python:3.12-slim@sha256:e695ab189fa2d082b1c61c69a6b888a5adeca61ceeccad107b1ed2a125721a9e
+#5 resolve docker.io/library/python:3.12-slim@sha256:e695ab189fa2d082b1c61c69a6b888a5adeca61ceeccad107b1ed2a125721a9e 0.0s done
+#5 DONE 0.0s
+#6 [internal] load build context
+#6 transferring context: 15.99kB 0.0s done
+#6 DONE 0.0s
+#7 [5/6] COPY . .
+#7 CACHED
+#8 [2/6] WORKDIR /app
+#8 CACHED
+#9 [3/6] COPY pyproject.toml requirements.lock ./
+#9 CACHED
+#10 [4/6] RUN pip install --no-cache-dir --require-hashes -r requirements.lock
+#10 CACHED
+#11 [6/6] RUN useradd -m -u 1000 aqt && mkdir -p /data/raw /data/logs /data/reports && chown -R aqt /app /data
+#11 CACHED
+#12 exporting to image
+#12 exporting layers done
+#12 exporting manifest sha256:5a9235f59507b6b84677b078094524ab69c20936c9c39f7b2aa119d594f2dd25 0.0s done
+#12 exporting config sha256:d19f226415e24d86423544fa0b390b2d37eb929f0b55d5499dd16113cce9203c 0.0s done
+#12 exporting attestation manifest sha256:616e5adf824e95476de33957cd678bda4c5cfdc6336477e6a934aaefb8252a7b 0.0s done
+#12 exporting manifest list sha256:2511fe98aa9173e7ee216ce74621582a76f02418e1a142843dd2baacb7a25b27 0.0s done
+#12 naming to docker.io/library/aqt-backend:local done
+#12 unpacking to docker.io/library/aqt-backend:local 0.1s done
+#12 DONE 0.3s
+#13 resolving provenance for metadata file
+#13 DONE 0.0s
+ Image aqt-backend:local Built 
+ Container aqtiso-repro-pit-testdb-1 Waiting 
+ Container aqtiso-repro-pit-testdb-1 Healthy 
+ Container aqtiso-repro-pit-test-run-1f0c998b2f19 Creating 
+ Container aqtiso-repro-pit-test-run-1f0c998b2f19 Created 
+============================= test session starts ==============================
+collecting ... collected 41 items
+tests/test_research_role_sql.py::test_the_role_has_no_select_on_any_of_the_five_tables PASSED [  2%]
+tests/test_research_role_sql.py::test_the_role_grants_no_write_to_the_five_tables_either PASSED [  4%]
+tests/test_research_role_sql.py::test_the_role_starts_from_nothing_and_every_grant_comes_after_the_revoke PASSED [  7%]
+tests/test_research_role_sql.py::test_the_role_reads_exactly_the_application_allowlist_and_writes_exactly_its_records PASSED [  9%]
+tests/test_research_role_sql.py::test_a_table_added_to_the_research_allowlist_fails_the_build[data_quality_issues] PASSED [ 12%]
+tests/test_research_role_sql.py::test_a_table_added_to_the_research_allowlist_fails_the_build[institutional_trades] PASSED [ 14%]
+tests/test_research_role_sql.py::test_a_table_added_to_the_research_allowlist_fails_the_build[margin_trades] PASSED [ 17%]
+tests/test_research_role_sql.py::test_a_table_added_to_the_research_allowlist_fails_the_build[raw_payloads] PASSED [ 19%]
+tests/test_research_role_sql.py::test_a_table_added_to_the_research_allowlist_fails_the_build[valuations] PASSED [ 21%]
+tests/test_research_role_sql.py::test_the_five_are_the_restricted_three_plus_the_two_derived_ones PASSED [ 24%]
+tests/test_research_role_sql.py::test_the_db_side_interface_is_a_proposal_outside_the_version_chain_and_grants_only_execute PASSED [ 26%]
+tests/test_research_role_sql.py::test_the_proposed_functions_keep_the_same_whitelists_as_the_application PASSED [ 29%]
+tests/test_cli_entry_rules.py::test_every_command_is_classified PASSED   [ 31%]
+tests/test_cli_entry_rules.py::test_commands_of_other_pull_requests_are_pinned_absent_until_their_module_exists[factor-study] PASSED [ 34%]
+tests/test_cli_entry_rules.py::test_commands_of_other_pull_requests_are_pinned_absent_until_their_module_exists[reconcile-job] PASSED [ 36%]
+tests/test_cli_entry_rules.py::test_commands_of_other_pull_requests_are_pinned_absent_until_their_module_exists[research-registry] PASSED [ 39%]
+tests/test_cli_entry_rules.py::test_every_research_command_that_exists_has_a_dispatch_branch_and_every_branch_is_known PASSED [ 41%]
+tests/test_cli_entry_rules.py::test_research_commands_open_their_session_with_the_research_engine_only PASSED [ 43%]
+tests/test_cli_entry_rules.py::test_audit_commands_never_open_a_research_session PASSED [ 46%]
+tests/test_pit_cutoffs.py::test_a_later_or_revised_payload_never_changes_the_marker_of_an_earlier_decision PASSED [ 48%]
+tests/test_pit_cutoffs.py::test_the_marker_counts_only_the_whitelisted_datasets_sources_and_successful_payloads PASSED [ 51%]
+tests/test_pit_cutoffs.py::test_the_marker_fails_closed_without_a_proper_cutoff[None] PASSED [ 53%]
+tests/test_pit_cutoffs.py::test_the_marker_fails_closed_without_a_proper_cutoff[bad1] PASSED [ 56%]
+tests/test_pit_cutoffs.py::test_the_marker_fails_closed_without_a_proper_cutoff[2026-11-02T18:00:00+08:00] PASSED [ 58%]
+tests/test_pit_cutoffs.py::test_the_marker_fails_closed_without_a_proper_cutoff[0] PASSED [ 60%]
+tests/test_pit_cutoffs.py::test_the_quality_view_fails_closed_without_a_proper_cutoff[None] PASSED [ 63%]
+tests/test_pit_cutoffs.py::test_the_quality_view_fails_closed_without_a_proper_cutoff[bad1] PASSED [ 65%]
+tests/test_pit_cutoffs.py::test_the_quality_view_fails_closed_without_a_proper_cutoff[2026-11-02T18:00:00+08:00] PASSED [ 68%]
+tests/test_pit_cutoffs.py::test_quality_view_takes_its_cutoff_as_a_required_argument PASSED [ 70%]
+tests/test_pit_cutoffs.py::test_a_later_payload_or_flag_does_not_change_the_data_version_of_an_earlier_window_but_an_earlier_one_does PASSED [ 73%]
+tests/test_pit_cutoffs.py::test_a_flag_about_a_restricted_dataset_never_changes_the_data_version PASSED [ 75%]
+tests/test_pit_cutoffs.py::test_a_late_revision_of_a_flag_does_not_change_an_earlier_universe_or_tradability PASSED [ 78%]
+tests/test_pit_cutoffs.py::test_every_research_call_site_of_the_quality_view_passes_a_cutoff PASSED [ 80%]
+tests/test_pit_cutoffs.py::test_no_module_calls_the_quality_view_or_the_marker_without_a_cutoff PASSED [ 82%]
+tests/test_pit_cutoffs.py::test_the_proposed_db_functions_agree_with_the_sqlalchemy_behaviour_on_every_cutoff__semantics_only PASSED [ 85%]
+tests/test_pit_cutoffs.py::test_the_proposed_db_functions_refuse_a_missing_cutoff_and_a_dataset_outside_the_whitelist__semantics_only[sql0] PASSED [ 87%]
+tests/test_pit_cutoffs.py::test_the_proposed_db_functions_refuse_a_missing_cutoff_and_a_dataset_outside_the_whitelist__semantics_only[SELECT research_api.raw_payload_marker(NULL)] PASSED [ 90%]
+tests/test_pit_cutoffs.py::test_the_proposed_db_functions_refuse_a_missing_cutoff_and_a_dataset_outside_the_whitelist__semantics_only[SELECT * FROM research_api.quality_issues(NULL)] PASSED [ 92%]
+tests/test_pit_cutoffs.py::test_the_proposed_db_functions_refuse_a_missing_cutoff_and_a_dataset_outside_the_whitelist__semantics_only[sql3] PASSED [ 95%]
+tests/test_pit_cutoffs.py::test_the_proposed_db_functions_refuse_a_missing_cutoff_and_a_dataset_outside_the_whitelist__semantics_only[sql4] PASSED [ 97%]
+tests/test_pit_cutoffs.py::test_the_proposed_db_functions_refuse_a_missing_cutoff_and_a_dataset_outside_the_whitelist__semantics_only[SELECT * FROM research_api.observed_payloads(NULL, DATE '2026-01-01', DATE '2026-12-31', now())] PASSED [100%]
+============================= 41 passed in 12.46s ==============================

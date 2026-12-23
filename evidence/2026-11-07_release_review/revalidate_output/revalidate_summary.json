@@ -1,0 +1,335 @@
+{
+ "artifacts": [
+  {
+   "bytes": 3253270,
+   "crc_ok": true,
+   "internal_sha256sums": {
+    "listed": 390,
+    "mismatch": [],
+    "ok": true
+   },
+   "match": true,
+   "members": 391,
+   "path": "data/reports/PIT_institutional_review.zip",
+   "sha256": "87d152182a0b435771ec6d99d169f6139d0698e3c6dfe09fc249f3262ee77844",
+   "sha256_in_manifest": "87d152182a0b435771ec6d99d169f6139d0698e3c6dfe09fc249f3262ee77844"
+  },
+  {
+   "bytes": 47108,
+   "crc_ok": true,
+   "internal_sha256sums": null,
+   "match": true,
+   "members": 3,
+   "path": "data/reports/PR5_review_for_chatgpt.zip",
+   "sha256": "fed785ad7ae41ed1b3ad583df8fabce032ed2cc12f5a40c7042c19c1f455da64",
+   "sha256_in_manifest": "fed785ad7ae41ed1b3ad583df8fabce032ed2cc12f5a40c7042c19c1f455da64"
+  },
+  {
+   "bytes": 78934,
+   "crc_ok": true,
+   "internal_sha256sums": null,
+   "match": true,
+   "members": 4,
+   "path": "data/reports/PR6_review_for_chatgpt.zip",
+   "sha256": "b3ec9ba730f4dfb5002533b6308fc734f9c48ba0e5265666595c692643f72d31",
+   "sha256_in_manifest": "b3ec9ba730f4dfb5002533b6308fc734f9c48ba0e5265666595c692643f72d31"
+  },
+  {
+   "bytes": 595243,
+   "crc_ok": true,
+   "internal_sha256sums": {
+    "listed": 46,
+    "mismatch": [],
+    "ok": true
+   },
+   "match": true,
+   "members": 47,
+   "path": "data/reports/PR7_deploy_safety_review.zip",
+   "sha256": "777fa904f217380a7fd2049ee2ded4f5bc4930f80bceda58d207a9975d93d302",
+   "sha256_in_manifest": "777fa904f217380a7fd2049ee2ded4f5bc4930f80bceda58d207a9975d93d302"
+  },
+  {
+   "bytes": 50734,
+   "crc_ok": true,
+   "internal_sha256sums": null,
+   "match": true,
+   "members": 9,
+   "path": "data/reports/PR7_review_for_chatgpt.zip",
+   "sha256": "6676716a3518a55d8d38d618fe47e2ac2db3f18f9c5766fec67ef778ecb18079",
+   "sha256_in_manifest": "6676716a3518a55d8d38d618fe47e2ac2db3f18f9c5766fec67ef778ecb18079"
+  },
+  {
+   "bytes": 211232,
+   "crc_ok": true,
+   "internal_sha256sums": {
+    "listed": 51,
+    "mismatch": [],
+    "ok": true
+   },
+   "match": true,
+   "members": 52,
+   "path": "data/reports/PR7_source_review.zip",
+   "sha256": "fd9bc3f09858ea0321b77901c76404b317a34f3518847ad828ff130369be52bf",
+   "sha256_in_manifest": "fd9bc3f09858ea0321b77901c76404b317a34f3518847ad828ff130369be52bf"
+  },
+  {
+   "bytes": 1715863,
+   "crc_ok": true,
+   "internal_sha256sums": {
+    "listed": 31,
+    "mismatch": [],
+    "ok": true
+   },
+   "match": true,
+   "members": 32,
+   "path": "data/reports/PR8_phase2_research_review.zip",
+   "sha256": "fa2dd5f1a4eef5769947ca97f4e6b8b2f483029c6966c1bc31cf7b2fa53f5b62",
+   "sha256_in_manifest": "fa2dd5f1a4eef5769947ca97f4e6b8b2f483029c6966c1bc31cf7b2fa53f5b62"
+  },
+  {
+   "bytes": 77542,
+   "crc_ok": true,
+   "internal_sha256sums": null,
+   "match": true,
+   "members": 5,
+   "path": "data/reports/PR8_review_for_chatgpt.zip",
+   "sha256": "8f8e6794ed9cd76d8a2e53258455f3a5845462fc17c4dfa5ba19f376213cc526",
+   "sha256_in_manifest": "8f8e6794ed9cd76d8a2e53258455f3a5845462fc17c4dfa5ba19f376213cc526"
+  },
+  {
+   "bytes": 224312,
+   "crc_ok": true,
+   "internal_sha256sums": {
+    "listed": 36,
+    "mismatch": [],
+    "ok": true
+   },
+   "match": true,
+   "members": 37,
+   "path": "data/reports/PR8_source_review.zip",
+   "sha256": "e42ba01080508305b976b4825c4fbf036c86b7169d903845327d9aa56bd5adf0",
+   "sha256_in_manifest": "e42ba01080508305b976b4825c4fbf036c86b7169d903845327d9aa56bd5adf0"
+  },
+  {
+   "bytes": 1340041,
+   "crc_ok": true,
+   "internal_sha256sums": {
+    "listed": 38,
+    "mismatch": [],
+    "ok": true
+   },
+   "match": true,
+   "members": 39,
+   "path": "data/reports/PR9_job_reconciliation_review.zip",
+   "sha256": "8748c4b8ae4c41c310ac593169a36f1d850e0425b9d1605619ef58ad5c5a6bd8",
+   "sha256_in_manifest": "8748c4b8ae4c41c310ac593169a36f1d850e0425b9d1605619ef58ad5c5a6bd8"
+  },
+  {
+   "bytes": 192299,
+   "crc_ok": true,
+   "internal_sha256sums": {
+    "listed": 26,
+    "mismatch": [],
+    "ok": true
+   },
+   "match": true,
+   "members": 27,
+   "path": "data/reports/PR9_source_review.zip",
+   "sha256": "6ec27508628d6300c89bbae9a3d2df34e0efb8b9a89425dd2b951a0b3b8792e8",
+   "sha256_in_manifest": "6ec27508628d6300c89bbae9a3d2df34e0efb8b9a89425dd2b951a0b3b8792e8"
+  },
+  {
+   "bytes": 706368,
+   "crc_ok": true,
+   "internal_sha256sums": {
+    "listed": 101,
+    "mismatch": [],
+    "ok": true
+   },
+   "match": true,
+   "members": 102,
+   "path": "data/reports/RECONCILIATION_BASELINE_review.zip",
+   "sha256": "44ced44ae5df53a53f955aa17f89f61c790645cdbdce76b17865495237df62a6",
+   "sha256_in_manifest": "44ced44ae5df53a53f955aa17f89f61c790645cdbdce76b17865495237df62a6"
+  },
+  {
+   "bytes": 655838,
+   "crc_ok": true,
+   "internal_sha256sums": {
+    "listed": 76,
+    "mismatch": [],
+    "ok": true
+   },
+   "match": true,
+   "members": 77,
+   "path": "data/reports/RECONCILIATION_SNAPSHOT_review.zip",
+   "sha256": "41f6497565b3ecc527a0a390e7f6e8968d3071a40333ca8aca21efe7ee8aeb33",
+   "sha256_in_manifest": "41f6497565b3ecc527a0a390e7f6e8968d3071a40333ca8aca21efe7ee8aeb33"
+  },
+  {
+   "bytes": 623234,
+   "crc_ok": true,
+   "internal_sha256sums": {
+    "listed": 60,
+    "mismatch": [],
+    "ok": true
+   },
+   "match": true,
+   "members": 61,
+   "path": "data/reports/RECONCILIATION_review.zip",
+   "sha256": "21a99990fb1975b044b5964941ef1d2a0952e22c8c0b4f4d6a4a6239e7d41c8d",
+   "sha256_in_manifest": "21a99990fb1975b044b5964941ef1d2a0952e22c8c0b4f4d6a4a6239e7d41c8d"
+  }
+ ],
+ "baseline": {
+  "all_equal": true,
+  "canonical_sha256_recomputed": "9db3dbb91496ba80d2d819eedc5b4c905cd07545305332cd1b4c9b9d8770c03d",
+  "file_sha256_equals_manifest_value": true,
+  "file_sha256_with_trailing_newline": "4ddb6ac51d64dcd5c4c87939d3f1bd0601d53e618d1567f80c487d72561c7030",
+  "pin_in_code_copy": "9db3dbb91496ba80d2d819eedc5b4c905cd07545305332cd1b4c9b9d8770c03d",
+  "release_manifest_value": "9db3dbb91496ba80d2d819eedc5b4c905cd07545305332cd1b4c9b9d8770c03d",
+  "sources_sha256_recomputed": {
+   "JOB_2065_INCIDENT.md": true,
+   "job_2065_row_by_row.csv": true,
+   "raw_disk_mirror_sha256.txt": true,
+   "verify_job_2065_production_readonly.json": true
+  }
+ },
+ "fresh_directory": "C:\\Users\\ak870\\AppData\\Local\\Temp\\relreview_fresh_ibiak80u",
+ "isolated": true,
+ "python": "3.12.10",
+ "verifiers": [
+  {
+   "as_expected": true,
+   "exit_code": 0,
+   "expected": "ALL CHECKS PASSED, exit 0",
+   "failed_checks": [],
+   "n_failed_checks": 0,
+   "output_file": "C:\\Users\\ak870\\AppData\\Local\\Temp\\relreview_fresh_ibiak80u/out/PIT_original.txt",
+   "output_sha256": "4fa353836f8690733b524969d4b1c047195d0ac410f62769c2d61234fbcf8412",
+   "summary": "SUMMARY: ALL CHECKS PASSED",
+   "variant": "original copy",
+   "verifier": "PIT"
+  },
+  {
+   "as_expected": true,
+   "exit_code": 1,
+   "expected": "detected: non-zero exit and a failed check (or a refusal), zip manifest not trusted",
+   "failed_checks": [
+    "[FAIL] 386 members are byte-identical to their git blob  -- differing=['02_changed_files/CHANGELOG.md']"
+   ],
+   "n_failed_checks": 1,
+   "output_file": "C:\\Users\\ak870\\AppData\\Local\\Temp\\relreview_fresh_ibiak80u/out/PIT_member_changed_sums_rewritten.txt",
+   "output_sha256": "765bbba531dcc5fd8233cb72bd3562833c7938f72b07c7f72226ca300d7a057f",
+   "summary": "SUMMARY: 1 CHECK(S) FAILED",
+   "variant": "deliberate difference: member_changed_sums_rewritten (02_changed_files/CHANGELOG.md)",
+   "verifier": "PIT"
+  },
+  {
+   "as_expected": true,
+   "exit_code": 0,
+   "expected": "ALL CHECKS PASSED, exit 0",
+   "failed_checks": [],
+   "n_failed_checks": 0,
+   "output_file": "C:\\Users\\ak870\\AppData\\Local\\Temp\\relreview_fresh_ibiak80u/out/RECONCILIATION_original.txt",
+   "output_sha256": "77083098f2536aee753d43ca208d35d19d6fa40c288eebc871b00afd431643a2",
+   "summary": "SUMMARY: ALL CHECKS PASSED",
+   "variant": "original copy",
+   "verifier": "RECONCILIATION"
+  },
+  {
+   "as_expected": true,
+   "exit_code": 1,
+   "expected": "detected: non-zero exit and a failed check (or a refusal), zip manifest not trusted",
+   "failed_checks": [
+    "[FAIL] 59 members are byte-identical to their git blob  -- differ=['READINESS_TRUTH_TABLE.md']"
+   ],
+   "n_failed_checks": 1,
+   "output_file": "C:\\Users\\ak870\\AppData\\Local\\Temp\\relreview_fresh_ibiak80u/out/RECONCILIATION_member_changed_sums_rewritten.txt",
+   "output_sha256": "38a68d15378991049bfbfd512ef308a40d82420d7220d5e73478ddd03f5d9144",
+   "summary": "SUMMARY: 1 CHECK(S) FAILED",
+   "variant": "deliberate difference: member_changed_sums_rewritten (READINESS_TRUTH_TABLE.md)",
+   "verifier": "RECONCILIATION"
+  },
+  {
+   "as_expected": true,
+   "exit_code": 0,
+   "expected": "ALL CHECKS PASSED, exit 0",
+   "failed_checks": [],
+   "n_failed_checks": 0,
+   "output_file": "C:\\Users\\ak870\\AppData\\Local\\Temp\\relreview_fresh_ibiak80u/out/SNAPSHOT_original.txt",
+   "output_sha256": "f0e0cae0f3b7cf654af84d727d4a1c5c6049da43c55e71ec539eeb305c15dc45",
+   "summary": "SUMMARY: ALL CHECKS PASSED",
+   "variant": "original copy",
+   "verifier": "SNAPSHOT"
+  },
+  {
+   "as_expected": true,
+   "exit_code": 1,
+   "expected": "detected: non-zero exit and a failed check (or a refusal), zip manifest not trusted",
+   "failed_checks": [
+    "[FAIL] 75 members are byte-identical to their git blob  -- differ=['REVIEW_STATUS.md']"
+   ],
+   "n_failed_checks": 1,
+   "output_file": "C:\\Users\\ak870\\AppData\\Local\\Temp\\relreview_fresh_ibiak80u/out/SNAPSHOT_member_changed_sums_rewritten.txt",
+   "output_sha256": "a9c42b1d3f38bb2372f571c089a2df094e2e0eb942f7d7826b565ef4ff1bca62",
+   "summary": "SUMMARY: 1 CHECK(S) FAILED",
+   "variant": "deliberate difference: member_changed_sums_rewritten (REVIEW_STATUS.md)",
+   "verifier": "SNAPSHOT"
+  },
+  {
+   "as_expected": true,
+   "exit_code": 1,
+   "expected": "detected: non-zero exit and a failed check (or a refusal), zip manifest not trusted",
+   "failed_checks": [
+    "[FAIL] the package has no SHA256SUMS.txt member list: it cannot be verified (a CRC check alone is not verification)"
+   ],
+   "n_failed_checks": 1,
+   "output_file": "C:\\Users\\ak870\\AppData\\Local\\Temp\\relreview_fresh_ibiak80u/out/SNAPSHOT_sums_removed.txt",
+   "output_sha256": "e2c91a7f680a365694a44d127947cc7c916dfa5e4fe3a9380ec791e83968a708",
+   "summary": "SUMMARY: VERIFICATION INCOMPLETE - cannot continue: the package has no SHA256SUMS.txt member list: it cannot be verified (a CRC check alone is not verification)",
+   "variant": "deliberate difference: sums_removed (SHA256SUMS.txt removed)",
+   "verifier": "SNAPSHOT"
+  },
+  {
+   "as_expected": true,
+   "exit_code": 0,
+   "expected": "ALL CHECKS PASSED, exit 0",
+   "failed_checks": [],
+   "n_failed_checks": 0,
+   "output_file": "C:\\Users\\ak870\\AppData\\Local\\Temp\\relreview_fresh_ibiak80u/out/BASELINE_original.txt",
+   "output_sha256": "a06e4ebcc5ad904a503b2514ce485f2541e70e20c1e17c30f837410917876c4a",
+   "summary": "SUMMARY: ALL CHECKS PASSED",
+   "variant": "original copy",
+   "verifier": "BASELINE"
+  },
+  {
+   "as_expected": true,
+   "exit_code": 1,
+   "expected": "detected: non-zero exit and a failed check (or a refusal), zip manifest not trusted",
+   "failed_checks": [
+    "[FAIL] 100 members are byte-identical to their git blob  -- differ=['BASELINE_REVIEW.md']"
+   ],
+   "n_failed_checks": 1,
+   "output_file": "C:\\Users\\ak870\\AppData\\Local\\Temp\\relreview_fresh_ibiak80u/out/BASELINE_member_changed_sums_rewritten.txt",
+   "output_sha256": "af4cd88ecc3d81839bb0d83ce2cb1d61826eb808588744f4593c7da260564c9c",
+   "summary": "SUMMARY: 1 CHECK(S) FAILED",
+   "variant": "deliberate difference: member_changed_sums_rewritten (BASELINE_REVIEW.md)",
+   "verifier": "BASELINE"
+  },
+  {
+   "as_expected": true,
+   "exit_code": 1,
+   "expected": "detected: non-zero exit and a failed check (or a refusal), zip manifest not trusted",
+   "failed_checks": [
+    "[FAIL] the package has no SHA256SUMS.txt member list: it cannot be verified (a CRC check alone is not verification)"
+   ],
+   "n_failed_checks": 1,
+   "output_file": "C:\\Users\\ak870\\AppData\\Local\\Temp\\relreview_fresh_ibiak80u/out/BASELINE_sums_removed.txt",
+   "output_sha256": "307fd626ba8419be3d165af3579ee838eae4cfa1c0894655f5b2a2a65f18db15",
+   "summary": "SUMMARY: VERIFICATION INCOMPLETE - cannot continue: the package has no SHA256SUMS.txt member list: it cannot be verified (a CRC check alone is not verification)",
+   "variant": "deliberate difference: sums_removed (SHA256SUMS.txt removed)",
+   "verifier": "BASELINE"
+  }
+ ]
+}

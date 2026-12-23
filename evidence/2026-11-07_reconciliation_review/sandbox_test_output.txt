@@ -1,0 +1,126 @@
+﻿# sandbox evidence run: integration worktree HEAD c178f3c53fbce9aa09f2e3316a226f4845a1cf0c (committed, clean), compose project aqtiso-recon-ev (its own postgres, removed afterwards)
+# database container of this run: aqtiso-recon-ev-testdb-1 id=6c2a1b219955 created=2026-11-07 16:57:57 +0800 CST status=Up About a minute (healthy)
+# containers left in the project after down: 0
+
+ Network aqtiso-recon-ev_default Creating 
+ Network aqtiso-recon-ev_default Creating 
+ Network aqtiso-recon-ev_default Created 
+ Network aqtiso-recon-ev_default Created 
+ Container aqtiso-recon-ev-testdb-1 Creating 
+ Container aqtiso-recon-ev-testdb-1 Created 
+ Container aqtiso-recon-ev-testdb-1 Starting 
+ Container aqtiso-recon-ev-testdb-1 Started 
+ Image aqt-backend:test Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 511B 0.0s done
+#1 DONE 0.0s
+#2 [internal] load build definition from Dockerfile
+#2 DONE 0.0s
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 816B done
+#2 DONE 0.0s
+#3 [internal] load metadata for docker.io/library/python:3.12-slim@sha256:e695ab189fa2d082b1c61c69a6b888a5adeca61ceeccad107b1ed2a125721a9e
+#3 DONE 0.0s
+#4 [internal] load .dockerignore
+#4 transferring context: 2B done
+#4 DONE 0.0s
+#5 [1/6] FROM docker.io/library/python:3.12-slim@sha256:e695ab189fa2d082b1c61c69a6b888a5adeca61ceeccad107b1ed2a125721a9e
+#5 resolve docker.io/library/python:3.12-slim@sha256:e695ab189fa2d082b1c61c69a6b888a5adeca61ceeccad107b1ed2a125721a9e 0.0s done
+#5 DONE 0.0s
+#6 [internal] load build context
+#6 transferring context: 7.18kB done
+#6 DONE 0.0s
+#7 [3/6] COPY pyproject.toml requirements.lock ./
+#7 CACHED
+#8 [4/6] RUN pip install --no-cache-dir --require-hashes -r requirements.lock
+#8 CACHED
+#9 [2/6] WORKDIR /app
+#9 CACHED
+#10 [5/6] COPY . .
+#10 CACHED
+#11 [6/6] RUN useradd -m -u 1000 aqt && mkdir -p /data/raw /data/logs /data/reports && chown -R aqt /app /data
+#11 CACHED
+#12 exporting to image
+#12 exporting layers
+#12 exporting layers done
+#12 exporting manifest sha256:b1a10a63781280540549d1117de6c246be449e203e6546f1e93d64404a8433b2 done
+#12 exporting config sha256:0a15eeda8f5ae7e3f2f866213f4ce51620689c756e77a52350ad764aa4f01d7d done
+#12 exporting attestation manifest sha256:4e7b0bf05f3c7992f5f57c74a514e81b1b5a26c85eadbbc8bcb38ba5ec0b3c07 0.0s done
+#12 exporting manifest list sha256:e0664a4237ac182bec6e99045099641a60777a71873b89f8fd0e64164b838950 0.0s done
+#12 naming to docker.io/library/aqt-backend:test done
+#12 unpacking to docker.io/library/aqt-backend:test done
+#12 DONE 0.1s
+#13 resolving provenance for metadata file
+#13 DONE 0.0s
+ Image aqt-backend:test Built 
+ Container aqtiso-recon-ev-testdb-1 Waiting 
+ Container aqtiso-recon-ev-testdb-1 Healthy 
+ Container aqtiso-recon-ev-test-run-afdff79904e9 Creating 
+ Container aqtiso-recon-ev-test-run-afdff79904e9 Created 
+============================= test session starts ==============================
+collecting ... collected 64 items
+tests/test_reconciliation_review.py::test_the_stuck_job_is_identified_and_its_scope_is_listed PASSED [  1%]
+tests/test_reconciliation_review.py::test_a_reconciliation_adds_exactly_one_immutable_row_and_changes_no_other_table PASSED [  3%]
+tests/test_reconciliation_review.py::test_recording_issues_only_selects_and_a_single_insert_into_job_reconciliations PASSED [  4%]
+tests/test_reconciliation_review.py::test_the_module_cannot_even_express_an_update_or_a_delete_and_nothing_else_imports_it PASSED [  6%]
+tests/test_reconciliation_review.py::test_the_database_rejects_update_delete_and_truncate_of_the_audit_rows_and_shows_what_it_does_not_protect PASSED [  7%]
+tests/test_reconciliation_review.py::test_a_second_record_of_the_same_job_is_refused_and_writes_nothing PASSED [  9%]
+tests/test_reconciliation_review.py::test_a_second_record_cannot_contradict_the_first_even_when_the_data_changed_in_between PASSED [ 10%]
+tests/test_reconciliation_review.py::test_two_records_of_one_job_at_the_same_moment_produce_one_row PASSED [ 12%]
+tests/test_reconciliation_review.py::test_the_command_line_refuses_a_second_record_and_the_read_only_path_writes_nothing PASSED [ 14%]
+tests/test_reconciliation_review.py::test_the_interim_ledger_file_can_repeat_but_never_makes_a_date_usable PASSED [ 15%]
+tests/test_reconciliation_review.py::test_readiness_truth_table[A_no_stuck_job] PASSED [ 17%]
+tests/test_reconciliation_review.py::test_readiness_truth_table[B_deployment_killed_job_data_complete_not_reconciled] PASSED [ 18%]
+tests/test_reconciliation_review.py::test_readiness_truth_table[C_reconciled_data_complete] PASSED [ 20%]
+tests/test_reconciliation_review.py::test_readiness_truth_table[D_stuck_and_data_missing_not_reconciled] PASSED [ 21%]
+tests/test_reconciliation_review.py::test_readiness_truth_table[E_reconciled_but_incomplete] PASSED [ 23%]
+tests/test_reconciliation_review.py::test_readiness_truth_table[F_reconciled_complete_then_data_lost] PASSED [ 25%]
+tests/test_reconciliation_review.py::test_readiness_truth_table[G_reconciled_complete_then_unclassified_quality_failure] PASSED [ 26%]
+tests/test_reconciliation_review.py::test_readiness_truth_table[H_reconciled_then_a_new_job_is_stuck_on_the_same_day] PASSED [ 28%]
+tests/test_reconciliation_review.py::test_readiness_truth_table[I_two_stuck_jobs_only_the_later_day_reconciled] PASSED [ 29%]
+tests/test_reconciliation_review.py::test_the_scenario_table_covers_every_case_the_review_asked_for PASSED [ 31%]
+tests/test_reconciliation.py::test_killed_job_blocks_the_window_until_reconciled_and_job_runs_is_never_changed PASSED [ 32%]
+tests/test_reconciliation.py::test_evidence_lists_every_dataset_and_is_read_only PASSED [ 34%]
+tests/test_reconciliation.py::test_a_changed_row_makes_the_outcome_incomplete_and_does_not_clear_the_day PASSED [ 35%]
+tests/test_reconciliation.py::test_a_missing_payload_is_incomplete PASSED [ 37%]
+tests/test_reconciliation.py::test_reconciliation_is_append_only PASSED  [ 39%]
+tests/test_reconciliation.py::test_only_stale_stuck_daily_updates_can_be_reconciled PASSED [ 40%]
+tests/test_reconciliation.py::test_a_new_stuck_job_on_a_reconciled_day_is_a_gap_again PASSED [ 42%]
+tests/test_reconciliation.py::test_ready_through_stops_before_the_first_problem_day PASSED [ 43%]
+tests/test_reconciliation.py::test_moving_the_check_forward_does_not_take_readiness_from_an_earlier_window PASSED [ 45%]
+tests/test_reconciliation.py::test_readiness_stays_fail_closed_past_the_checked_window PASSED [ 46%]
+tests/test_reconciliation.py::test_deployment_interrupted_job_keeps_backtests_unavailable_until_reconciled PASSED [ 48%]
+tests/test_reconciliation.py::test_scope_duplicates_and_omissions_are_reported PASSED [ 50%]
+tests/test_reconciliation.py::test_row_results_cover_every_row_with_hashes PASSED [ 51%]
+tests/test_reconciliation.py::test_ledger_is_hash_chained_and_detects_edits_removal_and_reordering PASSED [ 53%]
+tests/test_reconciliation.py::test_ledger_alone_never_makes_a_date_usable PASSED [ 54%]
+tests/test_reconciliation.py::test_same_evidence_cannot_be_recorded_twice PASSED [ 56%]
+tests/test_reconciliation.py::test_incomplete_evidence_cannot_release_the_date PASSED [ 57%]
+tests/test_reconciliation.py::test_ledger_rejects_a_modified_middle_entry PASSED [ 59%]
+tests/test_reconciliation.py::test_ledger_rejects_a_deleted_entry PASSED [ 60%]
+tests/test_reconciliation.py::test_ledger_rejects_a_wrong_previous_hash PASSED [ 62%]
+tests/test_reconciliation.py::test_ledger_rejects_a_duplicate_entry_id PASSED [ 64%]
+tests/test_reconciliation.py::test_ledger_rejects_an_illegal_status[DATABASE_RECONCILED] PASSED [ 65%]
+tests/test_reconciliation.py::test_ledger_rejects_an_illegal_status[APPROVED] PASSED [ 67%]
+tests/test_reconciliation.py::test_ledger_rejects_an_illegal_status[] PASSED [ 68%]
+tests/test_reconciliation.py::test_ledger_rejects_an_illegal_status[None] PASSED [ 70%]
+tests/test_reconciliation.py::test_ledger_rejects_an_illegal_outcome_and_a_legacy_entry_after_the_first_line PASSED [ 71%]
+tests/test_reconciliation.py::test_reconciliation_never_lets_data_in_before_it_was_known PASSED [ 73%]
+tests/test_db_audit.py::test_simulation_only_constraint PASSED           [ 75%]
+tests/test_db_audit.py::test_decisions_are_append_only_and_hash_chained PASSED [ 76%]
+tests/test_db_audit.py::test_hash_chain_detects_tampering PASSED         [ 78%]
+tests/test_db_audit.py::test_orders_keep_reason_but_allow_status PASSED  [ 79%]
+tests/test_db_audit.py::test_strategy_versions_immutable PASSED          [ 81%]
+tests/test_db_audit.py::test_raw_payload_content_immutable PASSED        [ 82%]
+tests/test_integration_cli_entries.py::test_factor_study_cli_hands_research_code_a_research_session_that_refuses_everything_it_should PASSED [ 84%]
+tests/test_integration_cli_entries.py::test_factor_study_cli_saves_through_a_research_session_too PASSED [ 85%]
+tests/test_integration_cli_entries.py::test_research_registry_cli_hands_research_code_a_research_session_that_refuses_everything_it_should PASSED [ 87%]
+tests/test_integration_cli_entries.py::test_reconcile_job_cli_read_path_runs_outside_research_with_the_application_engine_and_is_refused_inside PASSED [ 89%]
+tests/test_integration_cli_entries.py::test_reconcile_job_cli_record_path_is_an_audit_entry_that_returns_a_summary_only PASSED [ 90%]
+tests/test_integration_cli_entries.py::test_the_audit_evidence_object_is_marked_and_refused_by_the_research_entries PASSED [ 92%]
+tests/test_integration_cli_entries.py::test_research_code_cannot_import_the_command_line_or_the_audit_modules PASSED [ 93%]
+tests/test_integration_cli_entries.py::test_research_registry_cli_labels_the_protection_on_stderr_and_keeps_stdout_a_plain_list PASSED [ 95%]
+tests/test_integration_cli_entries.py::test_factor_study_cli_labels_the_protection_on_stderr PASSED [ 96%]
+tests/test_integration_cli_entries.py::test_the_pr8_research_commands_refuse_in_the_production_safe_mode_without_a_research_login[argv0] PASSED [ 98%]
+tests/test_integration_cli_entries.py::test_the_pr8_research_commands_refuse_in_the_production_safe_mode_without_a_research_login[argv1] PASSED [100%]
+======================== 64 passed in 86.76s (0:01:26) =========================

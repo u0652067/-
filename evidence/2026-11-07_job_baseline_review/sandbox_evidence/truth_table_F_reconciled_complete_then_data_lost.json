@@ -1,0 +1,13 @@
+{
+ "quality_status": "CLEAN",
+ "scenario": "F_reconciled_complete_then_data_lost",
+ "state": "DATA_COMPLETE recorded, then a dataset of that day disappears",
+ "technical_backtest_ready": false,
+ "technical_ready_through": null,
+ "usable_end_dates": {
+  "2024-01-02": false,
+  "2024-01-04": false,
+  "2024-01-05": false,
+  "2024-01-08": false
+ }
+}

@@ -1,0 +1,90 @@
+Immutable-baseline review package verifier (independent, read-only)
+zip SHA-256 : 44ced44ae5df53a53f955aa17f89f61c790645cdbdce76b17865495237df62a6   size 706368
+integration : 7889bbd2f52bef36ee13c82f2bfc4b2665d6e78e   review branch: 26642aa66cd5074e2d6ec909da44fe7f7dd22dde
+python      : 3.12.10 isolated=1
+
+[PASS] zip CRC
+[PASS] no duplicate member names  -- 102 members
+[PASS] SHA256SUMS.txt equals the recomputed hash of every member  -- []
+[PASS] no MISSING members (claimed, absent)  -- []
+[PASS] no EXTRA members (present, claimed by nothing)  -- []
+[PASS] 101 members are byte-identical to their git blob  -- differ=[]
+
+== earlier packages and evidence are kept (cross index)
+[PASS] data/reports/PIT_institutional_review.zip exists with SHA-256 87d152182a0b4357...  -- 87d152182a0b4357
+[PASS] data/reports/RECONCILIATION_review.zip exists with SHA-256 21a99990fb1975b0...  -- 21a99990fb1975b0
+[PASS] data/reports/RECONCILIATION_SNAPSHOT_review.zip exists with SHA-256 41f6497565b3ecc5...  -- 41f6497565b3ecc5
+[PASS] the 61-member reconciliation package still has 61 members and the snapshot package 77
+[PASS] evidence/2026-11-07_reconciliation_review/verifier_output/verifier_output.txt is still in the review branch
+[PASS] evidence/2026-11-07_job_snapshot_review/verifier_output/verifier_output.txt is still in the review branch
+[PASS] evidence/2026-11-05_institutional_pit/isolation/INCIDENT_SHARED_TESTDB_DEADLOCK.md is still in the review branch
+[PASS] the review document lists all three earlier packages with their SHA-256
+[PASS] the earlier failed / interrupted matrix and deadlock evidence is still in the review branch
+
+== job 2065 baseline manifest, regenerated independently from the stored 2026-11-05 evidence
+[PASS] rows_sha256 of the stored evidence is recomputed from the row-by-row CSV (8,838 rows, all matching)
+[PASS] same_day_jobs shows 2065 as the one unfinished RUNNING run (the basis of the derived job_name / end_state)
+[PASS] the committed manifest equals the one regenerated here (every field except the stated derivations)
+[PASS] the committed file is exactly the canonical manifest plus one newline, and its canonical SHA-256 is the pin
+[PASS] the SHA-256 pinned in the code equals the recomputed canonical manifest SHA-256  -- 9db3dbb91496ba80d2d819eedc5b4c905cd07545305332cd1b4c9b9d8770c03d
+[PASS] the derived fields (job_name, params, end_state) are declared in the manifest, nothing else is derived
+[PASS] no null anywhere in the manifest; all times are canonical UTC with microseconds; eight distinct datasets
+[PASS] the sandbox run recorded the same manifest SHA-256 and the same pin
+
+== code of the integration commit
+[PASS] record(): prior check -> baseline validation -> live verification -> comparison -> INSERT, in that order
+[PASS] record(): no baseline or no pin is a refusal (NotReconcilable) and any difference is a refusal before the write
+[PASS] record(): the baseline is embedded in the evidence that the evidence hash covers
+[PASS] reconcile.py still has exactly one INSERT and no UPDATE / DELETE / TRUNCATE in any SQL string
+[PASS] job_baseline.py has no database access of its own (no sqlalchemy / aqt.db import, no .execute)
+[PASS] job_baseline.py: a pin is mandatory, unknown schema / tool version / non-UTC time / null / missing dataset are refusals
+[PASS] the integrity side can say NO_BASELINE, BASELINE_INVALID, BASELINE_NOT_PINNED, BASELINE_MISMATCH (and the snapshot check calls it before trusting a match)
+[PASS] the command line takes --baseline and --baseline-sha256, loads the file with the pin, and turns every failure into a 'reconcile-job refused' exit
+[PASS] only aqt/cli.py imports the reconciliation module; only cli, reconcile and job_snapshot import the baseline module  -- {'reconcile': {'backend/aqt/cli.py'}, 'job_baseline': {'backend/aqt/cli.py', 'backend/aqt/data/job_snapshot.py', 'backend/aqt/data/reconcile.py'}}
+[PASS] the diff against the previous integration commit equals one regenerated from git
+[PASS] the previous integration commit is an ancestor (history was not rewritten)
+
+== sandbox evidence (expectations written here)
+[PASS] eleven pre-snapshot tampers are present: status, start time, data date, params, result, job name, error, and four dataset-scope changes
+   status_changed                     refused=True rows=0 first-sight verification ran=False
+   start_time_by_one_microsecond      refused=True rows=0 first-sight verification ran=True
+   data_date_moved                    refused=True rows=0 first-sight verification ran=True
+   params_extended                    refused=True rows=0 first-sight verification ran=True
+   result_written                     refused=True rows=0 first-sight verification ran=True
+   job_name_changed                   refused=True rows=0 first-sight verification ran=False
+   error_text_added                   refused=True rows=0 first-sight verification ran=True
+   scope_a_stored_value_changed       refused=True rows=0 first-sight verification ran=True
+   scope_a_dataset_lost_its_rows      refused=True rows=0 first-sight verification ran=True
+   scope_valuation_rows_lost          refused=True rows=0 first-sight verification ran=True
+   scope_a_quote_row_lost             refused=True rows=0 first-sight verification ran=True
+[PASS] every pre-snapshot tamper: record refused, zero reconciliation rows, no table changed by the attempt; where the live look alone would have produced a snapshot, the refusal names the differing fields of the baseline
+[PASS] for at least eight of them a verification of the tampered state alone would have produced a snapshot (the gap the snapshot cannot close)  -- 9
+[PASS] a job without a baseline: record refused; a snapshot-bearing reconciliation without baseline is NO_BASELINE; readiness false; read-only verification still works
+[PASS] edited / swapped / other-job / removed embedded baselines are BASELINE_INVALID / BASELINE_MISMATCH / BASELINE_INVALID / NO_BASELINE; a different baseline for 2065 is BASELINE_NOT_PINNED
+[PASS] an untampered job is recorded with the baseline embedded (IDENTICAL), MATCH, and the evidence carries the manifest SHA-256
+[PASS] for the job 2065 baseline each single-field change is reported as a difference (job fields, dataset sha256 / id / time / rows / mismatches / ok, totals, write scope)  -- 18 cases
+[PASS] the earlier nine tampers AFTER the snapshot are still detected and fail closed exactly as before (kept and re-run)
+[PASS] control: the unchanged job is MATCH, usable and ready; the check wrote only system_state
+[PASS] DB-side proposal 1 (lock): NOT applied, nothing left behind, real lifecycle allowed, nine other cases refused by the database
+[PASS] DB-side proposal 2 (append-only event ledger): NOT applied, no table or trigger left; START/FINISH chain recomputed outside the database; update / delete / truncate of events and edits of a finished job refused
+[PASS] proposed_job_runs_lock.sql says PROPOSED / NOT APPLIED, has a rollback section, and is not an Alembic revision
+[PASS] proposed_job_run_events.sql says PROPOSED / NOT APPLIED, has a rollback section, and is not an Alembic revision
+[PASS] the proposal document: lock-after-reconciliation is only a compensation, state transitions, when to lock, backup, rollback, existing RUNNING jobs' manual evidence procedure, new-job prevention, and 'not applied'
+
+== test outputs and isolation
+[PASS] targeted run: 127 passed, nothing failed or skipped, own compose project that left no container behind
+[PASS] the baseline tests ran: eleven pre-snapshot tampers, the 2065 reproduction, every-field comparison, no-baseline, embedded-state, CLI refusal tests
+[PASS] the nine after-snapshot tampers and the two proposal tests are in the same run as PASSED
+[PASS] mutation check recorded: with the baseline comparison switched off the pre-snapshot tamper tests fail (at least nine), and the file was restored
+[PASS] the matrix: five seeds, five different compose projects and database containers, all exit 0, none left behind, tested the integration commit  -- ['unset', '0', '1', '15', '39']
+[PASS] integration matrix seed=unset: 608 passed, 0 failed, 0 skipped  -- 608 passed, 1 warning in 643.73s (0:10:43)
+[PASS] integration matrix seed=0: 608 passed, 0 failed, 0 skipped  -- 608 passed, 1 warning in 593.08s (0:09:53)
+[PASS] integration matrix seed=1: 608 passed, 0 failed, 0 skipped  -- 608 passed, 1 warning in 539.79s (0:08:59)
+[PASS] integration matrix seed=15: 608 passed, 0 failed, 0 skipped  -- 608 passed, 1 warning in 536.72s (0:08:56)
+[PASS] integration matrix seed=39: 608 passed, 0 failed, 0 skipped  -- 608 passed, 1 warning in 527.23s (0:08:47)
+[PASS] the five seeds ran the same tests, including the baseline tests
+[PASS] production containers: id, start time, restart count, image, status identical in the snapshot before, the snapshot after, and a docker inspect now
+   read-only: git show/diff/ls-tree/rev-parse/merge-base and docker inspect only
+[PASS] the integration worktree is clean and at the integration commit
+
+SUMMARY: ALL CHECKS PASSED

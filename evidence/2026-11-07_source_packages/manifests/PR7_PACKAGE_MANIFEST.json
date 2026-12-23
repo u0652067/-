@@ -1,0 +1,373 @@
+{
+ "branch": "claude/deploy-safety",
+ "changed_files": [
+  {
+   "blob_id": "93c36c2e8ccd50d82ef93c5c80b26128705045df",
+   "bytes": 1172,
+   "path": ".env.example",
+   "sha256": "c66a278e3fd9ce07357d4026e4d0a1c9e173e5350ee071062e4c63fcc6cf05da",
+   "status": "M"
+  },
+  {
+   "blob_id": "d31e46079688f55414272455765ad644c4d76271",
+   "bytes": 16353,
+   "path": "CHANGELOG.md",
+   "sha256": "300921fb6c9bd08c2dd6508514e6cef039ef53f1e200ff4e3f85e6590916c77a",
+   "status": "M"
+  },
+  {
+   "blob_id": "ef53fc84e1395e9b048cfea899023be82310d9a4",
+   "bytes": 5738,
+   "path": "CLAUDE.md",
+   "sha256": "b7e7af4b8818dac5b0be8de3788e008719b6a369e7905ccad185af14f72d6f65",
+   "status": "M"
+  },
+  {
+   "blob_id": "9fa252e79b9eecd194012a8b5a9e81dd391b7766",
+   "bytes": 5512,
+   "path": "README.md",
+   "sha256": "e1d43c0d3bd77c5e10420ddb498b87608c825ad7657e08b9d70d5d067b6c9608",
+   "status": "M"
+  },
+  {
+   "blob_id": "b234e43444aca7650ff75709a07ca6da157ba9ab",
+   "bytes": 15347,
+   "path": "TASKS.md",
+   "sha256": "4ff2b6d077654c7f1623d947f0fa1880202588cd7289da049c79d61ec16c4b75",
+   "status": "M"
+  },
+  {
+   "blob_id": "375a64a0ef00ea2d9d8d509f97020d62e7f0bac9",
+   "bytes": 13485,
+   "path": "TEST_PLAN.md",
+   "sha256": "5b0a9cd3128c58e513f17c7e33ef7744dd8475a88a72bb1ae6333677e9d32729",
+   "status": "M"
+  },
+  {
+   "blob_id": "03e34120eb92364a8578a4d9bf6eaf51a531f1f3",
+   "bytes": 746,
+   "path": "backend/Dockerfile",
+   "sha256": "8c8ce7a25e97c2b6fe721f1dbed62982fb7b987649ec7a4ab648fd5d98c1543d",
+   "status": "M"
+  },
+  {
+   "blob_id": "3cc59fe256f7ccd5417f8c4ce527c2156bbd3a9b",
+   "bytes": 8950,
+   "path": "backend/aqt/api/main.py",
+   "sha256": "dcd040e62f0c10a759584e0f5526e204e436e215f97b718e1f7abf8555f60122",
+   "status": "M"
+  },
+  {
+   "blob_id": "f1663921148878748bf4f6016a15f8e90f2b8088",
+   "bytes": 12843,
+   "path": "backend/aqt/cli.py",
+   "sha256": "a542f600146d82339411d9ef5a13e1f426dfdef209efdcfa44a503171c5e80cd",
+   "status": "M"
+  },
+  {
+   "blob_id": "a0bbf323d74578479945f79b0dce985319336ec3",
+   "bytes": 4401,
+   "path": "backend/aqt/schema_guard.py",
+   "sha256": "d7e8bea50f21a67632353b6d2a1a9c89dcbbd3b16061844126c20fe38ed31efe",
+   "status": "A"
+  },
+  {
+   "blob_id": "a0bf25694ae9925123d375757036e5648b4a3d2e",
+   "bytes": 2880,
+   "path": "backend/aqt/table_audit.py",
+   "sha256": "2c1c93b893937deb1819c02d180ed777289a971a4975de93de83c8cea2c62f5c",
+   "status": "A"
+  },
+  {
+   "blob_id": "c7484dd8fa4fbfc275af479c8d7ddc5d65d859d0",
+   "bytes": 5888,
+   "path": "backend/tests/test_schema_guard.py",
+   "sha256": "cd0e2a536478417ce8fe4b3247e25ef62e7587f9e6c8786cd7ba4d6eae10c18f",
+   "status": "A"
+  },
+  {
+   "blob_id": "4cb3f1e4a12db662a2ff982645cc58740bf3d54b",
+   "bytes": 4303,
+   "path": "docker-compose.yml",
+   "sha256": "840797d66b4a4a4859f4e7b59790f5207d9053818adc839dd6ff1f13715d447e",
+   "status": "M"
+  },
+  {
+   "blob_id": "bd1443e15b5e1dea3218b27eca934c265533768b",
+   "bytes": 13775,
+   "path": "evidence/2026-11-05_deploy_safety_rehearsal/audit_T0.json",
+   "sha256": "eb66ccbecf0398dc3d265041d82b25e3cceb280f57d8db895384a3475f2f1a12",
+   "status": "A"
+  },
+  {
+   "blob_id": "2214e2acedf9fe7bd06df348da91392f1ae44689",
+   "bytes": 13845,
+   "path": "evidence/2026-11-05_deploy_safety_rehearsal/audit_T1.json",
+   "sha256": "c9b700e98c58dd5c4446b0100a53ff390be994909c33acb1d1914fa2b35c44fe",
+   "status": "A"
+  },
+  {
+   "blob_id": "2214e2acedf9fe7bd06df348da91392f1ae44689",
+   "bytes": 13845,
+   "path": "evidence/2026-11-05_deploy_safety_rehearsal/audit_T1b.json",
+   "sha256": "c9b700e98c58dd5c4446b0100a53ff390be994909c33acb1d1914fa2b35c44fe",
+   "status": "A"
+  },
+  {
+   "blob_id": "bd1443e15b5e1dea3218b27eca934c265533768b",
+   "bytes": 13775,
+   "path": "evidence/2026-11-05_deploy_safety_rehearsal/audit_T2.json",
+   "sha256": "eb66ccbecf0398dc3d265041d82b25e3cceb280f57d8db895384a3475f2f1a12",
+   "status": "A"
+  },
+  {
+   "blob_id": "bd1443e15b5e1dea3218b27eca934c265533768b",
+   "bytes": 13775,
+   "path": "evidence/2026-11-05_deploy_safety_rehearsal/audit_T3.json",
+   "sha256": "eb66ccbecf0398dc3d265041d82b25e3cceb280f57d8db895384a3475f2f1a12",
+   "status": "A"
+  },
+  {
+   "blob_id": "5b07d1929531b4320d7d65e1d81fc427bb2bb8a0",
+   "bytes": 13775,
+   "path": "evidence/2026-11-05_deploy_safety_rehearsal/audit_prod.json",
+   "sha256": "9837caf4b1d7bf4aac3eb8ccb2ae5a20cac8b77951d6c6be35014a2de270a989",
+   "status": "A"
+  },
+  {
+   "blob_id": "59908fe7db61bf2e9894e6e2b7fdb8b1bda78ea9",
+   "bytes": 774,
+   "path": "evidence/2026-11-05_deploy_safety_rehearsal/audit_summary.py",
+   "sha256": "91adc49cc19233dfe3e06c01bec12fc8c0883397ec6b5f5680673057276d8680",
+   "status": "A"
+  },
+  {
+   "blob_id": "0c5861bd569ba661dbe7a82ad413f6eedac11318",
+   "bytes": 8869,
+   "path": "evidence/2026-11-05_deploy_safety_rehearsal/rehearsal2.sh",
+   "sha256": "c3c94bc7a4525d8ab2f40ec5b9c97efc71e32b7b4aad6ccf16fcc15f546e72ea",
+   "status": "A"
+  },
+  {
+   "blob_id": "58835d48d9cd4435b00d3388cafb8de83e138aee",
+   "bytes": 31177,
+   "path": "evidence/2026-11-05_deploy_safety_rehearsal/rehearsal2_log.txt",
+   "sha256": "08b70b3ef24dbc8a534075e5f3192d8a419e5c37d7a57493e806d2fd33a225cc",
+   "status": "A"
+  },
+  {
+   "blob_id": "794ecd1699fb795e92913fb473b9c8cf8552fbb9",
+   "bytes": 7582,
+   "path": "evidence/2026-11-05_deploy_safety_rehearsal/rehearsal2b.sh",
+   "sha256": "8eabc83a8c8e1286c64d9914089843d2544d570cb4899a004e5df579357b6c89",
+   "status": "A"
+  },
+  {
+   "blob_id": "bdec6cc4c2183b265ddda77dea24d5733e029e8d",
+   "bytes": 34073,
+   "path": "evidence/2026-11-05_deploy_safety_rehearsal/rehearsal2b_log.txt",
+   "sha256": "a550ba87ecce1867f37fd98cb1c848418479fe13bc78b5875e4a3fa907bf878b",
+   "status": "A"
+  },
+  {
+   "blob_id": "10ea4e105a6f539d58dcafea1a1ba9f83c7fbcc4",
+   "bytes": 783,
+   "path": "evidence/2026-11-05_deploy_safety_rehearsal/test_output.txt",
+   "sha256": "dec9e0839b4df494bd986a80d0fb4d7aa6720e713a82e1d59e608e628c0be593",
+   "status": "A"
+  },
+  {
+   "blob_id": "913c9390de2c15ecba1d7c03e9d26138da7d8fd0",
+   "bytes": 928,
+   "path": "evidence/2026-11-05_migration_rehearsal/aqt_20261104_230051_pre_migration_rehearsal.dump.json",
+   "sha256": "db1982579eee74baea09ce4f008a6071064a69486fe4914586b649e6f8196e80",
+   "status": "A"
+  },
+  {
+   "blob_id": "49f345d3e1089ac2977c6c6c675a557526d33d7d",
+   "bytes": 478,
+   "path": "evidence/2026-11-05_migration_rehearsal/counts_0_production_after_restore.txt",
+   "sha256": "a4e3a0279566603e4bbce6e215f6f739874ffa774f7b26068cd991a6683fc7fc",
+   "status": "A"
+  },
+  {
+   "blob_id": "49f345d3e1089ac2977c6c6c675a557526d33d7d",
+   "bytes": 478,
+   "path": "evidence/2026-11-05_migration_rehearsal/counts_0_restored.txt",
+   "sha256": "a4e3a0279566603e4bbce6e215f6f739874ffa774f7b26068cd991a6683fc7fc",
+   "status": "A"
+  },
+  {
+   "blob_id": "49f345d3e1089ac2977c6c6c675a557526d33d7d",
+   "bytes": 478,
+   "path": "evidence/2026-11-05_migration_rehearsal/counts_1_upgraded.txt",
+   "sha256": "a4e3a0279566603e4bbce6e215f6f739874ffa774f7b26068cd991a6683fc7fc",
+   "status": "A"
+  },
+  {
+   "blob_id": "194fa0acb5c678dd553ec5ac1e15f3e14ad56aab",
+   "bytes": 479,
+   "path": "evidence/2026-11-05_migration_rehearsal/counts_2_downgraded.txt",
+   "sha256": "b1bc104ca4bb0fa03917844054c5b080e318a31ea8fb56125bf72d91b1fb094d",
+   "status": "A"
+  },
+  {
+   "blob_id": "49f345d3e1089ac2977c6c6c675a557526d33d7d",
+   "bytes": 478,
+   "path": "evidence/2026-11-05_migration_rehearsal/counts_3_production_end.txt",
+   "sha256": "a4e3a0279566603e4bbce6e215f6f739874ffa774f7b26068cd991a6683fc7fc",
+   "status": "A"
+  },
+  {
+   "blob_id": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+   "bytes": 0,
+   "path": "evidence/2026-11-05_migration_rehearsal/counts_diff.txt",
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "status": "A"
+  },
+  {
+   "blob_id": "ef1f5e621ab8d89dd93c55c6ab49159568e47bef",
+   "bytes": 4085,
+   "path": "evidence/2026-11-05_migration_rehearsal/rehearsal_log.txt",
+   "sha256": "a1b9b99e1a0d213bd1404521666740afac404092aebb15b1451d6f8266aa12ce",
+   "status": "A"
+  },
+  {
+   "blob_id": "a8e948d371594ff16ebc95861b172013c2c537b9",
+   "bytes": 77103,
+   "path": "evidence/2026-11-05_migration_rehearsal/schema_0003.sql",
+   "sha256": "b121b6e0a6deb978e0706d200e2ac81fb140fd0fb6c98552c525967341cdc768",
+   "status": "A"
+  },
+  {
+   "blob_id": "5161144aea4afc102f8a7c04e8099914ae0e53c6",
+   "bytes": 77103,
+   "path": "evidence/2026-11-05_migration_rehearsal/schema_after_downgrade.sql",
+   "sha256": "d5f0768ce926779d990af2345039ba6f2e3c60354b0b650ceb3007deee7e6cc0",
+   "status": "A"
+  },
+  {
+   "blob_id": "4e358d06176a9c950d7011e2789aa50d6bec53e8",
+   "bytes": 330,
+   "path": "evidence/2026-11-05_migration_rehearsal/schema_diff.txt",
+   "sha256": "eeee693aae8dea93e0fb91ce59a2632216034d707e636a293996a86ef2198714",
+   "status": "A"
+  },
+  {
+   "blob_id": "98a07bf9cdcbd7dee05e780b99c1a202f3ab5e86",
+   "bytes": 4868,
+   "path": "evidence/DEPLOY_SAFETY_POST_MERGE_PLAN.md",
+   "sha256": "14b6d46c2e5c1bc6836a51912dde94f32dd517db4aa4681be3cf588f4e09f277",
+   "status": "A"
+  },
+  {
+   "blob_id": "671cfad833e8e3df0cd72ac07b471c12b55da0f9",
+   "bytes": 16739,
+   "path": "evidence/MIGRATION_PLAN_0004_0005.md",
+   "sha256": "46d3990f30247cbab5a0ff35d6edeecffae82bd8ddf70805f117bf21f9907488",
+   "status": "A"
+  },
+  {
+   "blob_id": "310fbfed60a48d08d6e1dc4e164b1c7173c16134",
+   "bytes": 3981,
+   "path": "scripts/_common.ps1",
+   "sha256": "e5691ccc264a09acecc25434fac0b867ef2a42e643f40ec6403c9808253cf89b",
+   "status": "M"
+  },
+  {
+   "blob_id": "0e579bcec7a7930b8ccd4a869c5f6b14808c76a6",
+   "bytes": 2739,
+   "path": "scripts/backup.ps1",
+   "sha256": "a383795628c9a9d203716733ca6f68bc73f0c0d40a60566854dea4037446fb85",
+   "status": "M"
+  },
+  {
+   "blob_id": "d2c43e2c379bc53c983b4b239f0b13bc7abeccbd",
+   "bytes": 1919,
+   "path": "scripts/build-release.ps1",
+   "sha256": "1700c27f502e6f7541f98b0f45ddfd31686286780060c8c057b0cc5de7942e85",
+   "status": "A"
+  },
+  {
+   "blob_id": "ecb466bf68a5e1ae68432d727ed0cfcba418493f",
+   "bytes": 2560,
+   "path": "scripts/migrate.ps1",
+   "sha256": "9383c1d5122839ad16234e28545fc28650033f92e048fac761bd894a2727d4dd",
+   "status": "A"
+  },
+  {
+   "blob_id": "f7963d94524a29718ff1bbe7d484e37b9c2ef3be",
+   "bytes": 2102,
+   "path": "scripts/restore.ps1",
+   "sha256": "9c90242d033625d1d58ff60ea4da4c16a391926e4ab4494dba9e5c7bf22379d1",
+   "status": "M"
+  },
+  {
+   "blob_id": "d52da11febd34954f46a88c016cd87e1751865d2",
+   "bytes": 1673,
+   "path": "scripts/start.ps1",
+   "sha256": "6a109a2a9cbb0e22772858a160b486a4bb3bb8f4735b6b5c4f4571a5cc66bf37",
+   "status": "M"
+  },
+  {
+   "blob_id": "c6beb8d97cbdd4966aa8a4398764fc744e333794",
+   "bytes": 457,
+   "path": "scripts/test.ps1",
+   "sha256": "23fee96289f8435dc7de905efb8a17cb2aeca190b290f64d8ff9c058c07edaac",
+   "status": "M"
+  }
+ ],
+ "commits": [
+  {
+   "commit": "f8f82bd264dcf2f85b0e81e314ebdaf9556b565e",
+   "subject": "Deployment safety: no implicit migration, immutable release images, audit tooling"
+  },
+  {
+   "commit": "80f665a2921e1b9584693f901b3eeb906818b09c",
+   "subject": "build-release: no temp files, label old commits; script fixes"
+  },
+  {
+   "commit": "882e318eec034b7cfb49af78971a8da261ae3ea5",
+   "subject": "Read image labels as JSON (PowerShell strips quotes); docs; rehearsal scripts"
+  },
+  {
+   "commit": "dc2cdf0370fa4da9b6d3949b4d433a42a4734149",
+   "subject": "Deployment safety: migration plan, rehearsal evidence, docs"
+  },
+  {
+   "commit": "f83993564e7bd5c5cd409dda867eeb87026154b0",
+   "subject": "Migration plan: correct the cause of the stuck job, add its handling plan"
+  },
+  {
+   "commit": "7c1a2dba7902e51ba2e9bea0304e32a87993df94",
+   "subject": "Plan section 7: corrected row count, write scope, duplicates, interim ledger; post-merge sandbox plan and limitations"
+  }
+ ],
+ "diff_bytes": 416477,
+ "diff_command": "git diff --binary cbd07ba6773285cfe12cc49aa014f157542da988 7c1a2dba7902e51ba2e9bea0304e32a87993df94",
+ "diff_sha256": "ca18cdeb8a0d81c76b38bf3aa96739dc38d7d127dc19e3a7b5db4ca9fb139fb7",
+ "git_archive_bytes": 2058240,
+ "git_archive_command": "git archive --format=tar 7c1a2dba7902e51ba2e9bea0304e32a87993df94",
+ "git_archive_sha256": "199c88321db0656c268e895442c3fa43a071e86af5f06c59a3f10320054019aa",
+ "not_claimed": [
+  "no merge, push, migration or deployment is implied",
+  "the result is for this head only; it says nothing about the integration tree",
+  "local branch commits that are NOT in the remote head are not part of this package"
+ ],
+ "origin_main": "cbd07ba6773285cfe12cc49aa014f157542da988",
+ "pr_number": 7,
+ "remote_head": "7c1a2dba7902e51ba2e9bea0304e32a87993df94",
+ "remote_ref": "refs/pull/7/head",
+ "review_base": "cbd07ba6773285cfe12cc49aa014f157542da988",
+ "review_base_kind": "origin/main (PR #7 is based directly on main)",
+ "schema": "aqt.source_review_package/1",
+ "tests": {
+  "command": "docker compose -p aqtiso-rel-pr7 --profile test run --rm -T --build test python -m pytest -q --no-header -p no:cacheprovider",
+  "environment": "clean `git archive` export of the head, empty .env, own compose project and own PostgreSQL container (removed afterwards), seed unset, single run",
+  "raw_output_member": "tests/pytest_output.txt",
+  "raw_output_sha256": "be8c32a01a8861c638801e24d9a909482ac9e87ab7fd7a8ea77febe774ca4e72",
+  "result": "153 passed, 1 warning in 124.11s (0:02:04)"
+ },
+ "title": "PR #7 deployment safety",
+ "tree": "04e39c64388f2c626b90304ed5065ce7a5da664b"
+}

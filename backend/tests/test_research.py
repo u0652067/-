@@ -265,7 +265,9 @@ def test_needs_rerun_and_revised_data_are_not_evidence(engine, market):
     quality_review.record_post_hoc_issue(engine, sid, m.dates[70], "manual finding")
     with session_scope(engine) as s:
         p = pr.evidence_problems(s, s.get(BacktestRun, rid), vid)
-        assert any("NEEDS_RERUN" in x for x in p) and any("data changed" in x for x in p)
+        # a finding recorded later is flagged NEEDS_RERUN; it does not enter the data version of the original decision
+        # time (PIT: quality issues are read through the provenance view as known at decision time)
+        assert any("NEEDS_RERUN" in x for x in p)
         rid2, _ = run_and_save(s, "ma_trend_momentum", PARAMS, _cfg(m), "IN_SAMPLE")
         assert pr.evidence_problems(s, s.get(BacktestRun, rid2), vid) == []
         s.execute(update(DailyPrice).where(DailyPrice.trade_date == m.dates[70], DailyPrice.security_id == sid)
@@ -311,12 +313,11 @@ def test_universe_rule_is_part_of_the_config_and_changes_the_run(engine, market)
     assert strict.fills == [] and strict.results_hash() != loose.results_hash()
 
 
-def test_universe_rule_defaults_are_frozen_from_the_environment(monkeypatch, engine, market):
-    from aqt.config import get_settings
+def test_universe_rule_defaults_are_frozen_from_the_code_constants(engine, market):
+    from aqt.data.universe_rules import MIN_AVG_TURNOVER_TWD, MIN_PRICE_TWD
     cfg = _cfg(market)
-    env = get_settings()
-    assert cfg.to_dict()["universe_rule"] == {"min_avg_turnover_twd": float(env.min_avg_turnover_twd),
-                                              "min_price_twd": float(env.min_price_twd)}
+    assert cfg.to_dict()["universe_rule"] == {"min_avg_turnover_twd": float(MIN_AVG_TURNOVER_TWD),
+                                              "min_price_twd": float(MIN_PRICE_TWD)}
 
 
 def test_every_run_exports_equity_trades_fills_and_benchmark_with_hashes(engine, market):

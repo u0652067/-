@@ -9,9 +9,11 @@ from datetime import datetime
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from aqt.capability import guarded
 from aqt.models import FinancialStatement
 
 
+@guarded
 def latest_statements_as_of(session: Session, as_of: datetime, security_ids: list[int] | None = None,
                             basis: str = "CUMULATIVE") -> dict[int, FinancialStatement]:
     """Most recent (by fiscal period) statement per security that was public at `as_of`."""

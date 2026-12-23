@@ -1,0 +1,17 @@
+target=integ head=24b54d0f6da029dad8a09c86d47005e64f4dd101 branch=tmp/integ-pit2 dirty=0 image=aqt-backend:test-integ
+integ seed=unset project=aqtiso-integ-unset start 2026-11-07 15:05:00
+integ seed=unset container=aqtiso-integ-unset-testdb-1 id=e4329f8c7558 created=2026-11-07 15:05:00 +0800 CST status=Up 9 minutes (healthy)
+integ seed=unset exit=0 containers_left_after_down=0 end 2026-11-07 15:14:31 result=================== 525 passed, 1 warning in 560.76s (0:09:20) ==================
+integ seed=0 project=aqtiso-integ-0 start 2026-11-07 15:14:31
+integ seed=0 container=aqtiso-integ-0-testdb-1 id=d76ab7e08a14 created=2026-11-07 15:14:31 +0800 CST status=Up 10 minutes (healthy)
+integ seed=0 exit=0 containers_left_after_down=0 end 2026-11-07 15:24:35 result=================== 525 passed, 1 warning in 594.04s (0:09:54) ==================
+integ seed=1 project=aqtiso-integ-1 start 2026-11-07 15:24:35
+integ seed=1 container=aqtiso-integ-1-testdb-1 id=da68f1be91ae created=2026-11-07 15:24:35 +0800 CST status=Up 9 minutes (healthy)
+integ seed=1 exit=0 containers_left_after_down=0 end 2026-11-07 15:34:13 result=================== 525 passed, 1 warning in 568.62s (0:09:28) ==================
+integ seed=15 project=aqtiso-integ-15 start 2026-11-07 15:34:13
+integ seed=15 container=aqtiso-integ-15-testdb-1 id=d5a57958ad4e created=2026-11-07 15:34:13 +0800 CST status=Up 9 minutes (healthy)
+integ seed=15 exit=0 containers_left_after_down=0 end 2026-11-07 15:43:38 result=================== 525 passed, 1 warning in 555.11s (0:09:15) ==================
+integ seed=39 project=aqtiso-integ-39 start 2026-11-07 15:43:38
+integ seed=39 container=aqtiso-integ-39-testdb-1 id=fe6ab561dc0f created=2026-11-07 15:43:39 +0800 CST status=Up 8 minutes (healthy)
+integ seed=39 exit=0 containers_left_after_down=0 end 2026-11-07 15:52:30 result=================== 525 passed, 1 warning in 522.29s (0:08:42) ==================
+finished
