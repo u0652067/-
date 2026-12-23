@@ -4,7 +4,7 @@
 param([string]$Commit = 'origin/main')
 . "$PSScriptRoot\_common.ps1"
 Assert-Docker
-Test-Native git fetch -q origin | Out-Null
+if ((Test-Native git fetch -q origin) -ne 0) { throw "git fetch origin failed: origin/main may be stale, refusing to build a release image from it." }
 $full = (& git rev-parse "$Commit^{commit}").Trim()
 if ($LASTEXITCODE -ne 0) { throw "Unknown commit $Commit" }
 if ((Test-Native git merge-base --is-ancestor $full origin/main) -ne 0) { throw "$full is not on origin/main: only main commits become release images." }
