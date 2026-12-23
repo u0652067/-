@@ -75,6 +75,19 @@ services:
     depends_on: { db: { condition: service_healthy } }
     restart: unless-stopped
 
+  # Website (PHASE 5): `docker compose --profile web up -d web`. AQT_WEB_IMAGE: an immutable aqt-web:main-<commit>
+  # tag. Talks to the api service only; the simulation controls need AQT_API_WRITE_TOKEN in .env (unset = read-only).
+  web:
+    image: ${AQT_WEB_IMAGE:-aqt-web:unset}
+    profiles: ["web"]
+    environment:
+      AQT_API_URL: http://api:8000
+      TZ: Asia/Taipei
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on: [api]
+    logging: *logging
+    restart: unless-stopped
+
   # Full historical backfill: `scripts\backfill.ps1 start`. Resumable; restarts itself after a crash
   # or a reboot until it completes, then exits 0 and stays stopped.
   backfill:

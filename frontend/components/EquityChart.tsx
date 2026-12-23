@@ -15,6 +15,7 @@ export function EquityChart({ points }: { points: Point[] }) {
       layout: { background: { color: "transparent" }, textColor: "#475569" },
       grid: { vertLines: { color: "#eef2f7" }, horzLines: { color: "#eef2f7" } },
       timeScale: { borderColor: "#e2e8f0" }, rightPriceScale: { borderColor: "#e2e8f0" },
+      localization: { locale: "zh-TW", priceFormatter: (v: number) => Math.round(v).toLocaleString("zh-TW") },
     });
     const s = chart.addSeries(LineSeries, { color: "#2563eb", lineWidth: 2 });
     s.setData(points.map((p) => ({ time: String(p.date).slice(0, 10), value: Number(p.total_equity) })));

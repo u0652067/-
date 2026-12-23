@@ -1,0 +1,6 @@
+node_modules
+.next
+screenshots
+test-results
+playwright-report
+e2e

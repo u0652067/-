@@ -154,3 +154,5 @@
 - 2026-10-31（上午）：新雲端環境仍封鎖 www.twse.com.tw、www.tpex.org.tw、isin.twse.com.tw、openapi.twse.com.tw、mopsov.twse.com.tw、mis.twse.com.tw（proxy 403，WebFetch 亦無法解析）。基準測試 75 passed。需在環境 Network access 的 Allowed domains 加入上述 6 個網域才能做真實驗收；GitHub push 403，需安裝 Claude GitHub App。
 - 2026-10-30：選 APScheduler 而非 Celery：單機、無 Redis、狀態在 PostgreSQL 足以重啟恢復。
 - 2026-10-30：KD 採台灣慣用 1/3 平滑、起始 50；MACD 用收盤價（非 DI 價）。
+7. [x] PHASE 5 網站（驗收：`autopilot/PHASE5_acceptance_report.md`）：`frontend/` 7 頁＋`aqt/api/web.py`；Playwright 23 過。正式部署需使用者核准。
+8. [ ] PHASE 6 自主學習：每日／每週／每月檢討、研究提案、版本循環、過度擬合檢查。

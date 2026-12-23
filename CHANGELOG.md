@@ -1,5 +1,18 @@
 # CHANGELOG
 
+## [0.10.0] — 2026-12-24 — PHASE 5：網站
+- 後端 `aqt/api/web.py`：
+  - 帳戶設定讀寫與歷史、開啟／暫停／恢復模擬帳戶、`/api/dashboard`、`/api/strategies`、`/api/research`。
+  - 寫入需 `AQT_API_WRITE_TOKEN`（未設定一律拒絕）。只能開 SIMULATION 帳戶，沒有券商路徑。
+- 網站 `frontend/`（Next.js 16 + TypeScript）：
+  - 7 頁：總覽、模擬交易、持倉與績效、策略中心、AI 學習中心、選股掃描、設定。
+  - 有桌機與手機版。只顯示 API 資料，沒有資料顯示「尚無資料」，每頁標示模擬與非即時。
+  - `/api/*` 在執行時轉發到 `AQT_API_URL`。
+- 部署設定：`frontend/Dockerfile`（基底映像固定 digest，依 lockfile 安裝）；docker-compose 新增 `web` 服務（profile `web`，只綁 127.0.0.1）。
+- 測試：
+  - 後端新增 8 個，全套 296 passed。
+  - Playwright 端到端 23 個 passed：桌機＋手機，對真後端加 SYNTHETIC 資料庫（`tests/test_web_e2e_seed.py`）。
+
 ## [0.9.0] — 2026-12-24 — PHASE 4-2～4-5：分數驗證、評分策略、Claude 決策摘要、端到端
 - 4-2：每日掃描分數 `score_tech_v1` 加入因子研究（`factors.factor_table`，預設研究清單），沿用分位報酬、IC、Holm 多重檢定；研究裡的分數與掃描存下的分數完全相同（測試比對）。
 - 4-3：新策略 `score_rank_v1`（掃描分數前 N 名、等權、每週調整），回測與模擬帳戶都能跑；它只是候選，正式帳戶仍需晉級到 WF_REVIEWED 以上才會交易。

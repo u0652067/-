@@ -6,7 +6,10 @@ import type { Dashboard } from "@/lib/types";
 import { Card, Empty, Stat, State, Table } from "@/components/ui";
 import { EquityChart, type Point } from "@/components/EquityChart";
 
-const REGIME: Record<string, string> = { BULL_TREND: "多頭趨勢", BEAR_TREND: "空頭趨勢", RANGE: "盤整", HIGH_VOL: "高波動" };
+const REGIME: Record<string, string> = {
+  BULL_HIGH_VOL: "多頭・高波動", BULL_LOW_VOL: "多頭・低波動", BEAR_HIGH_VOL: "空頭・高波動", BEAR_LOW_VOL: "空頭・低波動",
+  UNKNOWN: "資料不足（大盤歷史未滿 200 日）",
+};
 
 export default function DashboardPage() {
   const d = useApi<Dashboard>("/api/dashboard");
