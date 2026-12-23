@@ -16,6 +16,7 @@
 7. [x] PHASE 5 網站（驗收：`autopilot/PHASE5_acceptance_report.md`）：`frontend/` 7 頁＋`aqt/api/web.py`；Playwright 23 過。正式部署需使用者核准。
 8. [x] PHASE 6 自主學習：每日／每週／每月檢討、研究提案、版本循環、過度擬合檢查。
 9. [x] 回測引擎加入停損／移動停利與市場環境濾網，讓風控類研究提案也能自動檢驗（引擎 2.1.0）。
+10. [~] PHASE 7 長期穩定（驗收：`autopilot/PHASE7_acceptance_report.md`）：雲端混沌測試與 39 日連續運作測試 ✅、唯讀 `sim-audit` ✅；**正式環境連續 20 個交易日無人工介入：待部署（需使用者核准）**。
 
 ## 部署安全修正（`claude/deploy-safety`，待審）
 - [x] migration 不再由 start、compose up、重開機或服務重啟執行；版本不符時拒絕（`schema_guard.py`、`migrate.ps1`）

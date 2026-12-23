@@ -66,6 +66,7 @@ def job_late_datasets():
         if not expected_trading_day(s, today):
             return
     pipeline.run_daily_update(engine, today, compute_indicators=True)
+    _scan_day(engine, today)   # a day whose 17:45 update failed gets its scan once the data is complete
 
 
 def job_fundamentals():
@@ -83,17 +84,25 @@ def job_calendar():
         j.result["rows"] = pipeline.sync_calendar(engine, y) + pipeline.sync_calendar(engine, y + 1)
 
 
-def job_scan():
-    """PHASE 4: market regime + technical scores of the tradable universe (after the daily update)."""
+def _scan_day(engine, today: date) -> None:
+    """A scan is stored once per day and never rewritten, so it only runs on a day whose data update finished
+    SUCCESS; on a day whose quotes failed it waits for the 22:15 re-run instead of freezing incomplete scores."""
     from aqt.scan.run import scan
-    engine = get_engine()
-    today = datetime.now(TPE).date()
+    from aqt.sim.jobs import _data_ready
     with session_scope(engine) as s:
         if not expected_trading_day(s, today):
+            return
+        if not _data_ready(s, today):
+            log_event(engine, "WARN", "scan", f"{today}: daily update not SUCCESS yet, scan waits")
             return
     with job_run(engine, "scan", {"date": str(today)}) as j:
         with session_scope(engine) as s:
             j.result.update(scan(s, today))
+
+
+def job_scan():
+    """PHASE 4: market regime + technical scores of the tradable universe (after the daily update)."""
+    _scan_day(get_engine(), datetime.now(TPE).date())
 
 
 def job_sim_daily():
