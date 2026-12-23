@@ -150,13 +150,10 @@ def run_cycle(s: Session, proposal_id: int, code: str, variants: list[dict], pla
             "dsr_trials": len(trial_sharpes)}
 
 
-# ------------------------------------------------------------------ which proposals the backtest can test today
-STEPS = {"top_n": [3, 5, 10, 15, 20], "lookback": [5, 10, 20, 40, 60]}
-UNSUPPORTED = {
-    "STOP_WHIPSAW": "回測引擎尚未模擬停損／停利規則（只有模擬帳戶有），先補上引擎功能才能檢驗",
-    "GAVE_BACK": "回測引擎尚未模擬移動停利規則，先補上引擎功能才能檢驗",
-    "REGIME_LOSS": "策略尚無市場環境濾網參數，先新增參數才能檢驗",
-}
+# ------------------------------------------------------------------ which proposals the backtest can test
+STEPS = {"top_n": [3, 5, 10, 15, 20], "lookback": [5, 10, 20, 40, 60],
+         "stop_loss_pct": [0.05, 0.07, 0.10, 0.14, 0.20], "trailing_stop_pct": [0.05, 0.08, 0.12, 0.16, 0.20]}
+UNSUPPORTED = {"REGIME_LOSS": "提案沒有記下是哪一種市場環境，無法設定濾網"}
 
 
 def pattern_of(p: ResearchProposal) -> str | None:
@@ -164,19 +161,42 @@ def pattern_of(p: ResearchProposal) -> str | None:
     return w[1:w.index("]")] if w.startswith("[") and "]" in w else None
 
 
-def variants_for(pattern: str, base: dict) -> list[dict]:
-    """Parameter variants a proposal is tested with; empty when the backtest cannot express it yet."""
+def _wider(values: list, current) -> list:
+    return [x for x in values if current is None or x > float(current)][:3]
+
+
+def variants_for(pattern: str, base: dict, facts: dict | None = None) -> list[dict]:
+    """Parameter variants a proposal is tested with (the account's own rules are in base); empty when the
+    backtest cannot express the proposal."""
+    facts = facts or {}
     if pattern == "NO_EDGE":
         return [{**base, "top_n": n} for n in STEPS["top_n"] if n != base.get("top_n")][:3]
     if pattern == "EARLY_ADVERSE" and "lookback" in base:
         return [{**base, "lookback": n} for n in STEPS["lookback"] if n != base.get("lookback")][:3]
+    if pattern == "STOP_WHIPSAW":      # stopped out, then the price recovered: test wider stops
+        return [{**base, "stop_loss_pct": x} for x in _wider(STEPS["stop_loss_pct"], base.get("stop_loss_pct"))]
+    if pattern == "GAVE_BACK":         # gains given back before the exit: test trailing stops
+        cur = base.get("trailing_stop_pct")
+        return [{**base, "trailing_stop_pct": x} for x in STEPS["trailing_stop_pct"] if cur is None or x < float(cur)][:3]
+    if pattern == "REGIME_LOSS" and facts.get("regime") and facts["regime"] != "UNKNOWN":
+        avoid = sorted(set(base.get("avoid_regimes") or []) | {facts["regime"]})
+        return [{**base, "avoid_regimes": avoid}]   # no new positions while that regime is in force
     return []
+
+
+def _facts(s: Session, p: ResearchProposal) -> dict:
+    from aqt.models import Review
+    rev = s.get(Review, p.origin_review_id) if p.origin_review_id else None
+    for x in ((rev.findings or {}).get("proposals") or []) if rev else []:
+        if "[" + str(x.get("pattern")) + "] " in (p.weakness or "") and x.get("weakness") == p.weakness:
+            return x.get("facts") or {}
+    return {}
 
 
 def evolve_proposal(s: Session, proposal_id: int, code: str, base: dict, plan: EvaluationPlan) -> dict:
     p = s.get(ResearchProposal, proposal_id)
     pat = pattern_of(p)
-    vs = variants_for(pat, base) if pat else []
+    vs = variants_for(pat, base, _facts(s, p)) if pat else []
     if not vs:
         why = UNSUPPORTED.get(pat, "這個提案沒有可自動檢驗的參數變體")
         p.conclusion = f"尚未檢驗：{why}。提案維持 OPEN。"
@@ -206,9 +226,21 @@ def evolve_pending(s: Session, end, years: int = 5, limit: int = 1) -> list[dict
             continue
         acct_plan = plan_row.value or {}
         from aqt.research.strategies import make
-        base = {**make(acct_plan["strategy"]).params, **(acct_plan.get("params") or {})}
+        base = {**make(acct_plan["strategy"]).params, **(acct_plan.get("params") or {}), **_account_rules(s, aid)}
         ep = EvaluationPlan(start=str(end - timedelta(days=365 * years)), end=str(end))
         r = evolve_proposal(s, p.id, acct_plan["strategy"], base, ep)
         tested += 0 if r.get("skipped") else 1      # an untestable proposal gets its reason and does not use a slot
         out.append(r)
     return out
+
+
+def _account_rules(s: Session, account_id: int) -> dict:
+    """The simulated account's exit rules, so the backtest of a variant trades like the account does."""
+    from aqt.models import AccountSettings
+    from aqt.sim.settings import from_row
+    row = s.get(AccountSettings, account_id)
+    if row is None:
+        return {}
+    st = from_row(row)
+    return {"stop_loss_pct": float(st.stop_loss_pct),
+            **({"trailing_stop_pct": float(st.trailing_stop_pct)} if st.trailing_stop_pct is not None else {})}

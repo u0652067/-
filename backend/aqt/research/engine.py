@@ -130,6 +130,7 @@ class Position:
     sold_value: Decimal = Decimal(0)
     untradable_since: date | None = None
     untradable_days: int = 0
+    peak_close: Decimal | None = None  # highest close since entry (trailing stop)
 
 
 @dataclass
@@ -201,6 +202,16 @@ def check_readiness(session: Session, allow_fundamentals: bool = False, end: dat
     return r
 
 
+def risk_exit(stop_loss: Decimal | None, trail: Decimal | None, avg_cost: Decimal, close: Decimal,
+              peak_close: Decimal | None) -> str | None:
+    """STOP before TRAIL, the same order and comparisons as aqt.sim.risk.exit_signal (tested against it)."""
+    if stop_loss is not None and close <= avg_cost * (1 - stop_loss):
+        return "STOP"
+    if trail is not None and peak_close is not None and peak_close > avg_cost and close <= peak_close * (1 - trail):
+        return "TRAIL"
+    return None
+
+
 class Backtester:
     def __init__(self, session: Session, strategy: Strategy, config: BacktestConfig,
                  initial_state: PortfolioState | None = None):
@@ -216,6 +227,15 @@ class Backtester:
         self.equity_curve, self.trades, self.fills, self.rejections = [], [], [], []
         self.untradable_log: list[dict] = []
         self._types: dict[int, str] = {}
+        # optional risk rules, part of the strategy's immutable params (and so of every version hash). Same rules
+        # as a simulated account (aqt.sim.risk.exit_signal): decided on the d close, sold at the next open.
+        prm = strategy.params
+        self.stop_loss = Decimal(str(prm["stop_loss_pct"])) if prm.get("stop_loss_pct") is not None else None
+        self.trail = Decimal(str(prm["trailing_stop_pct"])) if prm.get("trailing_stop_pct") is not None else None
+        self.avoid_regimes = tuple(prm.get("avoid_regimes") or ())
+        for name, v in (("stop_loss_pct", self.stop_loss), ("trailing_stop_pct", self.trail)):
+            if v is not None and not Decimal(0) < v < Decimal(1):
+                raise ValueError(f"{name} must be between 0 and 1")
 
     # ------------------------------------------------------------------ data helpers (engine-only)
     def _days(self) -> list[date]:
@@ -369,6 +389,7 @@ class Backtester:
             b, p = bars.get(sid), self.pos[sid]
             if b is not None and b.close is not None:
                 self.last_close[sid] = b.close
+                p.peak_close = b.close if p.peak_close is None else max(p.peak_close, b.close)
                 if p.untradable_since is not None:
                     self.untradable_log.append({"sid": sid, "from": str(p.untradable_since), "to": str(d),
                                                 "days": p.untradable_days, "resolved": True})
@@ -381,14 +402,40 @@ class Backtester:
         eq = self.cash + mv
         self.equity_curve.append([str(d), float(eq), float(self.cash), float(mv / eq) if eq else 0.0])
 
-    def _rebalance(self, d: date, targets: dict[int, float], view: DataView) -> None:
+    def _risk_exits(self, d: date) -> None:
+        """Stop-loss / trailing stop on the d close (only closes up to d), sell everything at the next open."""
+        if self.stop_loss is None and self.trail is None:
+            return
+        exiting = {o.sid for o in self.pending if o.side == "SELL" and o.reason in ("STOP", "TRAIL")}
+        for sid in sorted(self.pos):
+            p = self.pos[sid]
+            close = self.last_close.get(sid)
+            if sid in exiting or p.shares <= 0 or close is None or p.untradable_since == d:
+                continue
+            avg = p.cost / Decimal(str(p.shares))  # incl. entry costs, like a simulated account's avg_cost
+            why = risk_exit(self.stop_loss, self.trail, avg, close, p.peak_close)
+            if why:
+                self.pending = [o for o in self.pending if o.sid != sid]  # the exit replaces any other order
+                self.pending.append(Order(sid, "SELL", p.shares, d, why))
+
+    def _regime_blocked(self, view: DataView) -> str | None:
+        if not self.avoid_regimes:
+            return None
+        from aqt.scan.run import market_regime  # same label a simulated decision records
+        label = market_regime(view)["regime"]
+        return label if label in self.avoid_regimes else None
+
+    def _rebalance(self, d: date, targets: dict[int, float], view: DataView, no_buys: str | None = None) -> None:
         # the universe is only needed when something may be bought (building it is the costly query)
         eligible = set(view.universe().eligible) if any(w > 0 for w in targets.values()) else set()
         equity = Decimal(str(self.equity_curve[-1][1]))
         closes = {sid: b.close for sid, b in self._bars(set(targets) | set(self.pos), d).items()
                   if b.close is not None}
         self.pending = [o for o in self.pending if o.side == "SELL" and o.reason != "rebalance"]
+        exiting = {o.sid for o in self.pending}
         for sid in sorted(set(self.pos) | set(targets)):
+            if sid in exiting:  # a risk exit or a retried sell is already on its way out
+                continue
             cur = self.pos[sid].shares if sid in self.pos else 0.0
             w = targets.get(sid, 0.0)
             if w > 0 and sid not in eligible and cur <= 0:
@@ -407,7 +454,10 @@ class Backtester:
                     self.pending.append(Order(sid, "SELL", sell, d))
             elif want > cur and sid in eligible:
                 buy = self.cm.round_lots(want - cur)
-                if buy > 0:
+                if buy > 0 and no_buys:
+                    self.rejections.append({"date": str(d), "sid": sid, "side": "BUY", "shares": buy,
+                                            "reason": "regime_filter", "regime": no_buys})
+                elif buy > 0:
                     self.pending.append(Order(sid, "BUY", buy, d))
 
     def _evaluation(self, end: date) -> dict:
@@ -434,12 +484,14 @@ class Backtester:
             self._mark(d)
             # the last day of the final window has no next open; a CARRY window fills in the next one
             can_fill_later = d != days[-1] or self.cfg.terminal == "CARRY"
+            if can_fill_later:
+                self._risk_exits(d)
             if self.strategy.is_decision_day(d, prev) and can_fill_later:
                 view = DataView(self.s, d, self.cfg.decision_time, self.cfg.allow_fundamentals, self.cfg.markets,
                                 self.cfg.universe_cache, self.cfg.min_avg_turnover_twd, self.cfg.min_price_twd)
                 targets = self.strategy.target_weights(view, {k: v.shares for k, v in self.pos.items()})
                 if targets is not None:
-                    self._rebalance(d, targets, view)
+                    self._rebalance(d, targets, view, self._regime_blocked(view))
                     self.rebalance_days.append(str(d))
             prev = d
         self.last_trading_day = prev

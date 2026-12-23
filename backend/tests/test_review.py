@@ -247,27 +247,42 @@ def test_cycle_can_promote_through_every_gate_when_the_rules_allow(engine, marke
 def test_risk_rule_proposals_are_left_open_with_the_reason(engine, market, research_ready):
     from aqt.models import ResearchProposal
     from aqt.review import evolve
-    pid = _proposal(engine, "STOP_WHIPSAW")
+    pid = _proposal(engine, "REGIME_LOSS")   # no review facts -> which regime is unknown
     with session_scope(engine) as s:
         out = evolve.evolve_proposal(s, pid, "ma_trend_momentum", {"top_n": 5, "lookback": 10, "rebalance": "week"},
                                      _plan(market))
         p = s.get(ResearchProposal, pid)
-        assert out["skipped"] and p.status == "OPEN" and "停損" in p.conclusion
+        assert out["skipped"] and p.status == "OPEN" and "市場環境" in p.conclusion
 
 
-def test_scheduled_evolve_reads_the_account_plan_and_records_why_it_skips(engine, market, traded, research_ready):
+def test_risk_proposals_become_stop_and_trailing_variants_of_the_account_rules():
+    from aqt.review.evolve import variants_for
+    base = {"top_n": 5, "stop_loss_pct": 0.07}
+    assert [v["stop_loss_pct"] for v in variants_for("STOP_WHIPSAW", base)] == [0.10, 0.14, 0.20]
+    assert all(v["top_n"] == 5 for v in variants_for("STOP_WHIPSAW", base))      # only the rule under test moves
+    assert [v["trailing_stop_pct"] for v in variants_for("GAVE_BACK", base)] == [0.05, 0.08, 0.12]
+    assert variants_for("REGIME_LOSS", base, {"regime": "BEAR_HIGH_VOL"}) == [{**base, "avoid_regimes": ["BEAR_HIGH_VOL"]}]
+    assert variants_for("REGIME_LOSS", base, {"regime": "UNKNOWN"}) == []
+
+
+def test_scheduled_evolve_tests_a_stop_proposal_with_the_account_rules(engine, market, traded, research_ready):
     from aqt.models import ResearchProposal, StrategyVersion
     from aqt.review import period as rp
-    from aqt.review.evolve import evolve_pending
+    from aqt.review.evolve import evolve_pending, pattern_of
     m = market
     with session_scope(engine) as s:
         rp.review_period(s, traded, "MONTHLY", m.dates[61], m.dates[-1])
-        out = evolve_pending(s, m.dates[-1], limit=1)
-        assert out and all(r.get("skipped") for r in out)                      # SYNTHETIC run raises risk patterns
-        props = s.scalars(select(ResearchProposal)).all()
-        assert all(p.status == "OPEN" and p.conclusion.startswith("尚未檢驗") for p in props)
-        assert s.scalars(select(StrategyVersion)).all() == []
-        assert evolve_pending(s, m.dates[-1]) == []                             # already explained, not re-tried
+        out = evolve_pending(s, m.dates[-1], years=1, limit=1)
+        tested = [r for r in out if not r.get("skipped")]
+        assert len(tested) == 1                                                 # STOP_WHIPSAW from the SYNTHETIC run
+        p = s.get(ResearchProposal, tested[0]["proposal_id"])
+        assert pattern_of(p) == "STOP_WHIPSAW" and p.status in ("ACCEPTED", "REJECTED") and p.conclusion
+        versions = s.scalars(select(StrategyVersion)).all()
+        assert sorted(v.params["stop_loss_pct"] for v in versions) == [0.05, 0.07, 0.10]   # wider than its 2% stop
+        for r in out:
+            if r.get("skipped"):
+                q = s.get(ResearchProposal, r["proposal_id"])
+                assert q.status == "OPEN" and q.conclusion.startswith("尚未檢驗")
 
 
 def test_full_learning_loop_end_to_end(engine, market, traded, research_ready, monkeypatch):
@@ -290,12 +305,12 @@ def test_full_learning_loop_end_to_end(engine, market, traded, research_ready, m
                              plan="SYNTHETIC: test top_n variants", origin_review_id=rev_id)
         s.add(p)
         s.flush()
-        res = evolve.evolve_pending(s, m.dates[-1], years=1, limit=1)
+        res = evolve.evolve_pending(s, m.dates[-1], years=1, limit=5)
         tested = [r for r in res if not r.get("skipped")]
-        assert len(tested) == 1 and tested[0]["proposal_id"] == p.id
-        assert tested[0]["status"] in ("ACCEPTED", "REJECTED") and p.conclusion
+        mine = [r for r in tested if r["proposal_id"] == p.id]
+        assert len(mine) == 1 and mine[0]["status"] in ("ACCEPTED", "REJECTED") and p.conclusion
         versions = s.scalars(select(StrategyVersion)).all()
-        assert len(versions) == len(tested[0]["results"]) >= 1
+        assert len(versions) == sum(len(r["results"]) for r in tested) >= 1
         for v in versions:                                                      # every version has a full trail
             assert s.scalars(select(StrategyStageChange).where(
                 StrategyStageChange.strategy_version_id == v.id)).first() is not None

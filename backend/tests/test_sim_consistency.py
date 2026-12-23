@@ -66,3 +66,20 @@ def test_every_simulated_execution_matches_the_backtest_engine(engine, market):
                                                                                  D(f.commission), D(f.tax))
             checked += 1
     assert checked >= 10
+
+
+def test_backtest_risk_exits_decide_exactly_like_a_simulated_account():
+    """The research engine's stop / trailing rule and the account's exit_signal agree on every case of a grid
+    (no take-profit, which strategies do not have)."""
+    from itertools import product
+    from aqt.research.engine import risk_exit
+    from aqt.sim.risk import exit_signal
+    prices = [D(x) for x in ("90", "92.9", "93", "93.1", "100", "100.2", "108", "110", "119.9", "120", "125")]
+    for stop, trail in product(("0.02", "0.07", "0.10"), (None, "0.05", "0.10")):
+        st = resolve("BALANCED", stop_loss_pct=stop, take_profit_pct=None, trailing_stop_pct=trail)
+        for avg, close, peak in product((D("100"), D("100.1425")), prices, prices):
+            if peak < close:
+                continue
+            want = exit_signal(st, avg, close, peak)
+            got = risk_exit(D(stop), D(trail) if trail else None, avg, close, peak)
+            assert got == want, (stop, trail, avg, close, peak)
