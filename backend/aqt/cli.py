@@ -138,6 +138,8 @@ def main(argv=None) -> None:
     so.add_argument("--start", type=_d, default=None, help="first simulated day (default: today)")
     sr = sub.add_parser("sim-run", help="PHASE 3: run pending simulated days of every RUNNING account")
     sr.add_argument("--date", type=_d, default=None)
+    sc = sub.add_parser("scan", help="PHASE 4: market regime + technical scores for one day")
+    sc.add_argument("--date", type=_d, default=None)
     sub.add_parser("sim-status", help="PHASE 3: simulated accounts, cash, positions and latest equity")
     sub.add_parser("scheduler", help="run the background scheduler (blocking)")
     a = sub.add_parser("api")
@@ -342,6 +344,12 @@ def main(argv=None) -> None:
         from aqt.data.pit import TPE as _TPE
         from aqt.sim.jobs import run_pending
         out = run_pending(engine, args.date or _dt.now(_TPE).date())
+    elif args.cmd == "scan":
+        from datetime import datetime as _dt
+        from aqt.data.pit import TPE as _TPE
+        from aqt.scan.run import scan
+        with session_scope(engine) as s:
+            out = scan(s, args.date or _dt.now(_TPE).date())
     elif args.cmd == "sim-status":
         from aqt.sim.report import status
         with session_scope(engine) as s:

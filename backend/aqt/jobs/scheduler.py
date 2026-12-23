@@ -83,6 +83,19 @@ def job_calendar():
         j.result["rows"] = pipeline.sync_calendar(engine, y) + pipeline.sync_calendar(engine, y + 1)
 
 
+def job_scan():
+    """PHASE 4: market regime + technical scores of the tradable universe (after the daily update)."""
+    from aqt.scan.run import scan
+    engine = get_engine()
+    today = datetime.now(TPE).date()
+    with session_scope(engine) as s:
+        if not expected_trading_day(s, today):
+            return
+    with job_run(engine, "scan", {"date": str(today)}) as j:
+        with session_scope(engine) as s:
+            j.result.update(scan(s, today))
+
+
 def job_sim_daily():
     """PHASE 3: simulated accounts decide on today's close and fill yesterday's orders at today's open."""
     from aqt.sim.jobs import run_pending
@@ -98,6 +111,8 @@ def build_scheduler() -> BlockingScheduler:
     cron = dict(day_of_week="mon-fri")
     sched.add_job(job_securities, CronTrigger(hour=7, minute=40, **cron), id="securities", coalesce=True)
     sched.add_job(job_daily_eod, CronTrigger(hour=17, minute=45, **cron), id="daily_eod", coalesce=True,
+                  misfire_grace_time=3600 * 6)
+    sched.add_job(job_scan, CronTrigger(hour=18, minute=10, **cron), id="scan", coalesce=True,
                   misfire_grace_time=3600 * 6)
     sched.add_job(job_sim_daily, CronTrigger(hour=18, minute=30, **cron), id="sim_daily", coalesce=True,
                   misfire_grace_time=3600 * 6)

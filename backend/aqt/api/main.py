@@ -229,3 +229,22 @@ def sim_trades(account_id: int, s: Session = Depends(db)):
             "closed_trades": [dict(id=t.id, security_id=t.security_id, entry_time=t.entry_time, exit_time=t.exit_time,
                                    quantity=t.quantity, net_pnl=t.net_pnl, return_pct=t.return_pct,
                                    exit_reason=t.exit_reason, holding_days=t.holding_days) for t in closed]}
+
+
+# ------------------------------------------------------------------ PHASE 4: market scan (read-only)
+@app.get("/api/scan/latest")
+def scan_latest(limit: int = Query(50, le=2000), s: Session = Depends(db)):
+    from aqt.models import MarketRegime, ScanRun, StockScore
+    run = s.scalar(select(ScanRun).order_by(ScanRun.scan_date.desc(), ScanRun.id.desc()).limit(1))
+    if run is None:
+        return {"data": [], "note": "no scan yet"}
+    reg = s.get(MarketRegime, run.scan_date)
+    rows = s.execute(select(StockScore, Security.code, Security.name, Security.market)
+                     .join(Security, Security.id == StockScore.security_id)
+                     .where(StockScore.scan_run_id == run.id).order_by(StockScore.rank).limit(limit)).all()
+    return {"scan_date": run.scan_date, "data_cutoff_at": run.data_cutoff_at, "scoring_version": run.scoring_version,
+            "regime": reg.regime if reg else None, "universe_count": run.universe_count,
+            "exclusions": run.exclusions,
+            "note": "Score = ranking tool from technical data only; not a probability of profit.",
+            "data": [dict(rank=x.rank, code=code, name=name, market=mkt, total=x.total, trend=x.trend,
+                          momentum=x.momentum, volume=x.volume, risk=x.risk) for x, code, name, mkt in rows]}
