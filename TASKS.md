@@ -13,6 +13,8 @@
    策略決定（Claude 依建議採用）：正式模擬帳戶只交易晉級到 `WF_REVIEWED` 以上的策略，沒有就每日記錄觀望；另開「機制測試帳戶」跑基準策略，標記不是策略證據。
 
 6. [x] PHASE 4（設計：`autopilot/PHASE4_design.md`，驗收：`autopilot/PHASE4_acceptance_report.md`）：4-1 市場環境＋技術評分（`aqt/scan/`，18:10）；4-2 分數驗證（`score_tech_v1` 進因子研究）；4-3 評分策略 `score_rank_v1`（候選，需晉級）；4-4 Claude 每日決策摘要（`aqt/ai/summary.py`，每日預算、`llm_calls`）；4-5 端到端測試。正式環境部署需使用者核准。
+7. [x] PHASE 5 網站（驗收：`autopilot/PHASE5_acceptance_report.md`）：`frontend/` 7 頁＋`aqt/api/web.py`；Playwright 23 過。正式部署需使用者核准。
+8. [ ] PHASE 6 自主學習：每日／每週／每月檢討、研究提案、版本循環、過度擬合檢查。
 
 ## 部署安全修正（`claude/deploy-safety`，待審）
 - [x] migration 不再由 start、compose up、重開機或服務重啟執行；版本不符時拒絕（`schema_guard.py`、`migrate.ps1`）
@@ -154,5 +156,3 @@
 - 2026-10-31（上午）：新雲端環境仍封鎖 www.twse.com.tw、www.tpex.org.tw、isin.twse.com.tw、openapi.twse.com.tw、mopsov.twse.com.tw、mis.twse.com.tw（proxy 403，WebFetch 亦無法解析）。基準測試 75 passed。需在環境 Network access 的 Allowed domains 加入上述 6 個網域才能做真實驗收；GitHub push 403，需安裝 Claude GitHub App。
 - 2026-10-30：選 APScheduler 而非 Celery：單機、無 Redis、狀態在 PostgreSQL 足以重啟恢復。
 - 2026-10-30：KD 採台灣慣用 1/3 平滑、起始 50；MACD 用收盤價（非 DI 價）。
-7. [x] PHASE 5 網站（驗收：`autopilot/PHASE5_acceptance_report.md`）：`frontend/` 7 頁＋`aqt/api/web.py`；Playwright 23 過。正式部署需使用者核准。
-8. [ ] PHASE 6 自主學習：每日／每週／每月檢討、研究提案、版本循環、過度擬合檢查。
