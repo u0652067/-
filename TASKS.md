@@ -1,6 +1,23 @@
 # TASKS（進度追蹤 — 每次收工更新）
 
 最後更新：2026-11-05｜目前階段：**PHASE 2 研究登錄計畫第一次執行完成，待審；正式庫維持 0003；不得開始 PHASE 3**｜測試：154 passed（研究分支）
+最後更新：2026-11-05｜目前階段：**PHASE 2 回測骨架已合併 main；部署安全修正 PR 待審；正式庫維持 0003，migration 未授權**｜測試：153 passed（本機 Docker）
+
+## 部署安全修正（`claude/deploy-safety`，待審）
+- [x] migration 不再由 start、compose up、重開機或服務重啟執行；版本不符時拒絕（`schema_guard.py`、`migrate.ps1`）
+- [x] 正式映像不可變：`aqt-backend:main-<commit>`（`build-release.ps1`），compose 正式服務無 `build:`
+- [x] 回復政策：有紀錄後只能從備份還原；`rollback-check` 把關；文件列出 downgrade 會遺失的稽核資料
+- [x] 全部資料表筆數與內容比對（`table-audit`、`table-compare`、`backup.ps1 -Verify`）
+- [x] 隔離沙箱演練：完整複本，migration、API、scheduler、補抓用 main `cbd07ba` 映像；防護與回復用 PR 映像（`evidence/2026-11-05_deploy_safety_rehearsal/`）
+- [ ] 使用者審查並合併本 PR
+- [ ] 合併後建立含防護的 main 映像，於沙箱重跑防護步驟
+- [ ] 使用者授權後才套用 0004／0005（`evidence/MIGRATION_PLAN_0004_0005.md`）
+- [x] 查明 job 2065 實際結果：DATA_COMPLETE（`evidence/2026-11-05_job_2065_reconciliation/`）
+- [x] **暫行檔案證據完成**：唯讀查核、逐列比對 8,838 列、雜湊鏈 `reconciliation_ledger.jsonl`（不會讓 integrity-check 放行）
+- [ ] **正式資料庫 reconciliation 尚未授權**：核准 0005a 後才寫入 job 2065 的事件（正式庫目前尚無此紀錄）
+- [ ] `save_issues` 每次重跑都新增相同品質問題（全庫 63 筆重複），另案處理
+- [ ] PR #8 的 0006 改接在 0005a 之後
+- [ ] 法人、融資券、估值的 `available_at` 是規則時間，修訂值可能晚於它；使用這些資料前要先處理
 
 ## PHASE 1 條件式驗收 — 狀態說明
 「條件式」= 程式與部署流程完成、真實來源在本機（台灣家用 IP）驗證可用，但下列資料缺口尚未補齊或尚無官方來源。缺口補齊並經使用者驗收前，**不得進入 PHASE 2**。
@@ -112,7 +129,7 @@
 - [x] 2026-11-04 第二輪審查修正（4 項）：known_at 明確化、品質問題 effective_at＋NEEDS_RERUN、再平衡排程跨視窗、基準市場範圍
 - [ ] 阻擋中的品質問題改判為不阻擋時，歷史股票池會跟著解除（目前只標 NEEDS_RERUN，未保留解除時間）
 - [ ] 驗證可用的全市場總報酬基準（例如寶島股價報酬指數的涵蓋範圍）
-- [ ] migration 0004、0005 尚未套用到正式資料庫（待使用者驗收 PHASE 2）
+- [ ] migration 0004、0005 尚未套用到正式資料庫（等部署安全修正 PR 與使用者授權）
 - [ ] G9 官方下市事件（目前：無法交易持股凍結並標示不可用）
 
 ## PHASE 3–7 ⏳

@@ -1,14 +1,14 @@
 """PHASE 2 research: append-only factor / score predictive-power studies
 
 Revision ID: 0006
-Revises: 0005
+Revises: 0005a (chain 0005 -> 0005a -> 0006; a single alembic head)
 """
 import sqlalchemy as sa
 from alembic import op
 from sqlalchemy.dialects.postgresql import JSONB
 
 revision = "0006"
-down_revision = "0005"
+down_revision = "0005a"
 branch_labels = None
 depends_on = None
 

@@ -13,6 +13,39 @@ cd backend && python -m pytest -q        # 全部
 python -m pytest -q tests/test_pipeline.py -k safe_mode
 ```
 
+## 殘留工作對帳（2026-11-05，`test_reconciliation.py` 27 項；全套 180 passed）
+| 測試 | 驗證 |
+|---|---|
+| 程序被砍後工作維持 RUNNING，擋住該窗；紀錄後放行，`job_runs` 列不變 | 不偽裝結案 |
+| 證據涵蓋 8 組資料，且驗證本身不寫入 | 唯讀 |
+| 改動一列、缺一組資料 → `DATA_INCOMPLETE`，不放行 | 依證據判定 |
+| `job_reconciliations` 的 UPDATE、DELETE、TRUNCATE 都被拒絕 | 只能新增 |
+| 非 RUNNING、未逾時、無理由都拒絕 | 防止誤用 |
+| 已對帳的日期又出現新殘留工作 → 仍是缺口 | 只認該工作 |
+| `technical_ready_through` 停在第一個問題日之前；其他缺口時為 None | 截止日邏輯 |
+| 檢查截止日往後移，不取消較早視窗；超過已檢查視窗拒絕（回歸） | fail closed |
+| 排程遭部署中斷 → 殘留 RUNNING → 資料完整但未對帳：含該日的回測不可用，紀錄後才可用 | 端到端 |
+| 輸出寫入範圍、重複、遺漏；少一列即 DATA_INCOMPLETE | 查核內容 |
+| 逐列結果涵蓋每一列並含兩邊雜湊 | 比對可追溯 |
+| ledger 偵測修改、刪除、調換；壞掉的鏈拒絕續寫 | 雜湊鏈 |
+| 只有 ledger、沒有資料庫紀錄時不放行 | 不把檔案當正式紀錄 |
+| 同一份證據不能記錄兩次；不完整的證據不放行 | 資料表限制 |
+| 重複 entry_id、不合法狀態與結果 | ledger 規則 |
+| 對帳不改任何可用時間；18:00 決策讀不到 19:00 的價格，也不受 20:00 才知道的品質問題影響 | known_at |
+
+## 部署安全修正（2026-11-05，`test_schema_guard.py` 15 項；全套 153 passed）
+| 測試 | 驗證 |
+|---|---|
+| 版本相符通過，0003／0004 或空資料庫拒絕且不變更版本 | 不會靜默升級 |
+| `scheduler`、`api`、`update-daily`、`sync-securities`、`backtest` 在舊版本都拒絕啟動 | 守門覆蓋服務與資料庫指令 |
+| `init-db` 沒有 `--apply-migrations` 就拒絕 | migration 必須明確 |
+| 無紀錄時允許 downgrade；人工品質問題或回測紀錄存在時拒絕 | 回復政策 |
+| `table-audit` 涵蓋全部資料表，一個欄位值改變就偵測到 | 不只比筆數 |
+| 新增欄位／新表後仍以舊欄位比較 | 升級前後可比 |
+| `/api/health` 顯示 commit 與 schema | 部署狀態可見 |
+
+**只在演練驗證、無單元測試**：PowerShell 腳本（`start`、`migrate`、`restore`、`backup`、`build-release`）與 compose 設定。演練曾抓到單元測試抓不到的腳本錯誤，所以腳本改動後必須重跑沙箱演練。
+
 ## PHASE 1 缺口修正（2026-11-02，`test_gap_fixes.py` 10 項）
 2026-11-03 Docker：**107 passed**。
 | 測試 | 驗證內容 |

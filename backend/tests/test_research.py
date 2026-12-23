@@ -29,7 +29,7 @@ from aqt.research.registry import EvaluationPlan, register_candidate, registry_l
 from aqt.research.strategies import make
 
 READY = {"technical_backtest_ready": True, "fundamental_backtest_ready": False, "coverage_complete": True,
-         "quality_status": "REVIEWED_WITH_EXCLUSIONS"}
+         "quality_status": "REVIEWED_WITH_EXCLUSIONS", "window": "2019-01-01..2099-12-31"}
 PLAN = EvaluationPlan(start="2024-01-01", end="2024-12-31", grid=((("top_n", 3),),))
 PARAMS = {"top_n": 3, "lookback": 10, "rebalance": "week"}
 

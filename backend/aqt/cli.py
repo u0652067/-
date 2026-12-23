@@ -35,10 +35,42 @@ def _sigterm_as_exit() -> None:
     signal.signal(signal.SIGTERM, handler)
 
 
+def _require_schema_unless_offline(cmd: str) -> None:
+    """Every database command refuses to run on a schema this build was not made for."""
+    if cmd in ("health-check", "check-sources"):  # these never touch the database
+        return
+    from aqt.db import get_engine
+    from aqt.schema_guard import SchemaMismatch, require_schema
+    try:
+        require_schema(get_engine())
+    except SchemaMismatch as e:
+        logging.getLogger("aqt").error(str(e))
+        raise SystemExit(str(e)) from None
+
+
 def main(argv=None) -> None:
     p = argparse.ArgumentParser(prog="aqt")
     sub = p.add_subparsers(dest="cmd", required=True)
-    sub.add_parser("init-db", help="apply all migrations")
+    db = sub.add_parser("init-db", help="apply all migrations (explicit: use scripts\\migrate.ps1)")
+    db.add_argument("--apply-migrations", action="store_true", help="required: migrations never run implicitly")
+    sub.add_parser("schema-status", help="database schema vs what this build expects")
+    sub.add_parser("rollback-check", help="may alembic downgrade be used? (only before any audit record exists)")
+    ta = sub.add_parser("table-audit", help="row count + content hash of every table")
+    ta.add_argument("--out", required=True)
+    ta.add_argument("--columns-from", help="earlier audit: hash the columns it listed")
+    rj = sub.add_parser("reconcile-job", help="verify a stuck daily_update; --record appends the audit event")
+    rj.add_argument("--job-id", type=int, required=True)
+    rj.add_argument("--out", help="write the evidence JSON here")
+    rj.add_argument("--record", action="store_true", help="append to job_reconciliations (needs the schema)")
+    rj.add_argument("--reason", default="")
+    rj.add_argument("--by", default="")
+    rj.add_argument("--rows-out", help="write the row-by-row comparison as CSV")
+    rj.add_argument("--ledger", help="append an interim entry to this hash-chained file (never affects readiness)")
+    lv = sub.add_parser("reconcile-ledger-verify", help="check the hash chain of an interim ledger file")
+    lv.add_argument("path")
+    tc = sub.add_parser("table-compare", help="compare two table-audit files")
+    tc.add_argument("before")
+    tc.add_argument("after")
     u = sub.add_parser("update-daily", help="run the EOD pipeline for one date (default: today)")
     u.add_argument("--date", type=_d)
     b = sub.add_parser("backfill", help="date-by-date historical backfill")
@@ -104,10 +136,73 @@ def main(argv=None) -> None:
     _sigterm_as_exit()
 
     if args.cmd == "init-db":
+        if not args.apply_migrations:
+            raise SystemExit("init-db refused: pass --apply-migrations (migrations never run implicitly)")
         from alembic import command
         from alembic.config import Config
         command.upgrade(Config("alembic.ini"), "head")
         return
+    if args.cmd == "table-compare":
+        from aqt.table_audit import main_compare
+        out = main_compare(args.before, args.after)
+        print(json.dumps(out, ensure_ascii=False, indent=2))
+        raise SystemExit(0 if out["identical"] else 1)
+    if args.cmd == "reconcile-ledger-verify":
+        from aqt.data.reconcile import ledger_verify
+        out = ledger_verify(args.path)
+        print(json.dumps(out, ensure_ascii=False, indent=2))
+        raise SystemExit(0 if out["ok"] else 5)
+    if args.cmd == "reconcile-job" and not args.record:  # read-only: works on any schema
+        import csv
+        import hashlib
+
+        from aqt.data.reconcile import ledger_append, verify_daily_job
+        from aqt.db import get_engine
+        from aqt.data.reconcile import NotReconcilable
+        try:
+            out = verify_daily_job(get_engine(), args.job_id)
+        except NotReconcilable as e:
+            raise SystemExit(f"reconcile-job refused: {e}") from None
+        rows = out.pop("rows")
+        if args.rows_out:
+            with open(args.rows_out, "w", newline="", encoding="utf-8") as fh:
+                w = csv.DictWriter(fh, fieldnames=list(rows[0]))
+                w.writeheader()
+                w.writerows(rows)
+        text_out = json.dumps(out, ensure_ascii=False, indent=1, default=str)
+        if args.out:
+            with open(args.out, "w", encoding="utf-8", newline="\n") as fh:
+                fh.write(text_out)
+        if args.ledger:
+            sha = hashlib.sha256(text_out.encode()).hexdigest()
+            e = ledger_append(args.ledger, out, sha, args.reason, args.by, os.environ.get("AQT_BUILD_COMMIT", "unknown"))
+            print(json.dumps({"ledger_entry": e["entry_id"], "entry_sha256": e["entry_sha256"]}))
+        print(json.dumps({k: out[k] for k in ("job_run_id", "data_date", "rows_compared", "rows_matching", "rows_sha256",
+                                              "written_scope", "checks", "outcome")},
+                         ensure_ascii=False, indent=2, default=str))
+        return
+    if args.cmd in ("schema-status", "rollback-check", "table-audit"):
+        from aqt import schema_guard, table_audit
+        from aqt.db import get_engine
+        engine = get_engine()
+        if args.cmd == "schema-status":
+            out = schema_guard.schema_status(engine)
+            print(json.dumps(out, ensure_ascii=False, indent=2))
+            raise SystemExit(0 if out["match"] else 3)
+        if args.cmd == "rollback-check":
+            out = schema_guard.rollback_check(engine)
+            print(json.dumps(out, ensure_ascii=False, indent=2))
+            raise SystemExit(0 if out["downgrade_allowed"] else 4)
+        ref = None
+        if args.columns_from:
+            with open(args.columns_from, encoding="utf-8") as fh:
+                ref = json.load(fh)
+        out = table_audit.audit_tables(engine, ref)
+        with open(args.out, "w", encoding="utf-8") as fh:
+            json.dump(out, fh, ensure_ascii=False, indent=1, default=str)
+        print(json.dumps({t: v["rows"] for t, v in out.items()}, indent=0))
+        return
+    _require_schema_unless_offline(args.cmd)
     if args.cmd == "scheduler":
         from aqt.jobs.scheduler import main as sched_main
         sched_main()
@@ -221,6 +316,12 @@ def main(argv=None) -> None:
         from aqt.research.registry import registry_listing
         with session_scope(engine) as s:
             out = registry_listing(s)
+    elif args.cmd == "reconcile-job":
+        from aqt.data.reconcile import NotReconcilable, record
+        try:
+            out = record(engine, args.job_id, args.reason, args.by)
+        except NotReconcilable as e:  # explicit refusal (already reconciled, not stuck, no reason ...): exit code 2, nothing written
+            raise SystemExit(f"reconcile-job refused: {e}") from None
     elif args.cmd == "integrity-check":
         from aqt.data.integrity import run_integrity_check
         out = run_integrity_check(engine, args.start, args.end, args.out)
