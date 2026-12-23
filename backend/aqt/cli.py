@@ -140,6 +140,9 @@ def main(argv=None) -> None:
     sr.add_argument("--date", type=_d, default=None)
     sc = sub.add_parser("scan", help="PHASE 4: market regime + technical scores for one day")
     sc.add_argument("--date", type=_d, default=None)
+    ev = sub.add_parser("evolve", help="PHASE 6: test OPEN research proposals through every promotion gate")
+    ev.add_argument("--end", type=_d, default=None)
+    ev.add_argument("--limit", type=int, default=1)
     sub.add_parser("sim-status", help="PHASE 3: simulated accounts, cash, positions and latest equity")
     sub.add_parser("scheduler", help="run the background scheduler (blocking)")
     a = sub.add_parser("api")
@@ -350,6 +353,13 @@ def main(argv=None) -> None:
         from aqt.scan.run import scan
         with session_scope(engine) as s:
             out = scan(s, args.date or _dt.now(_TPE).date())
+    elif args.cmd == "evolve":
+        from datetime import datetime as _dt
+        from aqt.data.pit import TPE as _TPE
+        from aqt.review.evolve import evolve_pending
+        with session_scope(engine) as s:
+            out = evolve_pending(s, args.end or _dt.now(_TPE).date(), limit=args.limit)
+        print(json.dumps(out, ensure_ascii=False, indent=2, default=str))
     elif args.cmd == "sim-status":
         from aqt.sim.report import status
         with session_scope(engine) as s:

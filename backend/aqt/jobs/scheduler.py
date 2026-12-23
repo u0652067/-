@@ -102,6 +102,14 @@ def job_sim_daily():
     run_pending(get_engine(), datetime.now(TPE).date())
 
 
+def job_evolve():
+    """PHASE 6: Saturday morning, test one OPEN research proposal (backtests only, never an account change)."""
+    from aqt.review.evolve import evolve_pending
+    with job_run(get_engine(), "evolve") as j:
+        with session_scope(get_engine()) as s:
+            j.result["proposals"] = evolve_pending(s, datetime.now(TPE).date())
+
+
 def job_heartbeat():
     log_event(get_engine(), "INFO", "scheduler", "heartbeat")
 
@@ -114,6 +122,8 @@ def build_scheduler() -> BlockingScheduler:
                   misfire_grace_time=3600 * 6)
     sched.add_job(job_scan, CronTrigger(hour=18, minute=10, **cron), id="scan", coalesce=True,
                   misfire_grace_time=3600 * 6)
+    sched.add_job(job_evolve, CronTrigger(day_of_week="sat", hour=9, minute=0), id="evolve", coalesce=True,
+                  max_instances=1)
     sched.add_job(job_sim_daily, CronTrigger(hour=18, minute=30, **cron), id="sim_daily", coalesce=True,
                   misfire_grace_time=3600 * 6)
     sched.add_job(job_late_datasets, CronTrigger(hour=22, minute=15, **cron), id="late_datasets", coalesce=True,

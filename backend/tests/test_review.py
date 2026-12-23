@@ -154,3 +154,117 @@ def test_period_ends_on_the_last_trading_day_of_a_week_and_month(engine, market)
             all(p == "MONTHLY" for p, _, _ in period_ends(s, [d for d in m.dates if d.weekday() == 1][0]))
         last_jan = max(d for d in m.dates if d.month == 1)
         assert ("MONTHLY", date(2024, 1, 1), date(2024, 1, 31)) in period_ends(s, last_jan)
+
+
+# ------------------------------------------------------------------ 6-3 version cycle and overfitting checks
+def test_deflated_sharpe_penalises_many_trials_and_neighbours_move_one_step():
+    import random
+    from aqt.review.evolve import deflated_sharpe, neighbours
+    rnd = random.Random(7)
+    rets = [0.001 + rnd.gauss(0, 0.01) for _ in range(500)]
+    one = deflated_sharpe(rets, [0.1])["dsr"]
+    many = deflated_sharpe(rets, [rnd.gauss(0, 0.05) for _ in range(50)])["dsr"]
+    assert 0 <= many < one <= 1                                                 # more trials -> less credible
+    assert deflated_sharpe([0.0, 0.0, 0.0], [0.1])["dsr"] is None
+    nb = neighbours({"top_n": 5, "lookback": 10}, {"top_n": [3, 5, 10], "lookback": [5, 10, 20]})
+    assert {"top_n": 3, "lookback": 10} in nb and {"top_n": 5, "lookback": 20} in nb and len(nb) == 4
+
+
+def _proposal(engine, pattern="NO_EDGE"):
+    from aqt.models import ResearchProposal
+    with session_scope(engine) as s:
+        p = ResearchProposal(weakness=f"[{pattern}] SYNTHETIC weakness", hypothesis="SYNTHETIC hypothesis",
+                             plan="SYNTHETIC plan")
+        s.add(p)
+        s.flush()
+        return p.id
+
+
+def _plan(m):
+    from aqt.research.registry import EvaluationPlan
+    # starts once 60 days of history exist (the strategies' look-back), like the other research tests
+    return EvaluationPlan(start=str(m.dates[55]), end=str(m.dates[-1]), train_days=12, test_days=6)
+
+
+@pytest.fixture()
+def research_ready(engine):
+    from aqt.jobs.runtime import set_state
+    set_state(engine, "data_readiness", {"technical_backtest_ready": True, "fundamental_backtest_ready": False,
+                                         "coverage_complete": True, "quality_status": "REVIEWED_WITH_EXCLUSIONS",
+                                         "window": "2019-01-01..2099-12-31"})
+
+
+def test_cycle_stops_at_the_first_failed_gate_and_logs_it(engine, market, research_ready):
+    """Real gates (100 trades, 3 years ...): a short SYNTHETIC history fails the in-sample gate, so nothing is
+    promoted, the proposal is REJECTED and every failure is in the stage log."""
+    from aqt.models import ResearchProposal, StrategyStageChange, StrategyVersion
+    from aqt.review import evolve
+    pid = _proposal(engine)
+    with session_scope(engine) as s:
+        out = evolve.evolve_proposal(s, pid, "ma_trend_momentum", {"top_n": 5, "lookback": 10, "rebalance": "week"},
+                                     _plan(market))
+        assert out["status"] == "REJECTED" and len(out["results"]) == 3
+        for r in out["results"]:
+            assert r["BACKTESTED"]["passed"] is False and "OOS_REVIEWED" not in r
+            v = s.get(StrategyVersion, r["strategy_version_id"])
+            assert v.stage == "CANDIDATE"
+            log = s.scalars(select(StrategyStageChange.reason).where(
+                StrategyStageChange.strategy_version_id == v.id).order_by(StrategyStageChange.id)).all()
+            assert log[0] == "registered before evaluation" and log[-1].startswith("gate NOT met")
+        assert "沒有版本通過" in s.get(ResearchProposal, pid).conclusion
+
+
+def test_cycle_can_promote_through_every_gate_when_the_rules_allow(engine, market, research_ready, monkeypatch):
+    from aqt.models import ResearchProposal, StrategyStageChange, StrategyVersion
+    from aqt.research import promotion as pr
+    from aqt.review import evolve
+    for stage in pr.RULES:   # SYNTHETIC history is short: loosen size rules only, to exercise the whole path
+        monkeypatch.setitem(pr.RULES[stage], "min_trades", 1)
+        monkeypatch.setitem(pr.RULES[stage], "min_years", 0.0)
+        monkeypatch.setitem(pr.RULES[stage], "min_sharpe", -99.0)
+        monkeypatch.setitem(pr.RULES[stage], "min_excess_return", None)   # SYNTHETIC index too short for it
+    monkeypatch.setitem(pr.RULES["WF_REVIEWED"], "min_windows", 1)
+    monkeypatch.setitem(pr.RULES["WF_REVIEWED"], "min_positive_window_share", 0.0)
+    monkeypatch.setitem(evolve.OVERFIT, "min_dsr", 0.0)
+    monkeypatch.setitem(evolve.OVERFIT, "min_stable_share", 0.0)
+    pid = _proposal(engine)
+    with session_scope(engine) as s:
+        out = evolve.evolve_proposal(s, pid, "ma_trend_momentum", {"top_n": 5, "lookback": 10, "rebalance": "week"},
+                                     _plan(market))
+        assert out["status"] == "ACCEPTED" and out["dsr_trials"] == 3
+        r = out["results"][0]
+        assert r["BACKTESTED"]["passed"] and r["OOS_REVIEWED"]["passed"] and r["WF_REVIEWED"]["passed"]
+        assert r["overfitting"]["deflated_sharpe"]["trials"] == 3 and r["overfitting"]["neighbours"]
+        v = s.get(StrategyVersion, r["strategy_version_id"])
+        assert v.stage == "WF_REVIEWED"
+        reasons = s.scalars(select(StrategyStageChange.reason).where(
+            StrategyStageChange.strategy_version_id == v.id).order_by(StrategyStageChange.id)).all()
+        assert "overfitting check met" in reasons
+        p = s.get(ResearchProposal, pid)
+        assert p.candidate_version_id == v.id and "操作者指定" in p.conclusion
+
+
+def test_risk_rule_proposals_are_left_open_with_the_reason(engine, market, research_ready):
+    from aqt.models import ResearchProposal
+    from aqt.review import evolve
+    pid = _proposal(engine, "STOP_WHIPSAW")
+    with session_scope(engine) as s:
+        out = evolve.evolve_proposal(s, pid, "ma_trend_momentum", {"top_n": 5, "lookback": 10, "rebalance": "week"},
+                                     _plan(market))
+        p = s.get(ResearchProposal, pid)
+        assert out["skipped"] and p.status == "OPEN" and "停損" in p.conclusion
+
+
+def test_scheduled_evolve_reads_the_account_plan_and_records_why_it_skips(engine, market, traded, research_ready):
+    from aqt.models import ResearchProposal, StrategyVersion
+    from aqt.review import period as rp
+    from aqt.review.evolve import evolve_pending
+    m = market
+    with session_scope(engine) as s:
+        rp.review_period(s, traded, "MONTHLY", m.dates[61], m.dates[-1])
+        out = evolve_pending(s, m.dates[-1], limit=1)
+        assert out and all(r.get("skipped") for r in out)                      # SYNTHETIC run raises risk patterns
+        props = s.scalars(select(ResearchProposal)).all()
+        assert all(p.status == "OPEN" and p.conclusion.startswith("尚未檢驗") for p in props)
+        assert s.scalars(select(StrategyVersion)).all() == []
+        assert evolve_pending(s, m.dates[-1]) == []                             # already explained, not re-tried
