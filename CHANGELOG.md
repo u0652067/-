@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## [0.3.3a] — 2026-12-23 — 正式映像可重現（分支 `claude/deploy-safety`，待審）
+- Dockerfile 以 digest 固定 `python:3.12-slim`，只用 `requirements.lock`（41 個套件，各附 sha256）以 `--require-hashes` 安裝；保留 `AQT_BUILD_COMMIT` 標籤。lock 與 digest 取自本機分支 `claude/pit-institutional`（已在您電腦上用同一映像跑過測試）。
+- `build-release.ps1`：`git fetch origin` 失敗時停止，不再用可能過時的 origin/main 建映像。
+- 新增 `tests/test_release_pins.py`（3 個靜態檢查）。測試 156 passed。雲端沒有 Docker，映像沒有在這裡實際建置。
+
 ## [0.3.3] — 2026-11-05 — 部署安全修正（分支 `claude/deploy-safety`，待審）
 - PR #6 已合併，main `cbd07ba`。正式庫維持 0003，正式容器未重啟或重建。
 - migration 只能經 `scripts\migrate.ps1`：需要 `-IHaveApproval` 與通過驗證的備份；`migrate` 服務移到 profile；`init-db` 需 `--apply-migrations`。
