@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## [0.9.0] — 2026-12-24 — PHASE 4-2～4-5：分數驗證、評分策略、Claude 決策摘要、端到端
+- 4-2：每日掃描分數 `score_tech_v1` 加入因子研究（`factors.factor_table`，預設研究清單），沿用分位報酬、IC、Holm 多重檢定；研究裡的分數與掃描存下的分數完全相同（測試比對）。
+- 4-3：新策略 `score_rank_v1`（掃描分數前 N 名、等權、每週調整），回測與模擬帳戶都能跑；它只是候選，正式帳戶仍需晉級到 WF_REVIEWED 以上才會交易。
+- 4-4：`aqt/ai/summary.py` 每日決策摘要：Claude 只把程式已做好的決策改寫成繁體中文短文，不做、不改決策。每次呼叫寫入 `llm_calls`（模型、token、成本、狀態），呼叫前檢查每日預算 `AQT_LLM_DAILY_BUDGET_USD`（預設 1 美元）；沒有金鑰、超過預算、呼叫失敗或被拒時改存程式產生的摘要並寫明原因。存成只能新增的 `reviews`，每帳戶每天一筆；排程在模擬交易日後自動寫，摘要失敗不影響模擬。唯讀 API `/api/sim/accounts/{id}/summaries`。
+- 依賴：新增 `anthropic==2.25.0`（官方 SDK）及其相依套件，`requirements.lock` 附 CPython 3.12 linux/amd64 wheel 雜湊。預設模型 `claude-opus-5-6`（`AQT_LLM_MODEL` 可改；此模型需要 30 天資料保留）。
+- 4-5：端到端測試：掃描 → 評分策略收盤決策 → 隔天開盤成交 → 摘要 → 唯讀 API，全走排程路徑。
+- 測試：新增 8 個（測試不呼叫真的 API）。
+
 ## [0.8.0] — 2026-12-24 — PHASE 4-1：市場環境與技術評分掃描
 - `aqt/scan/score.py`：趨勢、動能（20 日報酬）、量能（5 日／20 日量比）、風險（20 日波動，越穩越高）各為橫斷面分位 0～100，加權成總分，同分依代號排序。只用技術面；財報、法人欄位留空（資料未就緒）。
 - `aqt/scan/run.py`：每日掃描可交易股票池，寫入 `scan_runs`（排除原因計數）、`stock_scores`、`market_regimes`；同一天只算一次；只用 18:00 前公開的資料（DataView）。
