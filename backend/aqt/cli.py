@@ -128,6 +128,17 @@ def main(argv=None) -> None:
     fs.add_argument("--markets", default="TWSE,TPEX")
     fs.add_argument("--group", default="technical_v1")
     sub.add_parser("research-registry", help="PHASE 2: registered candidates and their review stage")
+    so = sub.add_parser("sim-open", help="PHASE 3: open a SIMULATED account (never a real one)")
+    so.add_argument("--name", required=True)
+    so.add_argument("--capital", type=float, required=True)
+    so.add_argument("--risk-level", default="BALANCED", choices=["CONSERVATIVE", "BALANCED", "AGGRESSIVE"])
+    so.add_argument("--purpose", default="OFFICIAL", choices=["OFFICIAL", "MECHANISM_TEST"])
+    so.add_argument("--strategy", default="ma_trend_momentum")
+    so.add_argument("--strategy-version-id", type=int, default=None)
+    so.add_argument("--start", type=_d, default=None, help="first simulated day (default: today)")
+    sr = sub.add_parser("sim-run", help="PHASE 3: run pending simulated days of every RUNNING account")
+    sr.add_argument("--date", type=_d, default=None)
+    sub.add_parser("sim-status", help="PHASE 3: simulated accounts, cash, positions and latest equity")
     sub.add_parser("scheduler", help="run the background scheduler (blocking)")
     a = sub.add_parser("api")
     a.add_argument("--port", type=int, default=8000)
@@ -312,6 +323,29 @@ def main(argv=None) -> None:
             with open(path, "w", encoding="utf-8") as fh:
                 json.dump(out, fh, ensure_ascii=False, indent=1, default=str)
             out = {"saved_to": path, "multiple_testing": mt, "study_ids": ids}
+    elif args.cmd == "sim-open":
+        from datetime import datetime as _dt
+        from datetime import time as _t
+        from decimal import Decimal as _D
+        from aqt.data.pit import TPE as _TPE
+        from aqt.sim import daily as simd
+        from aqt.sim import ledger as siml
+        from aqt.sim.settings import resolve
+        start = args.start or _dt.now(_TPE).date()
+        with session_scope(engine) as s:
+            aid = siml.open_account(s, args.name, _D(str(args.capital)), resolve(args.risk_level),
+                                    _dt.combine(start, _t(9), tzinfo=_TPE))
+            simd.set_plan(s, aid, simd.AccountPlan(args.purpose, args.strategy, {}, args.strategy_version_id))
+        out = {"account_id": aid, "mode": "SIMULATION", "purpose": args.purpose, "strategy": args.strategy}
+    elif args.cmd == "sim-run":
+        from datetime import datetime as _dt
+        from aqt.data.pit import TPE as _TPE
+        from aqt.sim.jobs import run_pending
+        out = run_pending(engine, args.date or _dt.now(_TPE).date())
+    elif args.cmd == "sim-status":
+        from aqt.sim.report import status
+        with session_scope(engine) as s:
+            out = status(s)
     elif args.cmd == "research-registry":
         from aqt.research.registry import registry_listing
         with session_scope(engine) as s:

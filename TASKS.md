@@ -9,7 +9,7 @@
 2. [ ] 正式資料庫套用 0004 → 0005 → 0005a → 0006（需在使用者電腦上操作 Docker；先備份、避開 07:40／17:45／19:30／22:15）。**套用前，新 main 映像會因 schema 版本不符拒絕啟動；正在跑的舊容器不受影響。**
 3. [ ] 用正式庫暫存複本重跑 `research_run`，產生權益曲線／逐筆交易證據（PR #8 新增的匯出）。
 4. [ ] 法人防護分支 `claude/pit-institutional`（本機，未推送）整理成 PR；PHASE 3 不讀法人資料，不阻擋。
-5. [~] PHASE 3-1 風控與設定 ✅；3-2 委託成交 ✅（`aqt/sim/orders.py`）；3-3 現金帳／T+2／持倉 ✅（`aqt/sim/ledger.py`）。PHASE 3（設計：`autopilot/PHASE3_design.md`）：風控 → 委託成交 → 現金帳/T+2/持倉 → 每日排程 → 績效/API → 與回測一致性測試。
+5. [~] PHASE 3-1 風控與設定 ✅；3-2 委託成交 ✅（`aqt/sim/orders.py`）；3-3 現金帳／T+2／持倉 ✅（`aqt/sim/ledger.py`）；3-4 每日流程與排程 ✅（`daily.py`、`jobs.py`，18:30）；3-5 績效與唯讀 API ✅；3-6 與回測一致性 ✅。**待做：正式環境部署（套用 migration、建新映像、開帳戶），需要使用者電腦。**PHASE 3（設計：`autopilot/PHASE3_design.md`）：風控 → 委託成交 → 現金帳/T+2/持倉 → 每日排程 → 績效/API → 與回測一致性測試。
    策略決定（Claude 依建議採用）：正式模擬帳戶只交易晉級到 `WF_REVIEWED` 以上的策略，沒有就每日記錄觀望；另開「機制測試帳戶」跑基準策略，標記不是策略證據。
 
 ## 部署安全修正（`claude/deploy-safety`，待審）
