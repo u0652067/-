@@ -83,6 +83,12 @@ def job_calendar():
         j.result["rows"] = pipeline.sync_calendar(engine, y) + pipeline.sync_calendar(engine, y + 1)
 
 
+def job_sim_daily():
+    """PHASE 3: simulated accounts decide on today's close and fill yesterday's orders at today's open."""
+    from aqt.sim.jobs import run_pending
+    run_pending(get_engine(), datetime.now(TPE).date())
+
+
 def job_heartbeat():
     log_event(get_engine(), "INFO", "scheduler", "heartbeat")
 
@@ -92,6 +98,8 @@ def build_scheduler() -> BlockingScheduler:
     cron = dict(day_of_week="mon-fri")
     sched.add_job(job_securities, CronTrigger(hour=7, minute=40, **cron), id="securities", coalesce=True)
     sched.add_job(job_daily_eod, CronTrigger(hour=17, minute=45, **cron), id="daily_eod", coalesce=True,
+                  misfire_grace_time=3600 * 6)
+    sched.add_job(job_sim_daily, CronTrigger(hour=18, minute=30, **cron), id="sim_daily", coalesce=True,
                   misfire_grace_time=3600 * 6)
     sched.add_job(job_late_datasets, CronTrigger(hour=22, minute=15, **cron), id="late_datasets", coalesce=True,
                   misfire_grace_time=3600 * 6)
@@ -107,6 +115,11 @@ def main() -> None:
     engine = get_engine()
     log_event(engine, "INFO", "scheduler", "scheduler starting; running catch-up")
     catch_up(engine)
+    try:
+        from aqt.sim.jobs import run_pending
+        run_pending(engine, datetime.now(TPE).date())  # simulated days missed while the scheduler was down
+    except Exception as e:  # logged by job_run; the scheduler still starts
+        log.error("simulation catch-up failed: %s", e)
     build_scheduler().start()
 
 

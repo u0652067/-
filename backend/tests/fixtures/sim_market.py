@@ -19,7 +19,7 @@ def days(n=40):
     return out
 
 
-DAYS = days()
+DAYS = days(90)
 
 
 def make(engine, specs: dict[str, dict]) -> dict[str, int]:

@@ -167,3 +167,65 @@ def institutional(code: str, market: str | None = None, days: int = 60, s: Sessi
                      .order_by(InstitutionalTrade.trade_date.desc()).limit(days)).all()
     return {"code": sec.code, "data": [dict(date=r.trade_date, foreign_net=r.foreign_net, trust_net=r.trust_net,
                                             dealer_net=r.dealer_net, total_net=r.total_net) for r in rows]}
+
+
+# ------------------------------------------------------------------ PHASE 3: simulated accounts (read-only)
+SIM_NOTE = ("SIMULATION ONLY. Decisions after the close, fills at the next open from official end-of-day data "
+            "(not real-time quotes). All figures net of commission, tax and slippage.")
+
+
+def _account_or_404(s: Session, account_id: int):
+    from aqt.models import SimAccount
+    a = s.get(SimAccount, account_id)
+    if a is None:
+        raise HTTPException(404, f"unknown simulated account {account_id}")
+    return a
+
+
+@app.get("/api/sim/accounts")
+def sim_accounts(s: Session = Depends(db)):
+    from aqt.sim.report import status
+    return {"note": SIM_NOTE, "data": status(s)}
+
+
+@app.get("/api/sim/accounts/{account_id}/equity")
+def sim_equity(account_id: int, s: Session = Depends(db)):
+    from aqt.models import EquitySnapshot
+    _account_or_404(s, account_id)
+    rows = s.scalars(select(EquitySnapshot).where(EquitySnapshot.account_id == account_id)
+                     .order_by(EquitySnapshot.snap_date)).all()
+    return {"note": SIM_NOTE, "data": [dict(date=r.snap_date, cash=r.cash, market_value=r.market_value,
+                                            total_equity=r.total_equity, realized_pnl=r.realized_pnl,
+                                            unrealized_pnl=r.unrealized_pnl, drawdown_pct=r.drawdown_pct)
+                                       for r in rows]}
+
+
+@app.get("/api/sim/accounts/{account_id}/decisions")
+def sim_decisions(account_id: int, limit: int = Query(100, le=1000), s: Session = Depends(db)):
+    """Every decision with its reasoning and risk check, including refused and SKIP ones."""
+    from aqt.models import TradeDecision
+    _account_or_404(s, account_id)
+    rows = s.scalars(select(TradeDecision).where(TradeDecision.account_id == account_id)
+                     .order_by(TradeDecision.id.desc()).limit(limit)).all()
+    return {"note": SIM_NOTE, "data": [dict(id=r.id, decided_at=r.decided_at, action=r.action,
+                                            security_id=r.security_id, approved=r.approved, reasoning=r.reasoning,
+                                            risk_rule=(r.risk_check or {}).get("verdict", {}).get("rule"),
+                                            planned_stop=r.planned_stop, planned_target=r.planned_target,
+                                            row_hash=r.row_hash) for r in rows]}
+
+
+@app.get("/api/sim/accounts/{account_id}/trades")
+def sim_trades(account_id: int, s: Session = Depends(db)):
+    """Fills (every execution) and closed round trips (win rate counts only these)."""
+    from aqt.models import ClosedTrade, Fill
+    _account_or_404(s, account_id)
+    fills = s.scalars(select(Fill).where(Fill.account_id == account_id).order_by(Fill.id)).all()
+    closed = s.scalars(select(ClosedTrade).where(ClosedTrade.account_id == account_id).order_by(ClosedTrade.id)).all()
+    return {"note": SIM_NOTE,
+            "fills": [dict(id=f.id, time=f.fill_time, security_id=f.security_id, side=f.side, quantity=f.quantity,
+                           reference_price=f.reference_price, fill_price=f.fill_price, commission=f.commission,
+                           tax=f.tax, slippage_cost=f.slippage_cost, net_amount=f.net_amount,
+                           price_source=f.price_source, price_delay_seconds=f.price_delay_seconds) for f in fills],
+            "closed_trades": [dict(id=t.id, security_id=t.security_id, entry_time=t.entry_time, exit_time=t.exit_time,
+                                   quantity=t.quantity, net_pnl=t.net_pnl, return_pct=t.return_pct,
+                                   exit_reason=t.exit_reason, holding_days=t.holding_days) for t in closed]}
