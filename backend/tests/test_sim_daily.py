@@ -191,6 +191,6 @@ def test_read_only_api_shows_accounts_equity_decisions_and_trades(engine, market
         tr = c.get(f"/api/sim/accounts/{aid}/trades").json()
         assert tr["fills"] and all(f["price_source"] == "DAILY_OPEN" for f in tr["fills"])
         assert c.get("/api/sim/accounts/999999/equity").status_code == 404
-        assert c.post("/api/sim/accounts").status_code == 405            # read-only
+        assert c.post("/api/sim/accounts", json={"name": "x", "capital": "1"}).status_code == 403  # no write token
     finally:
         app.dependency_overrides.clear()
