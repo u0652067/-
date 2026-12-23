@@ -140,6 +140,8 @@ def main(argv=None) -> None:
     sr.add_argument("--date", type=_d, default=None)
     sc = sub.add_parser("scan", help="PHASE 4: market regime + technical scores for one day")
     sc.add_argument("--date", type=_d, default=None)
+    sa = sub.add_parser("sim-audit", help="PHASE 7: read-only check of hash chains, cash and positions of simulated accounts")
+    sa.add_argument("--account", type=int, default=None)
     ev = sub.add_parser("evolve", help="PHASE 6: test OPEN research proposals through every promotion gate")
     ev.add_argument("--end", type=_d, default=None)
     ev.add_argument("--limit", type=int, default=1)
@@ -353,13 +355,20 @@ def main(argv=None) -> None:
         from aqt.scan.run import scan
         with session_scope(engine) as s:
             out = scan(s, args.date or _dt.now(_TPE).date())
+    elif args.cmd == "sim-audit":
+        from sqlalchemy import select
+        from aqt.models import SimAccount
+        from aqt.sim.audit import verify_account, verify_chains
+        with session_scope(engine) as s:
+            ids = [args.account] if args.account else list(s.scalars(select(SimAccount.id).order_by(SimAccount.id)))
+            out = {"chains": verify_chains(s), "accounts": [verify_account(s, a) for a in ids]}
+        out["ok"] = all(c["ok"] for c in out["chains"].values()) and all(a["ok"] for a in out["accounts"])
     elif args.cmd == "evolve":
         from datetime import datetime as _dt
         from aqt.data.pit import TPE as _TPE
         from aqt.review.evolve import evolve_pending
         with session_scope(engine) as s:
             out = evolve_pending(s, args.end or _dt.now(_TPE).date(), limit=args.limit)
-        print(json.dumps(out, ensure_ascii=False, indent=2, default=str))
     elif args.cmd == "sim-status":
         from aqt.sim.report import status
         with session_scope(engine) as s:
@@ -378,6 +387,8 @@ def main(argv=None) -> None:
         from aqt.data.integrity import run_integrity_check
         out = run_integrity_check(engine, args.start, args.end, args.out)
     print(json.dumps(out, ensure_ascii=False, indent=2, default=str))
+    if args.cmd == "sim-audit" and not out["ok"]:
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":
