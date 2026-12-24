@@ -7,7 +7,7 @@ from datetime import date, datetime, time, timedelta
 from decimal import Decimal as D
 
 import pytest
-from sqlalchemy import select, text, update
+from sqlalchemy import func, select, text, update
 from sqlalchemy.exc import DBAPIError
 
 from aqt.data import pipeline
@@ -611,3 +611,72 @@ def _eligible_any(engine, m):
         for d in m.dates[61:]:
             out |= set(build_universe(s, d).eligible)
     return out
+
+
+# ------------------------------------------------------------------ 2.1: risk exits and regime filter (strategy params)
+def _run_p(engine, ids, schedule, extra, **kw):
+    with session_scope(engine) as s:
+        return run_backtest(s, Fixed(params={"ids": ids, **extra}, schedule=schedule), _cfg(**kw))
+
+
+def test_stop_loss_is_decided_on_the_close_and_sold_at_the_next_open(engine):
+    ids = _make(engine, {"1111": {70: (100.0, 92.0, 1_000_000), **{i: (92.0, 92.0, 1_000_000) for i in range(71, 80)}}})
+    res = _run_p(engine, ids, {65: {"1111": 0.5}}, {"stop_loss_pct": 0.07})
+    t = res.trades[0]
+    assert t["exit_reason"] == "STOP" and t["exit_date"] == str(DAYS[71]) and t["exit_price"] == 92.0
+    assert t["net_pnl"] < 0                                                       # the loss and its costs are kept
+    assert res.strategy["params"]["stop_loss_pct"] == 0.07
+    same = _run_p(engine, ids, {65: {"1111": 0.5}}, {})                         # no rule -> held to the end
+    assert same.trades[0]["exit_reason"] == "end_of_test_mark"
+
+
+def test_stop_never_fires_on_an_intraday_low_only(engine):
+    ids = _make(engine, {"1111": {}})
+    with session_scope(engine) as s:   # SYNTHETIC: low far below the stop, close above it
+        s.execute(update(DailyPrice).where(DailyPrice.trade_date == DAYS[70]).values(low=D("80")))
+    res = _run_p(engine, ids, {65: {"1111": 0.5}}, {"stop_loss_pct": 0.07})
+    assert res.trades[0]["exit_reason"] == "end_of_test_mark"
+
+
+def test_trailing_stop_uses_the_highest_close_since_entry(engine):
+    ids = _make(engine, {"1111": {68: (100.0, 110.0, 1_000_000), 69: (110.0, 120.0, 1_000_000),
+                                  70: (120.0, 115.0, 1_000_000), 71: (115.0, 108.0, 1_000_000),
+                                  **{i: (108.0, 108.0, 1_000_000) for i in range(72, 80)}}})
+    res = _run_p(engine, ids, {65: {"1111": 0.5}}, {"trailing_stop_pct": 0.10, "stop_loss_pct": 0.07})
+    t = res.trades[0]
+    assert t["exit_reason"] == "TRAIL" and t["exit_date"] == str(DAYS[72])
+
+
+def test_regime_filter_blocks_new_positions_and_records_each_refusal(engine):
+    ids = _make(engine, {"1111": {}})
+    res = _run_p(engine, ids, {65: {"1111": 0.5}}, {"avoid_regimes": ["UNKNOWN"]})   # no TAIEX rows -> UNKNOWN
+    assert res.trades == [] and not [f for f in res.fills if f["type"] == "BUY"]
+    rej = [r for r in res.rejections if r["reason"] == "regime_filter"]
+    assert rej and rej[0]["regime"] == "UNKNOWN"
+    assert _run_p(engine, ids, {65: {"1111": 0.5}}, {"avoid_regimes": ["BEAR_HIGH_VOL"]}).trades
+
+
+def test_risk_params_are_validated(engine):
+    ids = _make(engine, {"1111": {}})
+    for bad in ({"stop_loss_pct": 0}, {"stop_loss_pct": 1.5}, {"trailing_stop_pct": -0.1}):
+        with pytest.raises(ValueError):
+            _run_p(engine, ids, {65: {"1111": 0.5}}, bad)
+
+
+def test_rerunning_the_same_quality_checks_records_each_issue_once(engine):
+    from aqt.data.quality import Issue, save_issues
+    from aqt.models import DataQualityIssue
+    ids = _make(engine, {"2929": {}})
+    d = DAYS[10]
+    same = [Issue("move_exceeds_limit", "WARN", "daily_prices", ids["2929"], d, {"code": "2929", "move": "0.2000"}),
+            Issue("no_price_rows", "ERROR", "daily_prices", None, d, {"market": "TWSE"})]
+    with session_scope(engine) as s:
+        assert save_issues(s, same + same) == 2                                 # duplicates inside one run too
+    with session_scope(engine) as s:                                            # a later review adds its verdict
+        row = s.scalar(select(DataQualityIssue).where(DataQualityIssue.check_name == "move_exceeds_limit"))
+        row.detail = {**row.detail, "review": {"classification": "SYNTHETIC"}}
+    with session_scope(engine) as s:
+        assert save_issues(s, same) == 0                                        # re-run of the day: nothing new
+        changed = Issue("move_exceeds_limit", "WARN", "daily_prices", ids["2929"], d, {"code": "2929", "move": "0.3000"})
+        assert save_issues(s, [changed]) == 1                                   # a different finding is kept
+        assert s.scalar(select(func.count()).select_from(DataQualityIssue)) == 3

@@ -15,4 +15,4 @@ Backtest output is a research measurement. It never claims a strategy is effecti
 DISCLAIMER = ("研究用途的歷史模擬結果。回測績效不代表未來表現，不構成任何策略有效、可獲利或可交易的宣稱，"
               "亦非投資建議。Research-only historical simulation; not evidence that any strategy is effective, "
               "profitable or tradable.")
-ENGINE_VERSION = "2.0.0"
+ENGINE_VERSION = "2.1.0"  # 2.1: optional risk exits and regime filter (strategy params)

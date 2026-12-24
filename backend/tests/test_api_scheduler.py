@@ -65,4 +65,4 @@ def test_catch_up_after_downtime(engine, fetcher, synthetic_market):
 def test_scheduler_jobs_registered():
     sched = scheduler.build_scheduler()
     ids = {j.id for j in sched.get_jobs()}
-    assert {"daily_eod", "late_datasets", "fundamentals", "securities", "calendar", "heartbeat"} <= ids
+    assert {"daily_eod", "late_datasets", "fundamentals", "securities", "calendar", "heartbeat", "evolve"} <= ids

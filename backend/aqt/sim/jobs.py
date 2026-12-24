@@ -58,8 +58,15 @@ def run_pending(engine: Engine, today: date) -> list[dict]:
                 j.result.update(r)
                 try:  # report only, after the day's records are committed; never blocks the simulation
                     from aqt.ai.summary import summarize_day
+                    from aqt.review.daily import review_day
                     with session_scope(engine) as s:
                         j.result["summary"] = summarize_day(s, aid, d)
+                    with session_scope(engine) as s:
+                        j.result["review"] = review_day(s, aid, d)
+                    from aqt.review.period import period_ends, review_period
+                    with session_scope(engine) as s:
+                        for period, start, end in period_ends(s, d):
+                            j.result[period.lower()] = review_period(s, aid, period, start, end)
                 except Exception as e:  # noqa: BLE001
                     log.warning("summary for account %s %s not written: %s", aid, d, e)
                     j.result["summary"] = {"error": type(e).__name__}

@@ -66,6 +66,7 @@ def job_late_datasets():
         if not expected_trading_day(s, today):
             return
     pipeline.run_daily_update(engine, today, compute_indicators=True)
+    _scan_day(engine, today)   # a day whose 17:45 update failed gets its scan once the data is complete
 
 
 def job_fundamentals():
@@ -83,23 +84,40 @@ def job_calendar():
         j.result["rows"] = pipeline.sync_calendar(engine, y) + pipeline.sync_calendar(engine, y + 1)
 
 
-def job_scan():
-    """PHASE 4: market regime + technical scores of the tradable universe (after the daily update)."""
+def _scan_day(engine, today: date) -> None:
+    """A scan is stored once per day and never rewritten, so it only runs on a day whose data update finished
+    SUCCESS; on a day whose quotes failed it waits for the 22:15 re-run instead of freezing incomplete scores."""
     from aqt.scan.run import scan
-    engine = get_engine()
-    today = datetime.now(TPE).date()
+    from aqt.sim.jobs import _data_ready
     with session_scope(engine) as s:
         if not expected_trading_day(s, today):
+            return
+        if not _data_ready(s, today):
+            log_event(engine, "WARN", "scan", f"{today}: daily update not SUCCESS yet, scan waits")
             return
     with job_run(engine, "scan", {"date": str(today)}) as j:
         with session_scope(engine) as s:
             j.result.update(scan(s, today))
 
 
+def job_scan():
+    """PHASE 4: market regime + technical scores of the tradable universe (after the daily update)."""
+    _scan_day(get_engine(), datetime.now(TPE).date())
+
+
 def job_sim_daily():
     """PHASE 3: simulated accounts decide on today's close and fill yesterday's orders at today's open."""
     from aqt.sim.jobs import run_pending
     run_pending(get_engine(), datetime.now(TPE).date())
+
+
+def job_evolve():
+    """PHASE 6: Saturday morning, test one OPEN research proposal (backtests only, never an account change)."""
+    from aqt.db import research_engine
+    from aqt.review.evolve import evolve_pending
+    with job_run(get_engine(), "evolve") as j:
+        with session_scope(research_engine()) as s:  # the research login when configured, like the CLI
+            j.result["proposals"] = evolve_pending(s, datetime.now(TPE).date())
 
 
 def job_heartbeat():
@@ -114,6 +132,8 @@ def build_scheduler() -> BlockingScheduler:
                   misfire_grace_time=3600 * 6)
     sched.add_job(job_scan, CronTrigger(hour=18, minute=10, **cron), id="scan", coalesce=True,
                   misfire_grace_time=3600 * 6)
+    sched.add_job(job_evolve, CronTrigger(day_of_week="sat", hour=9, minute=0), id="evolve", coalesce=True,
+                  max_instances=1)
     sched.add_job(job_sim_daily, CronTrigger(hour=18, minute=30, **cron), id="sim_daily", coalesce=True,
                   misfire_grace_time=3600 * 6)
     sched.add_job(job_late_datasets, CronTrigger(hour=22, minute=15, **cron), id="late_datasets", coalesce=True,

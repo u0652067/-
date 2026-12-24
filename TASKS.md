@@ -13,6 +13,10 @@
    策略決定（Claude 依建議採用）：正式模擬帳戶只交易晉級到 `WF_REVIEWED` 以上的策略，沒有就每日記錄觀望；另開「機制測試帳戶」跑基準策略，標記不是策略證據。
 
 6. [x] PHASE 4（設計：`autopilot/PHASE4_design.md`，驗收：`autopilot/PHASE4_acceptance_report.md`）：4-1 市場環境＋技術評分（`aqt/scan/`，18:10）；4-2 分數驗證（`score_tech_v1` 進因子研究）；4-3 評分策略 `score_rank_v1`（候選，需晉級）；4-4 Claude 每日決策摘要（`aqt/ai/summary.py`，每日預算、`llm_calls`）；4-5 端到端測試。正式環境部署需使用者核准。
+7. [x] PHASE 5 網站（驗收：`autopilot/PHASE5_acceptance_report.md`）：`frontend/` 7 頁＋`aqt/api/web.py`；Playwright 23 過。正式部署需使用者核准。
+8. [x] PHASE 6 自主學習：每日／每週／每月檢討、研究提案、版本循環、過度擬合檢查。
+9. [x] 回測引擎加入停損／移動停利與市場環境濾網，讓風控類研究提案也能自動檢驗（引擎 2.1.0）。
+10. [~] PHASE 7 長期穩定（驗收：`autopilot/PHASE7_acceptance_report.md`）：雲端混沌測試與 39 日連續運作測試 ✅、唯讀 `sim-audit` ✅；**正式環境連續 20 個交易日無人工介入：待部署（需使用者核准）**。
 
 ## 部署安全修正（`claude/deploy-safety`，待審）
 - [x] migration 不再由 start、compose up、重開機或服務重啟執行；版本不符時拒絕（`schema_guard.py`、`migrate.ps1`）
@@ -26,7 +30,8 @@
 - [x] 查明 job 2065 實際結果：DATA_COMPLETE（`evidence/2026-11-05_job_2065_reconciliation/`）
 - [x] **暫行檔案證據完成**：唯讀查核、逐列比對 8,838 列、雜湊鏈 `reconciliation_ledger.jsonl`（不會讓 integrity-check 放行）
 - [ ] **正式資料庫 reconciliation 尚未授權**：核准 0005a 後才寫入 job 2065 的事件（正式庫目前尚無此紀錄）
-- [ ] `save_issues` 每次重跑都新增相同品質問題（全庫 63 筆重複），另案處理
+- [x] `save_issues` 每次重跑都新增相同品質問題：已修正，同一問題只記一次（phase5 分支）
+- [ ] 正式庫既有 63 筆重複品質問題的清理（需使用者核准）
 - [ ] PR #8 的 0006 改接在 0005a 之後
 - [ ] 法人、融資券、估值的 `available_at` 是規則時間，修訂值可能晚於它；使用這些資料前要先處理
 

@@ -36,6 +36,8 @@ class Settings(BaseSettings):
     # Claude writes reports only (PHASE 4 daily decision summary); never decides. Cost capped per TPE day.
     llm_model: str = "claude-opus-5-6"
     llm_daily_budget_usd: float = 1.0
+    # PHASE 5 website: bearer token for the simulation controls (open / settings / pause). Unset = writes refused.
+    api_write_token: str | None = None
 
     # Data-quality / liquidity thresholds used by the universe filter
     # universe thresholds are code constants (aqt.data.universe_rules): research parameters do not read the environment

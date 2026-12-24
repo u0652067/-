@@ -271,3 +271,9 @@ def scan_latest(limit: int = Query(50, le=2000), s: Session = Depends(db)):
             "note": "Score = ranking tool from technical data only; not a probability of profit.",
             "data": [dict(rank=x.rank, code=code, name=name, market=mkt, total=x.total, trend=x.trend,
                           momentum=x.momentum, volume=x.volume, risk=x.risk) for x, code, name, mkt in rows]}
+
+
+# ------------------------------------------------------------------ PHASE 5: website endpoints
+from aqt.api.web import router as _web_router  # noqa: E402
+
+app.include_router(_web_router)
