@@ -6,6 +6,7 @@ from decimal import Decimal
 from sqlalchemy import and_, func, select
 from sqlalchemy.orm import Session, aliased
 
+from aqt.capability import audit_only
 from aqt.data.calendar import previous_observed_trading_date
 from aqt.data.pit import QUALITY_CHECK_TIME, at_tpe
 from aqt.models import CorporateAction, DailyPrice, DataQualityIssue, InstitutionalTrade, Security
@@ -73,6 +74,7 @@ def check_prices(session: Session, d: date, market: str) -> list[Issue]:
     return issues
 
 
+@audit_only
 def check_institutional(session: Session, d: date) -> list[Issue]:
     issues = []
     for r in session.scalars(select(InstitutionalTrade).where(InstitutionalTrade.trade_date == d)):

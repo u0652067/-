@@ -1,0 +1,138 @@
+﻿# sandbox evidence run: integration worktree HEAD cf9aa656ab2098ae1adcbd77bbc29a5e14e2ab8c (committed, clean), compose project aqtiso-snap-ev (its own postgres, removed afterwards)
+# database container of this run: aqtiso-snap-ev-testdb-1 id=e6a7120c17a1 created=2026-11-07 19:51:54 +0800 CST status=Up About a minute (healthy)
+# containers left in the project after down: 0
+
+ Network aqtiso-snap-ev_default Creating 
+ Network aqtiso-snap-ev_default Creating 
+ Network aqtiso-snap-ev_default Created 
+ Network aqtiso-snap-ev_default Created 
+ Container aqtiso-snap-ev-testdb-1 Creating 
+ Container aqtiso-snap-ev-testdb-1 Created 
+ Container aqtiso-snap-ev-testdb-1 Starting 
+ Container aqtiso-snap-ev-testdb-1 Started 
+
+
+
+
+
+
+
+
+
+
+
+
+ Container aqtiso-snap-ev-testdb-1 Waiting 
+ Container aqtiso-snap-ev-testdb-1 Healthy 
+ Container aqtiso-snap-ev-test-run-1cf3d2f8ae4e Creating 
+ Container aqtiso-snap-ev-test-run-1cf3d2f8ae4e Created 
+============================= test session starts ==============================
+collecting ... collected 105 items
+
+tests/test_job_snapshot.py::test_the_hash_contract_is_pinned_by_a_golden_value PASSED [  0%]
+tests/test_job_snapshot.py::test_json_key_order_and_dataset_order_never_change_the_hash PASSED [  1%]
+tests/test_job_snapshot.py::test_the_same_instant_in_any_zone_hashes_the_same_and_a_naive_time_is_refused PASSED [  2%]
+tests/test_job_snapshot.py::test_a_missing_null_or_unusable_field_is_refused_never_hashed[id-None-positive integer] PASSED [  3%]
+tests/test_job_snapshot.py::test_a_missing_null_or_unusable_field_is_refused_never_hashed[id-0-positive integer] PASSED [  4%]
+tests/test_job_snapshot.py::test_a_missing_null_or_unusable_field_is_refused_never_hashed[id-True-positive integer] PASSED [  5%]
+tests/test_job_snapshot.py::test_a_missing_null_or_unusable_field_is_refused_never_hashed[job_name-None-job_name] PASSED [  6%]
+tests/test_job_snapshot.py::test_a_missing_null_or_unusable_field_is_refused_never_hashed[job_name--job_name] PASSED [  7%]
+tests/test_job_snapshot.py::test_a_missing_null_or_unusable_field_is_refused_never_hashed[status-None-known status] PASSED [  8%]
+tests/test_job_snapshot.py::test_a_missing_null_or_unusable_field_is_refused_never_hashed[status-DONE-known status] PASSED [  9%]
+tests/test_job_snapshot.py::test_a_missing_null_or_unusable_field_is_refused_never_hashed[started_at-None-started_at] PASSED [ 10%]
+tests/test_job_snapshot.py::test_a_missing_null_or_unusable_field_is_refused_never_hashed[started_at-2026-11-02-started_at] PASSED [ 11%]
+tests/test_job_snapshot.py::test_a_missing_null_or_unusable_field_is_refused_never_hashed[params-None-JSON objects] PASSED [ 12%]
+tests/test_job_snapshot.py::test_a_missing_null_or_unusable_field_is_refused_never_hashed[result-None-JSON objects] PASSED [ 13%]
+tests/test_job_snapshot.py::test_a_missing_null_or_unusable_field_is_refused_never_hashed[params-value11-params.date] PASSED [ 14%]
+tests/test_job_snapshot.py::test_a_missing_null_or_unusable_field_is_refused_never_hashed[params-value12-params.date] PASSED [ 15%]
+tests/test_job_snapshot.py::test_a_missing_null_or_unusable_field_is_refused_never_hashed[params-value13-params.date] PASSED [ 16%]
+tests/test_job_snapshot.py::test_a_missing_null_or_unusable_field_is_refused_never_hashed[params-value14-params.date] PASSED [ 17%]
+tests/test_job_snapshot.py::test_missing_keys_are_refused_exactly_like_null_ones PASSED [ 18%]
+tests/test_job_snapshot.py::test_a_finished_job_needs_its_end_time_and_an_unfinished_one_is_not_a_null PASSED [ 19%]
+tests/test_job_snapshot.py::test_datasets_without_a_payload_are_listed_by_name_and_a_bad_payload_reference_is_refused PASSED [ 20%]
+tests/test_job_snapshot.py::test_non_json_values_are_refused PASSED      [ 20%]
+tests/test_job_snapshot.py::test_every_hashed_field_changes_the_hash PASSED [ 21%]
+tests/test_job_snapshot.py::test_a_reconciliation_carries_the_snapshot_and_its_hash_in_its_append_only_evidence PASSED [ 22%]
+tests/test_job_snapshot.py::test_an_unchanged_job_stays_usable_and_the_check_adds_no_write PASSED [ 23%]
+tests/test_job_snapshot.py::test_changing_the_job_row_after_the_reconciliation_is_always_detected_and_fails_closed[data_date_moved_earlier] PASSED [ 24%]
+tests/test_job_snapshot.py::test_changing_the_job_row_after_the_reconciliation_is_always_detected_and_fails_closed[end_time_added] PASSED [ 25%]
+tests/test_job_snapshot.py::test_changing_the_job_row_after_the_reconciliation_is_always_detected_and_fails_closed[error_text_added] PASSED [ 26%]
+tests/test_job_snapshot.py::test_changing_the_job_row_after_the_reconciliation_is_always_detected_and_fails_closed[job_name] PASSED [ 27%]
+tests/test_job_snapshot.py::test_changing_the_job_row_after_the_reconciliation_is_always_detected_and_fails_closed[result_written] PASSED [ 28%]
+tests/test_job_snapshot.py::test_changing_the_job_row_after_the_reconciliation_is_always_detected_and_fails_closed[scope_params_extended] PASSED [ 29%]
+tests/test_job_snapshot.py::test_changing_the_job_row_after_the_reconciliation_is_always_detected_and_fails_closed[start_time_by_one_microsecond] PASSED [ 30%]
+tests/test_job_snapshot.py::test_changing_the_job_row_after_the_reconciliation_is_always_detected_and_fails_closed[status_and_end_time] PASSED [ 31%]
+tests/test_job_snapshot.py::test_changing_the_job_row_after_the_reconciliation_is_always_detected_and_fails_closed[status_only] PASSED [ 32%]
+tests/test_job_snapshot.py::test_a_changed_unrelated_job_does_not_affect_the_reconciled_day PASSED [ 33%]
+tests/test_job_snapshot.py::test_the_job_row_cannot_be_deleted_while_a_reconciliation_points_at_it PASSED [ 34%]
+tests/test_job_snapshot.py::test_a_reconciliation_without_a_snapshot_clears_nothing PASSED [ 35%]
+tests/test_job_snapshot.py::test_an_altered_evidence_body_is_reported_as_invalid_and_never_trusted PASSED [ 36%]
+tests/test_job_snapshot.py::test_the_snapshot_path_issues_no_write_statement_of_its_own PASSED [ 37%]
+tests/test_job_snapshot.py::test_job_2065_is_uniquely_identified_by_the_stored_readonly_evidence_and_the_snapshot_fields PASSED [ 38%]
+tests/test_job_runs_lock_proposal.py::test_the_proposed_lock_allows_the_real_lifecycle_and_refuses_everything_else_and_is_rolled_back PASSED [ 39%]
+tests/test_reconciliation_review.py::test_the_stuck_job_is_identified_and_its_scope_is_listed PASSED [ 40%]
+tests/test_reconciliation_review.py::test_a_reconciliation_adds_exactly_one_immutable_row_and_changes_no_other_table PASSED [ 40%]
+tests/test_reconciliation_review.py::test_recording_issues_only_selects_and_a_single_insert_into_job_reconciliations PASSED [ 41%]
+tests/test_reconciliation_review.py::test_the_module_cannot_even_express_an_update_or_a_delete_and_nothing_else_imports_it PASSED [ 42%]
+tests/test_reconciliation_review.py::test_the_database_rejects_update_delete_and_truncate_of_the_audit_rows_and_shows_what_it_does_not_protect PASSED [ 43%]
+tests/test_reconciliation_review.py::test_a_second_record_of_the_same_job_is_refused_and_writes_nothing PASSED [ 44%]
+tests/test_reconciliation_review.py::test_a_second_record_cannot_contradict_the_first_even_when_the_data_changed_in_between PASSED [ 45%]
+tests/test_reconciliation_review.py::test_two_records_of_one_job_at_the_same_moment_produce_one_row PASSED [ 46%]
+tests/test_reconciliation_review.py::test_the_command_line_refuses_a_second_record_and_the_read_only_path_writes_nothing PASSED [ 47%]
+tests/test_reconciliation_review.py::test_the_interim_ledger_file_can_repeat_but_never_makes_a_date_usable PASSED [ 48%]
+tests/test_reconciliation_review.py::test_readiness_truth_table[A_no_stuck_job] PASSED [ 49%]
+tests/test_reconciliation_review.py::test_readiness_truth_table[B_deployment_killed_job_data_complete_not_reconciled] PASSED [ 50%]
+tests/test_reconciliation_review.py::test_readiness_truth_table[C_reconciled_data_complete] PASSED [ 51%]
+tests/test_reconciliation_review.py::test_readiness_truth_table[D_stuck_and_data_missing_not_reconciled] PASSED [ 52%]
+tests/test_reconciliation_review.py::test_readiness_truth_table[E_reconciled_but_incomplete] PASSED [ 53%]
+tests/test_reconciliation_review.py::test_readiness_truth_table[F_reconciled_complete_then_data_lost] PASSED [ 54%]
+tests/test_reconciliation_review.py::test_readiness_truth_table[G_reconciled_complete_then_unclassified_quality_failure] PASSED [ 55%]
+tests/test_reconciliation_review.py::test_readiness_truth_table[H_reconciled_then_a_new_job_is_stuck_on_the_same_day] PASSED [ 56%]
+tests/test_reconciliation_review.py::test_readiness_truth_table[I_two_stuck_jobs_only_the_later_day_reconciled] PASSED [ 57%]
+tests/test_reconciliation_review.py::test_the_scenario_table_covers_every_case_the_review_asked_for PASSED [ 58%]
+tests/test_reconciliation.py::test_killed_job_blocks_the_window_until_reconciled_and_job_runs_is_never_changed PASSED [ 59%]
+tests/test_reconciliation.py::test_evidence_lists_every_dataset_and_is_read_only PASSED [ 60%]
+tests/test_reconciliation.py::test_a_changed_row_makes_the_outcome_incomplete_and_does_not_clear_the_day PASSED [ 60%]
+tests/test_reconciliation.py::test_a_missing_payload_is_incomplete PASSED [ 61%]
+tests/test_reconciliation.py::test_reconciliation_is_append_only PASSED  [ 62%]
+tests/test_reconciliation.py::test_only_stale_stuck_daily_updates_can_be_reconciled PASSED [ 63%]
+tests/test_reconciliation.py::test_a_new_stuck_job_on_a_reconciled_day_is_a_gap_again PASSED [ 64%]
+tests/test_reconciliation.py::test_ready_through_stops_before_the_first_problem_day PASSED [ 65%]
+tests/test_reconciliation.py::test_moving_the_check_forward_does_not_take_readiness_from_an_earlier_window PASSED [ 66%]
+tests/test_reconciliation.py::test_readiness_stays_fail_closed_past_the_checked_window PASSED [ 67%]
+tests/test_reconciliation.py::test_deployment_interrupted_job_keeps_backtests_unavailable_until_reconciled PASSED [ 68%]
+tests/test_reconciliation.py::test_scope_duplicates_and_omissions_are_reported PASSED [ 69%]
+tests/test_reconciliation.py::test_row_results_cover_every_row_with_hashes PASSED [ 70%]
+tests/test_reconciliation.py::test_ledger_is_hash_chained_and_detects_edits_removal_and_reordering PASSED [ 71%]
+tests/test_reconciliation.py::test_ledger_alone_never_makes_a_date_usable PASSED [ 72%]
+tests/test_reconciliation.py::test_same_evidence_cannot_be_recorded_twice PASSED [ 73%]
+tests/test_reconciliation.py::test_incomplete_evidence_cannot_release_the_date PASSED [ 74%]
+tests/test_reconciliation.py::test_ledger_rejects_a_modified_middle_entry PASSED [ 75%]
+tests/test_reconciliation.py::test_ledger_rejects_a_deleted_entry PASSED [ 76%]
+tests/test_reconciliation.py::test_ledger_rejects_a_wrong_previous_hash PASSED [ 77%]
+tests/test_reconciliation.py::test_ledger_rejects_a_duplicate_entry_id PASSED [ 78%]
+tests/test_reconciliation.py::test_ledger_rejects_an_illegal_status[DATABASE_RECONCILED] PASSED [ 79%]
+tests/test_reconciliation.py::test_ledger_rejects_an_illegal_status[APPROVED] PASSED [ 80%]
+tests/test_reconciliation.py::test_ledger_rejects_an_illegal_status[] PASSED [ 80%]
+tests/test_reconciliation.py::test_ledger_rejects_an_illegal_status[None] PASSED [ 81%]
+tests/test_reconciliation.py::test_ledger_rejects_an_illegal_outcome_and_a_legacy_entry_after_the_first_line PASSED [ 82%]
+tests/test_reconciliation.py::test_reconciliation_never_lets_data_in_before_it_was_known PASSED [ 83%]
+tests/test_db_audit.py::test_simulation_only_constraint PASSED           [ 84%]
+tests/test_db_audit.py::test_decisions_are_append_only_and_hash_chained PASSED [ 85%]
+tests/test_db_audit.py::test_hash_chain_detects_tampering PASSED         [ 86%]
+tests/test_db_audit.py::test_orders_keep_reason_but_allow_status PASSED  [ 87%]
+tests/test_db_audit.py::test_strategy_versions_immutable PASSED          [ 88%]
+tests/test_db_audit.py::test_raw_payload_content_immutable PASSED        [ 89%]
+tests/test_integration_cli_entries.py::test_factor_study_cli_hands_research_code_a_research_session_that_refuses_everything_it_should PASSED [ 90%]
+tests/test_integration_cli_entries.py::test_factor_study_cli_saves_through_a_research_session_too PASSED [ 91%]
+tests/test_integration_cli_entries.py::test_research_registry_cli_hands_research_code_a_research_session_that_refuses_everything_it_should PASSED [ 92%]
+tests/test_integration_cli_entries.py::test_reconcile_job_cli_read_path_runs_outside_research_with_the_application_engine_and_is_refused_inside PASSED [ 93%]
+tests/test_integration_cli_entries.py::test_reconcile_job_cli_record_path_is_an_audit_entry_that_returns_a_summary_only PASSED [ 94%]
+tests/test_integration_cli_entries.py::test_the_audit_evidence_object_is_marked_and_refused_by_the_research_entries PASSED [ 95%]
+tests/test_integration_cli_entries.py::test_research_code_cannot_import_the_command_line_or_the_audit_modules PASSED [ 96%]
+tests/test_integration_cli_entries.py::test_research_registry_cli_labels_the_protection_on_stderr_and_keeps_stdout_a_plain_list PASSED [ 97%]
+tests/test_integration_cli_entries.py::test_factor_study_cli_labels_the_protection_on_stderr PASSED [ 98%]
+tests/test_integration_cli_entries.py::test_the_pr8_research_commands_refuse_in_the_production_safe_mode_without_a_research_login[argv0] PASSED [ 99%]
+tests/test_integration_cli_entries.py::test_the_pr8_research_commands_refuse_in_the_production_safe_mode_without_a_research_login[argv1] PASSED [100%]
+
+======================= 105 passed in 112.08s (0:01:52) ========================

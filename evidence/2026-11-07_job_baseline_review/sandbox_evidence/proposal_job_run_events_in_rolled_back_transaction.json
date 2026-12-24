@@ -1,0 +1,21 @@
+{
+ "NOT_APPLIED": true,
+ "committed_database_afterwards": {
+  "job_run_events_table": null,
+  "job_runs_triggers": 0
+ },
+ "results": {
+  "a_finished_job_cannot_be_edited_after_the_fact": "job 1 already ended as SUCCESS: a finished job row never changes",
+  "delete_of_an_event": "job_run_events is append-only: DELETE refused",
+  "lifecycle_chain_recomputed_outside_the_database": [
+   "START",
+   "FINISH"
+  ],
+  "truncate_of_the_ledger": "job_run_events is append-only: TRUNCATE refused",
+  "update_of_an_event": "job_run_events is append-only: UPDATE refused"
+ },
+ "sql_files": [
+  "backend/ops/proposed_job_runs_lock.sql",
+  "backend/ops/proposed_job_run_events.sql"
+ ]
+}

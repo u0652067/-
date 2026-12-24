@@ -1,0 +1,245 @@
+# 測試集合差異
+
+| 分支／commit | 測試數 | 組成 |
+|---|---:|---|
+| main | 138 | 基準 |
+| PR #7 | 153 | main + 15 |
+| PR #8 | 154 | main + 16 |
+| PR #9 | 180 | PR #7 + 27 |
+| PIT 本版（`96f0c06`） | 438 | main + 300（資料集辨識、稽核邊界、指紋等價、受控資料存取層與匯入圖、鎖定檔，以及 raw_payloads／quality provenance 的 80 項） |
+| 全部暫時整合（`24b54d0`，含 `96f0c06`） | 525 | PIT 438 + PR #7 15 + PR #8 16 + PR #9 27 + 整合專屬 18 + 整合 CLI 入口 11；名單比較見 `integration_pit2/test_list_comparison.txt`（PIT 有整合沒有：0） |
+
+PIT 分支基於 main，不含 PR #7、#8、#9 的測試，所以不是 170 或 180。
+
+## 確認沒有假綠
+- main 的 138 項全部在 PIT 分支，0 項遺漏。
+- 225 PASSED，0 skipped，0 xfail。
+- 先前的通過依賴當次雜湊種子。整合版用未設定、種子 0、1、15、39 各跑一次獨立程序，都是 301 passed，測試名單相同（見 `ROOT_CAUSE_AND_REPRODUCIBILITY.md`）。
+- 既有測試修改（見 `ROOT_CAUSE_AND_REPRODUCIBILITY.md`）2 處：`conftest.py` 新增 `TEST_HARNESS`（只存在測試行程），讓舊測試可檢查這些表；`test_api_scheduler.py` 的 API 網址加 `purpose=display`。`test_observed_pit.py` 不使用 harness，和正式環境一樣預設拒絕。
+
+## 整合失敗
+見 `INTEGRATION_FAILURES.md`。
+
+## 新增測試清單（PIT 分支，222 項）
+- `test_a_capability_opens_only_its_own_tables[DISPLAY-margin_trades]`
+- `test_a_capability_opens_only_its_own_tables[DISPLAY-valuations]`
+- `test_a_capability_opens_only_its_own_tables[OPERATIONS_METADATA-margin_trades]`
+- `test_a_capability_opens_only_its_own_tables[OPERATIONS_METADATA-valuations]`
+- `test_a_declared_dataset_issue_still_works`
+- `test_a_flag_known_only_after_the_decision_does_not_touch_the_earlier_decision`
+- `test_a_read_without_a_purpose_or_with_a_foreign_handle_fails_closed`
+- `test_a_stored_response_that_does_not_match_its_hash_fails_closed`
+- `test_a_strategy_finds_no_connection_raw_sql_or_unknown_dataset`
+- `test_an_undeclared_dataset_fails_closed_like_a_restricted_one[JobRun]`
+- `test_an_undeclared_dataset_fails_closed_like_a_restricted_one[Notification]`
+- `test_an_undeclared_dataset_fails_closed_like_a_restricted_one[SystemLog]`
+- `test_any_query_without_a_capability_refuses[institutional_trades]`
+- `test_any_query_without_a_capability_refuses[margin_trades]`
+- `test_any_query_without_a_capability_refuses[valuations]`
+- `test_api_coverage_exposes_only_range_and_count`
+- `test_api_institutional_refuses_by_default_and_labels_display`
+- `test_assert_summary_accepts_what_the_services_really_return`
+- `test_audit_function_is_refused_inside_research_even_without_sql`
+- `test_audit_list_cannot_be_handed_to_research`
+- `test_audit_only_cannot_be_used_inside_research`
+- `test_audit_only_entries_work_through_the_context`
+- `test_audit_only_may_read_for_verification[institutional_trades]`
+- `test_audit_only_may_read_for_verification[margin_trades]`
+- `test_audit_only_may_read_for_verification[valuations]`
+- `test_audit_read_is_logged_with_the_risk`
+- `test_audit_record_cannot_be_handed_to_a_research_entry[in_dict]`
+- `test_audit_record_cannot_be_handed_to_a_research_entry[in_list]`
+- `test_audit_record_cannot_be_handed_to_a_research_entry[nested]`
+- `test_audit_record_cannot_be_handed_to_a_research_entry[plain]`
+- `test_audit_record_inside_strategy_params_is_refused`
+- `test_audit_result_cannot_be_opened_in_research`
+- `test_audit_result_cannot_be_passed_to_a_research_entry`
+- `test_audit_result_cannot_be_read_around_the_wrapper`
+- `test_audit_results_are_not_copyable_inside_research`
+- `test_audit_results_cannot_be_persisted_by_research`
+- `test_audit_service_cannot_return_rows_sessions_or_query_handles`
+- `test_audit_service_returns_summaries_only`
+- `test_backtest_entry_refuses[institutional_trades]`
+- `test_backtest_entry_refuses[margin_trades]`
+- `test_backtest_entry_refuses[valuations]`
+- `test_core_fingerprint_equals_the_raw_sql_version`
+- `test_dataview_refuses_direct_and_indirect_reads[institutional_trades]`
+- `test_dataview_refuses_direct_and_indirect_reads[margin_trades]`
+- `test_dataview_refuses_direct_and_indirect_reads[valuations]`
+- `test_dockerfile_pins_the_base_image_and_installs_with_the_lock`
+- `test_evaluation_entries_refuse[out_of_sample-institutional_trades]`
+- `test_evaluation_entries_refuse[out_of_sample-margin_trades]`
+- `test_evaluation_entries_refuse[out_of_sample-valuations]`
+- `test_evaluation_entries_refuse[walk_forward-institutional_trades]`
+- `test_evaluation_entries_refuse[walk_forward-margin_trades]`
+- `test_evaluation_entries_refuse[walk_forward-valuations]`
+- `test_every_entry_point_is_guarded[Backtester.run]`
+- `test_every_entry_point_is_guarded[DataView.fundamentals]`
+- `test_every_entry_point_is_guarded[DataView.history]`
+- `test_every_entry_point_is_guarded[DataView.index_close]`
+- `test_every_entry_point_is_guarded[DataView.indicators]`
+- `test_every_entry_point_is_guarded[DataView.institutional_observed]`
+- `test_every_entry_point_is_guarded[DataView.security_types]`
+- `test_every_entry_point_is_guarded[DataView.universe]`
+- `test_every_entry_point_is_guarded[build_universe]`
+- `test_every_entry_point_is_guarded[latest_statements_as_of]`
+- `test_every_entry_point_is_guarded[main]`
+- `test_every_entry_point_is_guarded[out_of_sample]`
+- `test_every_entry_point_is_guarded[run_and_save]`
+- `test_every_entry_point_is_guarded[walk_forward]`
+- `test_every_locked_package_carries_a_content_hash`
+- `test_every_public_dataview_read_is_guarded`
+- `test_fingerprint_runs_inside_research_without_raw_sql`
+- `test_forbidden_and_allowed_sets_are_disjoint_and_cover_the_known_holes`
+- `test_gap_day_is_not_filled_from_a_neighbouring_version`
+- `test_history_fetched_later_is_empty_for_past_decisions`
+- `test_institutional_as_observed_gives_the_1745_value_at_1745_and_the_revision_after_2215`
+- `test_integrity_check_is_an_audit_service`
+- `test_lockfile_matches_the_environment_the_tests_run_in`
+- `test_missing_version_never_falls_back_to_current_value_or_rule_time`
+- `test_naive_decision_time_is_refused`
+- `test_new_security_ids_follow_code_order_whatever_the_input_order`
+- `test_next_day_sees_the_revision_only_after_it_was_observed`
+- `test_no_research_command_builds_its_own_connection`
+- `test_no_scanner_exists_yet_outside_the_guard`
+- `test_observed_payloads_needs_an_aware_cutoff[None]`
+- `test_observed_payloads_needs_an_aware_cutoff[cutoff1]`
+- `test_observed_payloads_refuses_every_other_dataset[TWSE_INSTITUTIONAL]`
+- `test_observed_payloads_refuses_every_other_dataset[]`
+- `test_observed_payloads_refuses_every_other_dataset[raw_payloads]`
+- `test_observed_payloads_refuses_every_other_dataset[tpex_margin]`
+- `test_observed_payloads_refuses_every_other_dataset[twse_margin]`
+- `test_observed_payloads_refuses_every_other_dataset[twse_quotes]`
+- `test_observed_payloads_refuses_every_other_dataset[twse_valuation]`
+- `test_observed_payloads_returns_only_what_had_been_fetched_by_the_cutoff`
+- `test_only_the_controlled_services_open_restricted_datasets`
+- `test_only_the_named_operational_modules_mention_the_tables`
+- `test_only_the_runners_own_the_engine_and_the_settings`
+- `test_operations_keep_working_through_their_capability`
+- `test_other_raw_fragments_inside_research_fail_closed`
+- `test_proposed_migration_applies_and_reverts_without_touching_the_chain`
+- `test_pure_technical_backtest_still_runs`
+- `test_quality_check_is_an_audit_service`
+- `test_quality_issues_about_restricted_datasets_are_invisible_to_research`
+- `test_quality_issues_cannot_be_selected_directly_by_research`
+- `test_raw_payload_marker_is_only_a_number`
+- `test_raw_payloads_cannot_be_selected_directly_by_research[aggregate]`
+- `test_raw_payloads_cannot_be_selected_directly_by_research[column]`
+- `test_raw_payloads_cannot_be_selected_directly_by_research[count]`
+- `test_raw_payloads_cannot_be_selected_directly_by_research[cte]`
+- `test_raw_payloads_cannot_be_selected_directly_by_research[join]`
+- `test_raw_payloads_cannot_be_selected_directly_by_research[plain]`
+- `test_raw_payloads_cannot_be_selected_directly_by_research[scalar_subquery]`
+- `test_raw_payloads_cannot_be_selected_directly_by_research[subquery_in_where]`
+- `test_raw_payloads_cannot_be_selected_directly_by_research[table_object]`
+- `test_raw_payloads_cannot_be_selected_directly_by_research[union]`
+- `test_raw_payloads_get_and_write_and_guarded_entries_are_refused_too`
+- `test_raw_sql_inside_research_fails_closed_whatever_it_says[/* margin_trades */ select 1]`
+- `test_raw_sql_inside_research_fails_closed_whatever_it_says[SELECT   *\n\tFROM\n   MARGIN_TRADES]`
+- `test_raw_sql_inside_research_fails_closed_whatever_it_says[SELECT * FROM margin_trades]`
+- `test_raw_sql_inside_research_fails_closed_whatever_it_says[WITH c AS (SELECT * FROM institutional_trades) SELECT * FROM c]`
+- `test_raw_sql_inside_research_fails_closed_whatever_it_says[select * from "margin_trades" as m]`
+- `test_raw_sql_inside_research_fails_closed_whatever_it_says[select * from (select * from valuations) x]`
+- `test_raw_sql_inside_research_fails_closed_whatever_it_says[select * from daily_prices]`
+- `test_raw_sql_inside_research_fails_closed_whatever_it_says[select * from margin_trades where 1=1 -- comment]`
+- `test_raw_sql_inside_research_fails_closed_whatever_it_says[select * from margin_trades]`
+- `test_raw_sql_inside_research_fails_closed_whatever_it_says[select * from public.margin_trades]`
+- `test_raw_sql_inside_research_fails_closed_whatever_it_says[select 1]`
+- `test_raw_sql_outside_research_is_not_classified__the_documented_residual_gap`
+- `test_real_audit_services_feed_nothing_into_research`
+- `test_reflected_table_is_found[institutional_trades]`
+- `test_reflected_table_is_found[margin_trades]`
+- `test_reflected_table_is_found[valuations]`
+- `test_repository_direct_write_refuses[institutional]`
+- `test_repository_direct_write_refuses[margin]`
+- `test_repository_direct_write_refuses[valuation]`
+- `test_research_cannot_import_the_database_the_configuration_ingestion_or_an_audit_module`
+- `test_research_code_does_not_import_audit_modules`
+- `test_research_commands_use_the_research_login_when_one_is_configured`
+- `test_research_entry_given_an_audit_result_is_refused`
+- `test_research_modules_contain_no_driver_engine_environment_or_raw_sql_syntax`
+- `test_research_refuses_even_with_a_capability[institutional_trades]`
+- `test_research_refuses_even_with_a_capability[margin_trades]`
+- `test_research_refuses_even_with_a_capability[valuations]`
+- `test_research_writes_only_its_own_records`
+- `test_restricted_dataset_is_found_however_the_statement_is_written[core_alias-institutional_trades]`
+- `test_restricted_dataset_is_found_however_the_statement_is_written[core_alias-margin_trades]`
+- `test_restricted_dataset_is_found_however_the_statement_is_written[core_alias-valuations]`
+- `test_restricted_dataset_is_found_however_the_statement_is_written[core_table-institutional_trades]`
+- `test_restricted_dataset_is_found_however_the_statement_is_written[core_table-margin_trades]`
+- `test_restricted_dataset_is_found_however_the_statement_is_written[core_table-valuations]`
+- `test_restricted_dataset_is_found_however_the_statement_is_written[cte-institutional_trades]`
+- `test_restricted_dataset_is_found_however_the_statement_is_written[cte-margin_trades]`
+- `test_restricted_dataset_is_found_however_the_statement_is_written[cte-valuations]`
+- `test_restricted_dataset_is_found_however_the_statement_is_written[delete-institutional_trades]`
+- `test_restricted_dataset_is_found_however_the_statement_is_written[delete-margin_trades]`
+- `test_restricted_dataset_is_found_however_the_statement_is_written[delete-valuations]`
+- `test_restricted_dataset_is_found_however_the_statement_is_written[exists-institutional_trades]`
+- `test_restricted_dataset_is_found_however_the_statement_is_written[exists-margin_trades]`
+- `test_restricted_dataset_is_found_however_the_statement_is_written[exists-valuations]`
+- `test_restricted_dataset_is_found_however_the_statement_is_written[join-institutional_trades]`
+- `test_restricted_dataset_is_found_however_the_statement_is_written[join-margin_trades]`
+- `test_restricted_dataset_is_found_however_the_statement_is_written[join-valuations]`
+- `test_restricted_dataset_is_found_however_the_statement_is_written[lightweight_table-institutional_trades]`
+- `test_restricted_dataset_is_found_however_the_statement_is_written[lightweight_table-margin_trades]`
+- `test_restricted_dataset_is_found_however_the_statement_is_written[lightweight_table-valuations]`
+- `test_restricted_dataset_is_found_however_the_statement_is_written[orm_aliased-institutional_trades]`
+- `test_restricted_dataset_is_found_however_the_statement_is_written[orm_aliased-margin_trades]`
+- `test_restricted_dataset_is_found_however_the_statement_is_written[orm_aliased-valuations]`
+- `test_restricted_dataset_is_found_however_the_statement_is_written[orm_column_with_condition-institutional_trades]`
+- `test_restricted_dataset_is_found_however_the_statement_is_written[orm_column_with_condition-margin_trades]`
+- `test_restricted_dataset_is_found_however_the_statement_is_written[orm_column_with_condition-valuations]`
+- `test_restricted_dataset_is_found_however_the_statement_is_written[orm_count-institutional_trades]`
+- `test_restricted_dataset_is_found_however_the_statement_is_written[orm_count-margin_trades]`
+- `test_restricted_dataset_is_found_however_the_statement_is_written[orm_count-valuations]`
+- `test_restricted_dataset_is_found_however_the_statement_is_written[orm_select-institutional_trades]`
+- `test_restricted_dataset_is_found_however_the_statement_is_written[orm_select-margin_trades]`
+- `test_restricted_dataset_is_found_however_the_statement_is_written[orm_select-valuations]`
+- `test_restricted_dataset_is_found_however_the_statement_is_written[scalar_subquery-institutional_trades]`
+- `test_restricted_dataset_is_found_however_the_statement_is_written[scalar_subquery-margin_trades]`
+- `test_restricted_dataset_is_found_however_the_statement_is_written[scalar_subquery-valuations]`
+- `test_restricted_dataset_is_found_however_the_statement_is_written[schema_qualified-institutional_trades]`
+- `test_restricted_dataset_is_found_however_the_statement_is_written[schema_qualified-margin_trades]`
+- `test_restricted_dataset_is_found_however_the_statement_is_written[schema_qualified-valuations]`
+- `test_restricted_dataset_is_found_however_the_statement_is_written[subquery-institutional_trades]`
+- `test_restricted_dataset_is_found_however_the_statement_is_written[subquery-margin_trades]`
+- `test_restricted_dataset_is_found_however_the_statement_is_written[subquery-valuations]`
+- `test_restricted_dataset_is_found_however_the_statement_is_written[union-institutional_trades]`
+- `test_restricted_dataset_is_found_however_the_statement_is_written[union-margin_trades]`
+- `test_restricted_dataset_is_found_however_the_statement_is_written[union-valuations]`
+- `test_restricted_dataset_is_found_however_the_statement_is_written[update-institutional_trades]`
+- `test_restricted_dataset_is_found_however_the_statement_is_written[update-margin_trades]`
+- `test_restricted_dataset_is_found_however_the_statement_is_written[update-valuations]`
+- `test_restricted_dataset_is_found_however_the_statement_is_written[upper_case_name-institutional_trades]`
+- `test_restricted_dataset_is_found_however_the_statement_is_written[upper_case_name-margin_trades]`
+- `test_restricted_dataset_is_found_however_the_statement_is_written[upper_case_name-valuations]`
+- `test_restricted_tables_are_not_read_by_any_research_or_selection_code`
+- `test_same_day_decision_sees_only_what_was_observed[t0-expected0]`
+- `test_same_day_decision_sees_only_what_was_observed[t1-expected1]`
+- `test_same_day_decision_sees_only_what_was_observed[t2-first]`
+- `test_same_day_decision_sees_only_what_was_observed[t3-first]`
+- `test_same_day_decision_sees_only_what_was_observed[t4-first]`
+- `test_same_day_decision_sees_only_what_was_observed[t5-second]`
+- `test_same_process_code_that_goes_out_of_its_way_is_not_isolated__documented_limit`
+- `test_security_ids_do_not_depend_on_the_hash_seed`
+- `test_selection_entry_refuses[institutional_trades]`
+- `test_selection_entry_refuses[margin_trades]`
+- `test_selection_entry_refuses[valuations]`
+- `test_stored_table_would_have_leaked_the_revision`
+- `test_technical_views_are_unchanged`
+- `test_the_2215_revision_never_reaches_a_1745_decision`
+- `test_the_api_does_not_reach_research_and_research_does_not_reach_the_api`
+- `test_the_data_version_ignores_restricted_derived_issues_and_sees_declared_ones`
+- `test_the_forbidden_check_runs_before_the_allowlist_check_in_the_source`
+- `test_the_forbidden_set_wins_over_the_allowlist`
+- `test_the_guard_does_not_read_sql_text_at_all`
+- `test_the_narrow_interface_is_exactly_this_list__a_new_door_needs_a_review`
+- `test_the_proposed_research_role_never_grants_the_restricted_tables`
+- `test_the_real_session_never_enters_research_code`
+- `test_the_research_allowlist_holds_no_restricted_table_and_no_ingest_or_audit_data`
+- `test_universe_thresholds_do_not_come_from_the_environment`
+- `test_unknown_capability_grants_nothing`
+- `test_unknown_capability_name_still_grants_nothing`
+- `test_untrusted_strategy_code_in_the_same_process_is_a_hard_limit__not_a_protected_case`
+- `test_unusable_response_is_not_a_version`
+- `test_without_a_research_login_the_fallback_is_loud`

@@ -1,0 +1,17 @@
+target=pit head=96f0c066c60bb4619558301307798610de54cfef branch=claude/pit-institutional dirty=0 image=aqt-backend:test-pit
+pit seed=unset project=aqtiso-pit-unset start 2026-11-07 15:04:59
+pit seed=unset container=aqtiso-pit-unset-testdb-1 id=1750c4bd391e created=2026-11-07 15:04:59 +0800 CST status=Up 5 minutes (healthy)
+pit seed=unset exit=0 containers_left_after_down=0 end 2026-11-07 15:10:46 result=================== 438 passed, 1 warning in 336.96s (0:05:36) ==================
+pit seed=0 project=aqtiso-pit-0 start 2026-11-07 15:10:46
+pit seed=0 container=aqtiso-pit-0-testdb-1 id=8181a0ff18b6 created=2026-11-07 15:10:46 +0800 CST status=Up 6 minutes (healthy)
+pit seed=0 exit=0 containers_left_after_down=0 end 2026-11-07 15:16:57 result=================== 438 passed, 1 warning in 361.30s (0:06:01) ==================
+pit seed=1 project=aqtiso-pit-1 start 2026-11-07 15:16:57
+pit seed=1 container=aqtiso-pit-1-testdb-1 id=ce485378c535 created=2026-11-07 15:16:58 +0800 CST status=Up 6 minutes (healthy)
+pit seed=1 exit=0 containers_left_after_down=0 end 2026-11-07 15:23:18 result=================== 438 passed, 1 warning in 370.14s (0:06:10) ==================
+pit seed=15 project=aqtiso-pit-15 start 2026-11-07 15:23:18
+pit seed=15 container=aqtiso-pit-15-testdb-1 id=a60ac6e0c5f2 created=2026-11-07 15:23:19 +0800 CST status=Up 6 minutes (healthy)
+pit seed=15 exit=0 containers_left_after_down=0 end 2026-11-07 15:29:29 result=================== 438 passed, 1 warning in 361.38s (0:06:01) ==================
+pit seed=39 project=aqtiso-pit-39 start 2026-11-07 15:29:29
+pit seed=39 container=aqtiso-pit-39-testdb-1 id=9ec2aebc2a17 created=2026-11-07 15:29:30 +0800 CST status=Up 5 minutes (healthy)
+pit seed=39 exit=0 containers_left_after_down=0 end 2026-11-07 15:35:18 result=================== 438 passed, 1 warning in 338.92s (0:05:38) ==================
+finished

@@ -1,0 +1,5 @@
+pr7 : 153 passed, 1 warning in 124.11s (0:02:04) | db=aqtiso-rel-pr7-testdb-1 id=a50f536d796f | left=0
+pr8 : 154 passed, 1 warning in 229.76s (0:03:49) | db=aqtiso-rel-pr8-testdb-1 id=4cd334ec59e0 | left=0
+pr9 : 165 passed, 1 warning in 125.94s (0:02:05) | db=aqtiso-rel-pr9-testdb-1 id=aafa88a85a8a | left=0
+
+[exited with code 0]

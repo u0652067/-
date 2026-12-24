@@ -1,0 +1,12 @@
+{
+ "first_sight_view": {
+  "outcome": "DATA_INCOMPLETE",
+  "snapshot_sha256": "799b28bc4b368d30",
+  "verification_ran": true
+ },
+ "message": "job 5 or its data scope is not what the immutable baseline says; nothing was written. Differs in: datasets.twse_quotes.value_mismatches, datasets.twse_quotes.ok, totals.rows_matching, totals.rows_sha256",
+ "no_table_changed_by_the_attempt": true,
+ "reconciliation_rows": 0,
+ "record_refused": true,
+ "tamper_sql": "UPDATE daily_prices SET close = close + 1 WHERE trade_date=:d AND security_id = (SELECT min(security_id) FROM daily_prices WHERE trade_date=:d)"
+}

@@ -1,0 +1,60 @@
+{
+ "identical_case": [],
+ "single_changes_and_what_compare_reported": {
+  "datasets.tpex_institutional.fetched_at": [
+   "datasets.tpex_institutional.fetched_at"
+  ],
+  "datasets.tpex_institutional.ok": [
+   "datasets.tpex_institutional.ok"
+  ],
+  "datasets.tpex_institutional.payload_sha256": [
+   "datasets.tpex_institutional.payload_sha256"
+  ],
+  "datasets.tpex_institutional.raw_payload_id": [
+   "datasets.tpex_institutional.raw_payload_id"
+  ],
+  "datasets.tpex_institutional.stored_rows": [
+   "datasets.tpex_institutional.stored_rows"
+  ],
+  "datasets.tpex_institutional.value_mismatches": [
+   "datasets.tpex_institutional.value_mismatches"
+  ],
+  "job.data_date": [
+   "job.data_date"
+  ],
+  "job.finished_at": [
+   "job.end_state",
+   "job.finished_at"
+  ],
+  "job.job_name": [
+   "job.job_name"
+  ],
+  "job.params": [
+   "job.params"
+  ],
+  "job.result": [
+   "job.result"
+  ],
+  "job.started_at": [
+   "job.started_at"
+  ],
+  "job.status": [
+   "job.status"
+  ],
+  "totals.rows_compared": [
+   "totals.rows_compared"
+  ],
+  "totals.rows_sha256": [
+   "totals.rows_sha256"
+  ],
+  "written_scope.payload_ids": [
+   "written_scope.payload_ids"
+  ],
+  "written_scope.rows_by_table.brand_new_table": [
+   "written_scope.rows_by_table.brand_new_table"
+  ],
+  "written_scope.rows_by_table.daily_prices": [
+   "written_scope.rows_by_table.daily_prices"
+  ]
+ }
+}

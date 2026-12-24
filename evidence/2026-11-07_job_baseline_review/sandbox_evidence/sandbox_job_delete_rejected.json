@@ -1,0 +1,5 @@
+{
+ "message": "update or delete on table \"job_runs\" violates foreign key constraint \"fk_job_reconciliations_job_run_id_job_runs\" on table \"job_reconciliations\"",
+ "note": "protection comes from the foreign key; UPDATE of the same row has no such protection",
+ "rejected": true
+}

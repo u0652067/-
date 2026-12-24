@@ -11,6 +11,7 @@ import sys
 import time
 from datetime import date, datetime
 
+from aqt.capability import guarded
 from aqt.config import get_settings
 from aqt.data.pit import TPE
 from aqt.db import get_engine, session_scope
@@ -21,6 +22,7 @@ from aqt.research.engine import BacktestConfig, run_backtest
 from aqt.research.strategies import make
 
 
+@guarded
 def main(start: date, end: date, wf_start: date, persist: bool = False) -> dict:
     evaluation.PERSIST = persist
     engine = get_engine()

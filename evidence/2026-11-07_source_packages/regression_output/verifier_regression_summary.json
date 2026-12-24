@@ -1,0 +1,609 @@
+{
+ "as_required": 60,
+ "cases": 60,
+ "failures": [],
+ "fresh_directory": "C:\\Users\\ak870\\AppData\\Local\\Temp\\verifier_regression_7cyjp9h5",
+ "python": "3.12.10",
+ "rows": [
+  {
+   "as_required": true,
+   "case": "original",
+   "exit_code": 0,
+   "first_failure": "",
+   "output": "C:\\Users\\ak870\\AppData\\Local\\Temp\\verifier_regression_7cyjp9h5/o/PIT_original.txt",
+   "summary": "SUMMARY: ALL CHECKS PASSED",
+   "traceback": false,
+   "verifier": "PIT"
+  },
+  {
+   "as_required": true,
+   "case": "content_diff",
+   "exit_code": 1,
+   "first_failure": "[FAIL] 386 members are byte-identical to their git blob  -- differing=['02_changed_files/CHANGELOG.md']",
+   "output": "C:\\Users\\ak870\\AppData\\Local\\Temp\\verifier_regression_7cyjp9h5/o/PIT_content_diff.txt",
+   "summary": "SUMMARY: 1 CHECK(S) FAILED",
+   "traceback": false,
+   "verifier": "PIT"
+  },
+  {
+   "as_required": true,
+   "case": "no_sums",
+   "exit_code": 1,
+   "first_failure": "[FAIL] the package has no SHA256SUMS.txt member list: it cannot be verified (a CRC check alone is not verification)",
+   "output": "C:\\Users\\ak870\\AppData\\Local\\Temp\\verifier_regression_7cyjp9h5/o/PIT_no_sums.txt",
+   "summary": "SUMMARY: VERIFICATION INCOMPLETE - cannot continue: the package has no SHA256SUMS.txt member list: it cannot be verified (a CRC check alone is not verification)",
+   "traceback": false,
+   "verifier": "PIT"
+  },
+  {
+   "as_required": true,
+   "case": "extra_file",
+   "exit_code": 1,
+   "first_failure": "[FAIL] no EXTRA files (in the zip, claimed by no rule)  -- extra=['zzz_extra_file.txt']",
+   "output": "C:\\Users\\ak870\\AppData\\Local\\Temp\\verifier_regression_7cyjp9h5/o/PIT_extra_file.txt",
+   "summary": "SUMMARY: 1 CHECK(S) FAILED",
+   "traceback": false,
+   "verifier": "PIT"
+  },
+  {
+   "as_required": true,
+   "case": "missing_file",
+   "exit_code": 1,
+   "first_failure": "[FAIL] no MISSING files (expected by a rule, absent from the zip)  -- missing=['02_changed_files/.env.example']",
+   "output": "C:\\Users\\ak870\\AppData\\Local\\Temp\\verifier_regression_7cyjp9h5/o/PIT_missing_file.txt",
+   "summary": "SUMMARY: VERIFICATION INCOMPLETE - cannot continue: 1 member(s) the package must contain are absent (02_changed_files/.env.example...); the remaining checks need them",
+   "traceback": false,
+   "verifier": "PIT"
+  },
+  {
+   "as_required": true,
+   "case": "bad_commit",
+   "exit_code": 1,
+   "first_failure": "[FAIL] git diff --name-only origin/main...1234567890abcdef1234567890abcdef12345678 failed: fatal: Invalid symmetric difference expression origin/main...1234567890abcdef12",
+   "output": "C:\\Users\\ak870\\AppData\\Local\\Temp\\verifier_regression_7cyjp9h5/o/PIT_bad_commit.txt",
+   "summary": "SUMMARY: VERIFICATION INCOMPLETE - cannot continue: git diff --name-only origin/main...1234567890abcdef1234567890abcdef12345678 failed: fatal: Invalid symmetric difference expression origin/main...123",
+   "traceback": false,
+   "verifier": "PIT"
+  },
+  {
+   "as_required": true,
+   "case": "not_a_zip",
+   "exit_code": 1,
+   "first_failure": "[FAIL] the package is not a readable zip file: File is not a zip file",
+   "output": "C:\\Users\\ak870\\AppData\\Local\\Temp\\verifier_regression_7cyjp9h5/o/PIT_not_a_zip.txt",
+   "summary": "SUMMARY: VERIFICATION INCOMPLETE - cannot continue: the package is not a readable zip file: File is not a zip file",
+   "traceback": false,
+   "verifier": "PIT"
+  },
+  {
+   "as_required": true,
+   "case": "original",
+   "exit_code": 0,
+   "first_failure": "",
+   "output": "C:\\Users\\ak870\\AppData\\Local\\Temp\\verifier_regression_7cyjp9h5/o/RECONCILIATION_original.txt",
+   "summary": "SUMMARY: ALL CHECKS PASSED",
+   "traceback": false,
+   "verifier": "RECONCILIATION"
+  },
+  {
+   "as_required": true,
+   "case": "content_diff",
+   "exit_code": 1,
+   "first_failure": "[FAIL] 59 members are byte-identical to their git blob  -- differ=['READINESS_TRUTH_TABLE.md']",
+   "output": "C:\\Users\\ak870\\AppData\\Local\\Temp\\verifier_regression_7cyjp9h5/o/RECONCILIATION_content_diff.txt",
+   "summary": "SUMMARY: 1 CHECK(S) FAILED",
+   "traceback": false,
+   "verifier": "RECONCILIATION"
+  },
+  {
+   "as_required": true,
+   "case": "no_sums",
+   "exit_code": 1,
+   "first_failure": "[FAIL] the package has no SHA256SUMS.txt member list: it cannot be verified (a CRC check alone is not verification)",
+   "output": "C:\\Users\\ak870\\AppData\\Local\\Temp\\verifier_regression_7cyjp9h5/o/RECONCILIATION_no_sums.txt",
+   "summary": "SUMMARY: VERIFICATION INCOMPLETE - cannot continue: the package has no SHA256SUMS.txt member list: it cannot be verified (a CRC check alone is not verification)",
+   "traceback": false,
+   "verifier": "RECONCILIATION"
+  },
+  {
+   "as_required": true,
+   "case": "extra_file",
+   "exit_code": 1,
+   "first_failure": "[FAIL] no EXTRA members (present, claimed by nothing)  -- ['zzz_extra_file.txt']",
+   "output": "C:\\Users\\ak870\\AppData\\Local\\Temp\\verifier_regression_7cyjp9h5/o/RECONCILIATION_extra_file.txt",
+   "summary": "SUMMARY: 1 CHECK(S) FAILED",
+   "traceback": false,
+   "verifier": "RECONCILIATION"
+  },
+  {
+   "as_required": true,
+   "case": "missing_file",
+   "exit_code": 1,
+   "first_failure": "[FAIL] no MISSING members (claimed, absent)  -- ['READINESS_TRUTH_TABLE.md']",
+   "output": "C:\\Users\\ak870\\AppData\\Local\\Temp\\verifier_regression_7cyjp9h5/o/RECONCILIATION_missing_file.txt",
+   "summary": "SUMMARY: VERIFICATION INCOMPLETE - cannot continue: 1 member(s) the package must contain are absent (READINESS_TRUTH_TABLE.md...); the remaining checks need them",
+   "traceback": false,
+   "verifier": "RECONCILIATION"
+  },
+  {
+   "as_required": true,
+   "case": "bad_json",
+   "exit_code": 1,
+   "first_failure": "[FAIL] 59 members are byte-identical to their git blob  -- differ=['sandbox/before_after_table_audit.json']",
+   "output": "C:\\Users\\ak870\\AppData\\Local\\Temp\\verifier_regression_7cyjp9h5/o/RECONCILIATION_bad_json.txt",
+   "summary": "SUMMARY: VERIFICATION INCOMPLETE - cannot continue: JSON is not valid JSON (Expecting value: line 1 column 12 (char 11)); the package or its evidence is corrupt",
+   "traceback": false,
+   "verifier": "RECONCILIATION"
+  },
+  {
+   "as_required": true,
+   "case": "unknown_tool",
+   "exit_code": 1,
+   "first_failure": "[FAIL] 59 members are byte-identical to their git blob  -- differ=['job_2065/original/verify_job_2065_production_readonly.json']",
+   "output": "C:\\Users\\ak870\\AppData\\Local\\Temp\\verifier_regression_7cyjp9h5/o/RECONCILIATION_unknown_tool.txt",
+   "summary": "SUMMARY: VERIFICATION INCOMPLETE - cannot continue: the stored job 2065 evidence: unknown tool version '2030-01-01.9' (known: 2026-11-05.2, 2026-11-07.3)",
+   "traceback": false,
+   "verifier": "RECONCILIATION"
+  },
+  {
+   "as_required": true,
+   "case": "bad_commit",
+   "exit_code": 1,
+   "first_failure": "[FAIL] git show 1234567890abcdef1234567890abcdef12345678:backend/alembic/versions/0005a_job_reconciliations.py: fatal: path 'backend/alembic/versions/0005a_job_reconcilia",
+   "output": "C:\\Users\\ak870\\AppData\\Local\\Temp\\verifier_regression_7cyjp9h5/o/RECONCILIATION_bad_commit.txt",
+   "summary": "SUMMARY: VERIFICATION INCOMPLETE - cannot continue: git show 1234567890abcdef1234567890abcdef12345678:backend/alembic/versions/0005a_job_reconciliations.py: fatal: path 'backend/alembic/versions/0005a",
+   "traceback": false,
+   "verifier": "RECONCILIATION"
+  },
+  {
+   "as_required": true,
+   "case": "not_a_zip",
+   "exit_code": 1,
+   "first_failure": "[FAIL] the package is not a readable zip file: File is not a zip file",
+   "output": "C:\\Users\\ak870\\AppData\\Local\\Temp\\verifier_regression_7cyjp9h5/o/RECONCILIATION_not_a_zip.txt",
+   "summary": "SUMMARY: VERIFICATION INCOMPLETE - cannot continue: the package is not a readable zip file: File is not a zip file",
+   "traceback": false,
+   "verifier": "RECONCILIATION"
+  },
+  {
+   "as_required": true,
+   "case": "original",
+   "exit_code": 0,
+   "first_failure": "",
+   "output": "C:\\Users\\ak870\\AppData\\Local\\Temp\\verifier_regression_7cyjp9h5/o/SNAPSHOT_original.txt",
+   "summary": "SUMMARY: ALL CHECKS PASSED",
+   "traceback": false,
+   "verifier": "SNAPSHOT"
+  },
+  {
+   "as_required": true,
+   "case": "content_diff",
+   "exit_code": 1,
+   "first_failure": "[FAIL] 75 members are byte-identical to their git blob  -- differ=['REVIEW_STATUS.md']",
+   "output": "C:\\Users\\ak870\\AppData\\Local\\Temp\\verifier_regression_7cyjp9h5/o/SNAPSHOT_content_diff.txt",
+   "summary": "SUMMARY: 1 CHECK(S) FAILED",
+   "traceback": false,
+   "verifier": "SNAPSHOT"
+  },
+  {
+   "as_required": true,
+   "case": "no_sums",
+   "exit_code": 1,
+   "first_failure": "[FAIL] the package has no SHA256SUMS.txt member list: it cannot be verified (a CRC check alone is not verification)",
+   "output": "C:\\Users\\ak870\\AppData\\Local\\Temp\\verifier_regression_7cyjp9h5/o/SNAPSHOT_no_sums.txt",
+   "summary": "SUMMARY: VERIFICATION INCOMPLETE - cannot continue: the package has no SHA256SUMS.txt member list: it cannot be verified (a CRC check alone is not verification)",
+   "traceback": false,
+   "verifier": "SNAPSHOT"
+  },
+  {
+   "as_required": true,
+   "case": "extra_file",
+   "exit_code": 1,
+   "first_failure": "[FAIL] no EXTRA members (present, claimed by nothing)  -- ['zzz_extra_file.txt']",
+   "output": "C:\\Users\\ak870\\AppData\\Local\\Temp\\verifier_regression_7cyjp9h5/o/SNAPSHOT_extra_file.txt",
+   "summary": "SUMMARY: 1 CHECK(S) FAILED",
+   "traceback": false,
+   "verifier": "SNAPSHOT"
+  },
+  {
+   "as_required": true,
+   "case": "missing_file",
+   "exit_code": 1,
+   "first_failure": "[FAIL] no MISSING members (claimed, absent)  -- ['TAMPER_RESULTS.md']",
+   "output": "C:\\Users\\ak870\\AppData\\Local\\Temp\\verifier_regression_7cyjp9h5/o/SNAPSHOT_missing_file.txt",
+   "summary": "SUMMARY: VERIFICATION INCOMPLETE - cannot continue: 1 member(s) the package must contain are absent (TAMPER_RESULTS.md...); the remaining checks need them",
+   "traceback": false,
+   "verifier": "SNAPSHOT"
+  },
+  {
+   "as_required": true,
+   "case": "bad_json",
+   "exit_code": 1,
+   "first_failure": "[FAIL] 75 members are byte-identical to their git blob  -- differ=['sandbox/snapshot_golden.json']",
+   "output": "C:\\Users\\ak870\\AppData\\Local\\Temp\\verifier_regression_7cyjp9h5/o/SNAPSHOT_bad_json.txt",
+   "summary": "SUMMARY: VERIFICATION INCOMPLETE - cannot continue: JSON is not valid JSON (Expecting value: line 1 column 12 (char 11)); the package or its evidence is corrupt",
+   "traceback": false,
+   "verifier": "SNAPSHOT"
+  },
+  {
+   "as_required": true,
+   "case": "bad_commit",
+   "exit_code": 1,
+   "first_failure": "[FAIL] git show 1234567890abcdef1234567890abcdef12345678:CHANGELOG.md: fatal: path 'CHANGELOG.md' exists on disk, but not in '1234567890abcdef1234567890abcdef12345678'",
+   "output": "C:\\Users\\ak870\\AppData\\Local\\Temp\\verifier_regression_7cyjp9h5/o/SNAPSHOT_bad_commit.txt",
+   "summary": "SUMMARY: VERIFICATION INCOMPLETE - cannot continue: git show 1234567890abcdef1234567890abcdef12345678:CHANGELOG.md: fatal: path 'CHANGELOG.md' exists on disk, but not in '1234567890abcdef1234567890abc",
+   "traceback": false,
+   "verifier": "SNAPSHOT"
+  },
+  {
+   "as_required": true,
+   "case": "not_a_zip",
+   "exit_code": 1,
+   "first_failure": "[FAIL] the package is not a readable zip file: File is not a zip file",
+   "output": "C:\\Users\\ak870\\AppData\\Local\\Temp\\verifier_regression_7cyjp9h5/o/SNAPSHOT_not_a_zip.txt",
+   "summary": "SUMMARY: VERIFICATION INCOMPLETE - cannot continue: the package is not a readable zip file: File is not a zip file",
+   "traceback": false,
+   "verifier": "SNAPSHOT"
+  },
+  {
+   "as_required": true,
+   "case": "original",
+   "exit_code": 0,
+   "first_failure": "",
+   "output": "C:\\Users\\ak870\\AppData\\Local\\Temp\\verifier_regression_7cyjp9h5/o/BASELINE_original.txt",
+   "summary": "SUMMARY: ALL CHECKS PASSED",
+   "traceback": false,
+   "verifier": "BASELINE"
+  },
+  {
+   "as_required": true,
+   "case": "content_diff",
+   "exit_code": 1,
+   "first_failure": "[FAIL] 100 members are byte-identical to their git blob  -- differ=['BASELINE_REVIEW.md']",
+   "output": "C:\\Users\\ak870\\AppData\\Local\\Temp\\verifier_regression_7cyjp9h5/o/BASELINE_content_diff.txt",
+   "summary": "SUMMARY: 1 CHECK(S) FAILED",
+   "traceback": false,
+   "verifier": "BASELINE"
+  },
+  {
+   "as_required": true,
+   "case": "no_sums",
+   "exit_code": 1,
+   "first_failure": "[FAIL] the package has no SHA256SUMS.txt member list: it cannot be verified (a CRC check alone is not verification)",
+   "output": "C:\\Users\\ak870\\AppData\\Local\\Temp\\verifier_regression_7cyjp9h5/o/BASELINE_no_sums.txt",
+   "summary": "SUMMARY: VERIFICATION INCOMPLETE - cannot continue: the package has no SHA256SUMS.txt member list: it cannot be verified (a CRC check alone is not verification)",
+   "traceback": false,
+   "verifier": "BASELINE"
+  },
+  {
+   "as_required": true,
+   "case": "extra_file",
+   "exit_code": 1,
+   "first_failure": "[FAIL] no EXTRA members (present, claimed by nothing)  -- ['zzz_extra_file.txt']",
+   "output": "C:\\Users\\ak870\\AppData\\Local\\Temp\\verifier_regression_7cyjp9h5/o/BASELINE_extra_file.txt",
+   "summary": "SUMMARY: 1 CHECK(S) FAILED",
+   "traceback": false,
+   "verifier": "BASELINE"
+  },
+  {
+   "as_required": true,
+   "case": "missing_file",
+   "exit_code": 1,
+   "first_failure": "[FAIL] no MISSING members (claimed, absent)  -- ['PRE_SNAPSHOT_TAMPER_RESULTS.md']",
+   "output": "C:\\Users\\ak870\\AppData\\Local\\Temp\\verifier_regression_7cyjp9h5/o/BASELINE_missing_file.txt",
+   "summary": "SUMMARY: VERIFICATION INCOMPLETE - cannot continue: 1 member(s) the package must contain are absent (PRE_SNAPSHOT_TAMPER_RESULTS.md...); the remaining checks need them",
+   "traceback": false,
+   "verifier": "BASELINE"
+  },
+  {
+   "as_required": true,
+   "case": "bad_json",
+   "exit_code": 1,
+   "first_failure": "[FAIL] 100 members are byte-identical to their git blob  -- differ=['sandbox/job_2065_baseline_manifest_check.json']",
+   "output": "C:\\Users\\ak870\\AppData\\Local\\Temp\\verifier_regression_7cyjp9h5/o/BASELINE_bad_json.txt",
+   "summary": "SUMMARY: VERIFICATION INCOMPLETE - cannot continue: JSON is not valid JSON (Expecting value: line 1 column 12 (char 11)); the package or its evidence is corrupt",
+   "traceback": false,
+   "verifier": "BASELINE"
+  },
+  {
+   "as_required": true,
+   "case": "unknown_tool",
+   "exit_code": 1,
+   "first_failure": "[FAIL] 100 members are byte-identical to their git blob  -- differ=['job_2065/original/verify_job_2065_production_readonly.json']",
+   "output": "C:\\Users\\ak870\\AppData\\Local\\Temp\\verifier_regression_7cyjp9h5/o/BASELINE_unknown_tool.txt",
+   "summary": "SUMMARY: VERIFICATION INCOMPLETE - cannot continue: the stored job 2065 evidence: unknown tool version '2030-01-01.9' (known: 2026-11-05.2, 2026-11-07.3)",
+   "traceback": false,
+   "verifier": "BASELINE"
+  },
+  {
+   "as_required": true,
+   "case": "bad_commit",
+   "exit_code": 1,
+   "first_failure": "[FAIL] git show 1234567890abcdef1234567890abcdef12345678:CHANGELOG.md: fatal: path 'CHANGELOG.md' exists on disk, but not in '1234567890abcdef1234567890abcdef12345678'",
+   "output": "C:\\Users\\ak870\\AppData\\Local\\Temp\\verifier_regression_7cyjp9h5/o/BASELINE_bad_commit.txt",
+   "summary": "SUMMARY: VERIFICATION INCOMPLETE - cannot continue: git show 1234567890abcdef1234567890abcdef12345678:CHANGELOG.md: fatal: path 'CHANGELOG.md' exists on disk, but not in '1234567890abcdef1234567890abc",
+   "traceback": false,
+   "verifier": "BASELINE"
+  },
+  {
+   "as_required": true,
+   "case": "not_a_zip",
+   "exit_code": 1,
+   "first_failure": "[FAIL] the package is not a readable zip file: File is not a zip file",
+   "output": "C:\\Users\\ak870\\AppData\\Local\\Temp\\verifier_regression_7cyjp9h5/o/BASELINE_not_a_zip.txt",
+   "summary": "SUMMARY: VERIFICATION INCOMPLETE - cannot continue: the package is not a readable zip file: File is not a zip file",
+   "traceback": false,
+   "verifier": "BASELINE"
+  },
+  {
+   "as_required": true,
+   "case": "original",
+   "exit_code": 0,
+   "first_failure": "",
+   "output": "C:\\Users\\ak870\\AppData\\Local\\Temp\\verifier_regression_7cyjp9h5/o/SOURCE_PR7_original.txt",
+   "summary": "SUMMARY: ALL CHECKS PASSED",
+   "traceback": false,
+   "verifier": "SOURCE_PR7"
+  },
+  {
+   "as_required": true,
+   "case": "content_diff",
+   "exit_code": 1,
+   "first_failure": "[FAIL] README.md is exactly the text regenerated from the (recomputed) manifest values",
+   "output": "C:\\Users\\ak870\\AppData\\Local\\Temp\\verifier_regression_7cyjp9h5/o/SOURCE_PR7_content_diff.txt",
+   "summary": "SUMMARY: 1 CHECK(S) FAILED",
+   "traceback": false,
+   "verifier": "SOURCE_PR7"
+  },
+  {
+   "as_required": true,
+   "case": "no_sums",
+   "exit_code": 1,
+   "first_failure": "[FAIL] the package has no SHA256SUMS.txt member list: it cannot be verified (a CRC check alone is not verification)",
+   "output": "C:\\Users\\ak870\\AppData\\Local\\Temp\\verifier_regression_7cyjp9h5/o/SOURCE_PR7_no_sums.txt",
+   "summary": "SUMMARY: VERIFICATION INCOMPLETE - the package has no SHA256SUMS.txt member list: it cannot be verified (a CRC check alone is not verification)",
+   "traceback": false,
+   "verifier": "SOURCE_PR7"
+  },
+  {
+   "as_required": true,
+   "case": "extra_file",
+   "exit_code": 1,
+   "first_failure": "[FAIL] no EXTRA members (in the zip, belonging to nothing)  -- ['zzz_extra_file.txt']",
+   "output": "C:\\Users\\ak870\\AppData\\Local\\Temp\\verifier_regression_7cyjp9h5/o/SOURCE_PR7_extra_file.txt",
+   "summary": "SUMMARY: 1 CHECK(S) FAILED",
+   "traceback": false,
+   "verifier": "SOURCE_PR7"
+  },
+  {
+   "as_required": true,
+   "case": "missing_file",
+   "exit_code": 1,
+   "first_failure": "[FAIL] no MISSING members (the repository says they belong, the zip lacks them)  -- ['README.md']",
+   "output": "C:\\Users\\ak870\\AppData\\Local\\Temp\\verifier_regression_7cyjp9h5/o/SOURCE_PR7_missing_file.txt",
+   "summary": "SUMMARY: VERIFICATION INCOMPLETE - 1 member(s) the package must contain are absent (README.md...); the remaining checks need them",
+   "traceback": false,
+   "verifier": "SOURCE_PR7"
+  },
+  {
+   "as_required": true,
+   "case": "bad_json",
+   "exit_code": 1,
+   "first_failure": "[FAIL] PACKAGE_MANIFEST.json is not valid JSON (Expecting value: line 1 column 12 (char 11))",
+   "output": "C:\\Users\\ak870\\AppData\\Local\\Temp\\verifier_regression_7cyjp9h5/o/SOURCE_PR7_bad_json.txt",
+   "summary": "SUMMARY: VERIFICATION INCOMPLETE - PACKAGE_MANIFEST.json is not valid JSON (Expecting value: line 1 column 12 (char 11))",
+   "traceback": false,
+   "verifier": "SOURCE_PR7"
+  },
+  {
+   "as_required": true,
+   "case": "unknown_tool",
+   "exit_code": 1,
+   "first_failure": "[FAIL] unknown package schema 'aqt.source_review_package/99'",
+   "output": "C:\\Users\\ak870\\AppData\\Local\\Temp\\verifier_regression_7cyjp9h5/o/SOURCE_PR7_unknown_tool.txt",
+   "summary": "SUMMARY: VERIFICATION INCOMPLETE - unknown package schema 'aqt.source_review_package/99'",
+   "traceback": false,
+   "verifier": "SOURCE_PR7"
+  },
+  {
+   "as_required": true,
+   "case": "bad_commit",
+   "exit_code": 1,
+   "first_failure": "[FAIL] git rev-parse --verify 1234567890abcdef1234567890abcdef12345678^{commit} failed: fatal: Needed a single revision",
+   "output": "C:\\Users\\ak870\\AppData\\Local\\Temp\\verifier_regression_7cyjp9h5/o/SOURCE_PR7_bad_commit.txt",
+   "summary": "SUMMARY: VERIFICATION INCOMPLETE - git rev-parse --verify 1234567890abcdef1234567890abcdef12345678^{commit} failed: fatal: Needed a single revision",
+   "traceback": false,
+   "verifier": "SOURCE_PR7"
+  },
+  {
+   "as_required": true,
+   "case": "not_a_zip",
+   "exit_code": 1,
+   "first_failure": "[FAIL] the package is not a readable zip file: File is not a zip file",
+   "output": "C:\\Users\\ak870\\AppData\\Local\\Temp\\verifier_regression_7cyjp9h5/o/SOURCE_PR7_not_a_zip.txt",
+   "summary": "SUMMARY: VERIFICATION INCOMPLETE - the package is not a readable zip file: File is not a zip file",
+   "traceback": false,
+   "verifier": "SOURCE_PR7"
+  },
+  {
+   "as_required": true,
+   "case": "original",
+   "exit_code": 0,
+   "first_failure": "",
+   "output": "C:\\Users\\ak870\\AppData\\Local\\Temp\\verifier_regression_7cyjp9h5/o/SOURCE_PR8_original.txt",
+   "summary": "SUMMARY: ALL CHECKS PASSED",
+   "traceback": false,
+   "verifier": "SOURCE_PR8"
+  },
+  {
+   "as_required": true,
+   "case": "content_diff",
+   "exit_code": 1,
+   "first_failure": "[FAIL] README.md is exactly the text regenerated from the (recomputed) manifest values",
+   "output": "C:\\Users\\ak870\\AppData\\Local\\Temp\\verifier_regression_7cyjp9h5/o/SOURCE_PR8_content_diff.txt",
+   "summary": "SUMMARY: 1 CHECK(S) FAILED",
+   "traceback": false,
+   "verifier": "SOURCE_PR8"
+  },
+  {
+   "as_required": true,
+   "case": "no_sums",
+   "exit_code": 1,
+   "first_failure": "[FAIL] the package has no SHA256SUMS.txt member list: it cannot be verified (a CRC check alone is not verification)",
+   "output": "C:\\Users\\ak870\\AppData\\Local\\Temp\\verifier_regression_7cyjp9h5/o/SOURCE_PR8_no_sums.txt",
+   "summary": "SUMMARY: VERIFICATION INCOMPLETE - the package has no SHA256SUMS.txt member list: it cannot be verified (a CRC check alone is not verification)",
+   "traceback": false,
+   "verifier": "SOURCE_PR8"
+  },
+  {
+   "as_required": true,
+   "case": "extra_file",
+   "exit_code": 1,
+   "first_failure": "[FAIL] no EXTRA members (in the zip, belonging to nothing)  -- ['zzz_extra_file.txt']",
+   "output": "C:\\Users\\ak870\\AppData\\Local\\Temp\\verifier_regression_7cyjp9h5/o/SOURCE_PR8_extra_file.txt",
+   "summary": "SUMMARY: 1 CHECK(S) FAILED",
+   "traceback": false,
+   "verifier": "SOURCE_PR8"
+  },
+  {
+   "as_required": true,
+   "case": "missing_file",
+   "exit_code": 1,
+   "first_failure": "[FAIL] no MISSING members (the repository says they belong, the zip lacks them)  -- ['README.md']",
+   "output": "C:\\Users\\ak870\\AppData\\Local\\Temp\\verifier_regression_7cyjp9h5/o/SOURCE_PR8_missing_file.txt",
+   "summary": "SUMMARY: VERIFICATION INCOMPLETE - 1 member(s) the package must contain are absent (README.md...); the remaining checks need them",
+   "traceback": false,
+   "verifier": "SOURCE_PR8"
+  },
+  {
+   "as_required": true,
+   "case": "bad_json",
+   "exit_code": 1,
+   "first_failure": "[FAIL] PACKAGE_MANIFEST.json is not valid JSON (Expecting value: line 1 column 12 (char 11))",
+   "output": "C:\\Users\\ak870\\AppData\\Local\\Temp\\verifier_regression_7cyjp9h5/o/SOURCE_PR8_bad_json.txt",
+   "summary": "SUMMARY: VERIFICATION INCOMPLETE - PACKAGE_MANIFEST.json is not valid JSON (Expecting value: line 1 column 12 (char 11))",
+   "traceback": false,
+   "verifier": "SOURCE_PR8"
+  },
+  {
+   "as_required": true,
+   "case": "unknown_tool",
+   "exit_code": 1,
+   "first_failure": "[FAIL] unknown package schema 'aqt.source_review_package/99'",
+   "output": "C:\\Users\\ak870\\AppData\\Local\\Temp\\verifier_regression_7cyjp9h5/o/SOURCE_PR8_unknown_tool.txt",
+   "summary": "SUMMARY: VERIFICATION INCOMPLETE - unknown package schema 'aqt.source_review_package/99'",
+   "traceback": false,
+   "verifier": "SOURCE_PR8"
+  },
+  {
+   "as_required": true,
+   "case": "bad_commit",
+   "exit_code": 1,
+   "first_failure": "[FAIL] git rev-parse --verify 1234567890abcdef1234567890abcdef12345678^{commit} failed: fatal: Needed a single revision",
+   "output": "C:\\Users\\ak870\\AppData\\Local\\Temp\\verifier_regression_7cyjp9h5/o/SOURCE_PR8_bad_commit.txt",
+   "summary": "SUMMARY: VERIFICATION INCOMPLETE - git rev-parse --verify 1234567890abcdef1234567890abcdef12345678^{commit} failed: fatal: Needed a single revision",
+   "traceback": false,
+   "verifier": "SOURCE_PR8"
+  },
+  {
+   "as_required": true,
+   "case": "not_a_zip",
+   "exit_code": 1,
+   "first_failure": "[FAIL] the package is not a readable zip file: File is not a zip file",
+   "output": "C:\\Users\\ak870\\AppData\\Local\\Temp\\verifier_regression_7cyjp9h5/o/SOURCE_PR8_not_a_zip.txt",
+   "summary": "SUMMARY: VERIFICATION INCOMPLETE - the package is not a readable zip file: File is not a zip file",
+   "traceback": false,
+   "verifier": "SOURCE_PR8"
+  },
+  {
+   "as_required": true,
+   "case": "original",
+   "exit_code": 0,
+   "first_failure": "",
+   "output": "C:\\Users\\ak870\\AppData\\Local\\Temp\\verifier_regression_7cyjp9h5/o/SOURCE_PR9_original.txt",
+   "summary": "SUMMARY: ALL CHECKS PASSED",
+   "traceback": false,
+   "verifier": "SOURCE_PR9"
+  },
+  {
+   "as_required": true,
+   "case": "content_diff",
+   "exit_code": 1,
+   "first_failure": "[FAIL] README.md is exactly the text regenerated from the (recomputed) manifest values",
+   "output": "C:\\Users\\ak870\\AppData\\Local\\Temp\\verifier_regression_7cyjp9h5/o/SOURCE_PR9_content_diff.txt",
+   "summary": "SUMMARY: 1 CHECK(S) FAILED",
+   "traceback": false,
+   "verifier": "SOURCE_PR9"
+  },
+  {
+   "as_required": true,
+   "case": "no_sums",
+   "exit_code": 1,
+   "first_failure": "[FAIL] the package has no SHA256SUMS.txt member list: it cannot be verified (a CRC check alone is not verification)",
+   "output": "C:\\Users\\ak870\\AppData\\Local\\Temp\\verifier_regression_7cyjp9h5/o/SOURCE_PR9_no_sums.txt",
+   "summary": "SUMMARY: VERIFICATION INCOMPLETE - the package has no SHA256SUMS.txt member list: it cannot be verified (a CRC check alone is not verification)",
+   "traceback": false,
+   "verifier": "SOURCE_PR9"
+  },
+  {
+   "as_required": true,
+   "case": "extra_file",
+   "exit_code": 1,
+   "first_failure": "[FAIL] no EXTRA members (in the zip, belonging to nothing)  -- ['zzz_extra_file.txt']",
+   "output": "C:\\Users\\ak870\\AppData\\Local\\Temp\\verifier_regression_7cyjp9h5/o/SOURCE_PR9_extra_file.txt",
+   "summary": "SUMMARY: 1 CHECK(S) FAILED",
+   "traceback": false,
+   "verifier": "SOURCE_PR9"
+  },
+  {
+   "as_required": true,
+   "case": "missing_file",
+   "exit_code": 1,
+   "first_failure": "[FAIL] no MISSING members (the repository says they belong, the zip lacks them)  -- ['README.md']",
+   "output": "C:\\Users\\ak870\\AppData\\Local\\Temp\\verifier_regression_7cyjp9h5/o/SOURCE_PR9_missing_file.txt",
+   "summary": "SUMMARY: VERIFICATION INCOMPLETE - 1 member(s) the package must contain are absent (README.md...); the remaining checks need them",
+   "traceback": false,
+   "verifier": "SOURCE_PR9"
+  },
+  {
+   "as_required": true,
+   "case": "bad_json",
+   "exit_code": 1,
+   "first_failure": "[FAIL] PACKAGE_MANIFEST.json is not valid JSON (Expecting value: line 1 column 12 (char 11))",
+   "output": "C:\\Users\\ak870\\AppData\\Local\\Temp\\verifier_regression_7cyjp9h5/o/SOURCE_PR9_bad_json.txt",
+   "summary": "SUMMARY: VERIFICATION INCOMPLETE - PACKAGE_MANIFEST.json is not valid JSON (Expecting value: line 1 column 12 (char 11))",
+   "traceback": false,
+   "verifier": "SOURCE_PR9"
+  },
+  {
+   "as_required": true,
+   "case": "unknown_tool",
+   "exit_code": 1,
+   "first_failure": "[FAIL] unknown package schema 'aqt.source_review_package/99'",
+   "output": "C:\\Users\\ak870\\AppData\\Local\\Temp\\verifier_regression_7cyjp9h5/o/SOURCE_PR9_unknown_tool.txt",
+   "summary": "SUMMARY: VERIFICATION INCOMPLETE - unknown package schema 'aqt.source_review_package/99'",
+   "traceback": false,
+   "verifier": "SOURCE_PR9"
+  },
+  {
+   "as_required": true,
+   "case": "bad_commit",
+   "exit_code": 1,
+   "first_failure": "[FAIL] git rev-parse --verify 1234567890abcdef1234567890abcdef12345678^{commit} failed: fatal: Needed a single revision",
+   "output": "C:\\Users\\ak870\\AppData\\Local\\Temp\\verifier_regression_7cyjp9h5/o/SOURCE_PR9_bad_commit.txt",
+   "summary": "SUMMARY: VERIFICATION INCOMPLETE - git rev-parse --verify 1234567890abcdef1234567890abcdef12345678^{commit} failed: fatal: Needed a single revision",
+   "traceback": false,
+   "verifier": "SOURCE_PR9"
+  },
+  {
+   "as_required": true,
+   "case": "not_a_zip",
+   "exit_code": 1,
+   "first_failure": "[FAIL] the package is not a readable zip file: File is not a zip file",
+   "output": "C:\\Users\\ak870\\AppData\\Local\\Temp\\verifier_regression_7cyjp9h5/o/SOURCE_PR9_not_a_zip.txt",
+   "summary": "SUMMARY: VERIFICATION INCOMPLETE - the package is not a readable zip file: File is not a zip file",
+   "traceback": false,
+   "verifier": "SOURCE_PR9"
+  }
+ ]
+}

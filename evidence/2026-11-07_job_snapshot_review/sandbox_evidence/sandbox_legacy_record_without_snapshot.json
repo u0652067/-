@@ -1,0 +1,5 @@
+{
+ "ready": false,
+ "state": "NO_SNAPSHOT",
+ "why": "this reconciliation was recorded without a job-run snapshot: it cannot be verified, so it clears nothing"
+}

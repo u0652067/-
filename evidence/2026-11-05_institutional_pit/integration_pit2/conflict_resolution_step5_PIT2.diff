@@ -1,0 +1,82 @@
+1456b7bcdb0efd64ab759efc164285b8d492c892 tmp integ-pit2 step 5: merge PIT 79860d3 (hand-resolved CHANGELOG.md)
+
+diff --cc CHANGELOG.md
+index b1a71e0,7dc9676..2fe4d7f
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@@ -1,29 -1,20 +1,44 @@@
+  # CHANGELOG
+  
+ +## [0.3.4] — 2026-11-05 — 殘留工作對帳與 readiness 截止日修正（分支 `claude/job-reconciliation`，待審）
+ +- 新增 `job_reconciliations`（migration 0005a，只能新增，尚未套用到正式庫）與 `reconcile-job`。不修改 `job_runs`。
+ +- `integrity-check` 只有在該工作有 `DATA_COMPLETE` 紀錄時才放行。
+ +- 新增 `technical_ready_through`；回測依結束日判斷資格，結束日晚於已檢查視窗時拒絕。
+ +- 正式庫唯讀查核：job 2065 的 8 組資料、8,838 列與原始回應完全相符，無遺漏、無重複，結論 DATA_COMPLETE。先前寫的 9,840 列是算錯，已更正。殘留原因是 2026-11-02 22:15:34 的 `start.ps1` 部署，更正先前的 Docker Desktop 說法。
+ +- 查核輸出實際寫入範圍、重複與遺漏、查核方法；`reconciliation_ledger.jsonl` 是 migration 授權前的暫行紀錄。
+ +- 新增部署中斷、殘留 RUNNING、未對帳時回測不可用的回歸測試。
+ +- 逐列比對輸出 `job_2065_row_by_row.csv`（8,838 列）、原始回應定位與內容雜湊。
+ +- ledger 改為雜湊鏈：`entry_id`、`entry_sha256`、`method_version`、`tool_commit`、查核時間與寫入者；`reconcile-ledger-verify`。ledger 不影響 readiness。
+ +- 0005a 新增 `method`、`method_version`、`verified_at` 與 `UNIQUE (job_run_id, evidence_sha256)`。設計見 `evidence/MIGRATION_0005A_DESIGN.md`。
+ +- 暫行檔案證據已完成；正式資料庫 reconciliation 尚未授權，未寫入。
+ +- ledger 驗證補上重複 entry_id、不合法狀態與結果；新增 known_at 回歸測試。
+ +- 發現：法人資料修訂值的 `available_at` 是規則時間，目前回測未讀取，未來使用前要處理（`JOB_2065_INCIDENT.md`）。
+ +- 測試 180 passed。
+ +
+ +## [0.3.3] — 2026-11-05 — 部署安全修正（分支 `claude/deploy-safety`，待審）
+ +- PR #6 已合併，main `cbd07ba`。正式庫維持 0003，正式容器未重啟或重建。
+ +- migration 只能經 `scripts\migrate.ps1`：需要 `-IHaveApproval` 與通過驗證的備份；`migrate` 服務移到 profile；`init-db` 需 `--apply-migrations`。
+ +- `aqt/schema_guard.py`：版本不符時服務與資料庫指令拒絕啟動；CLI `schema-status`、`rollback-check`。
+ +- 不可變映像：`build-release.ps1`、`AQT_IMAGE`、revision label；移除正式服務的 `build:`；`/api/health` 顯示 commit 與 schema。
+ +- `aqt/table_audit.py`：全部資料表的筆數與內容雜湊；`backup.ps1 -Verify` 改比對全部資料表；`restore.ps1` 不再 migrate，新增 `-NoStart`。
+ +- 回復政策：有紀錄後唯一標準回復是從備份還原。
+ +- 隔離沙箱演練通過。第一輪抓到 PowerShell 吃掉 `docker inspect` 格式字串引號的錯誤，修正後重跑腳本步驟。
+ +- 測試 153 passed。
++ ## [未發布] — 2026-11-07 — 整合可重查性：衝突審查與獨立 verifier（僅文件與驗證工具，沒有改程式、測試或整合 commit）
++ - 狀態：PIT 應用層防護已於暫時整合工作樹通過測試，等待獨立程式碼／衝突／證據審查；未部署、未套用 DB 角色、未完成程序隔離。
++ - 新增 `INTEGRATION_CONFLICT_REVIEW.md`：8 個手動衝突的三方 blob、採用邏輯、可能丟失的行為、對應測試，以及整合修補每一段的檔案／函式／行號／hunk 雜湊與補丁 SHA-256。
++ - 新增獨立唯讀 verifier `verifier/verify_review_package.py`：不讀既有 manifest，自行重算 zip 成員與 git blob 的 SHA-256，列出 MISSING／EXTRA，並從 git 重新產生補丁與衝突解法比對；完整輸出與「blob 相同」清單存於 `verifier_output/`。
++ - zip SHA-256 `07fe118d…10d6f7`（建置 commit `27596de`）；verifier 對它的檢查全部通過（204 項 blob 相同，無 MISSING／EXTRA）。
++ - 揭露：資料庫角色提案仍對 `raw_payloads`、`data_quality_issues` 授與 SELECT，這兩張表只受應用層保護；PR #8 的 `factor-study`、`research-registry` CLI 與 `reconcile-job` 分派沒有測試。
++ 
++ ## [未發布] — 2026-11-07 — 新暫時整合與防回歸（本機分支，風險未關閉）
++ - 狀態：PIT 防護未完成：raw_payloads／quality provenance／同程序策略信任邊界待處理。
++ - `RESEARCH_FORBIDDEN_TABLES`（受限三表、`raw_payloads`、`data_quality_issues`）先於允許清單檢查：把名稱加回 `RESEARCH_READ_TABLES` 不會重新開洞。
++ - `observed_payloads` 回傳 `sha256`；`institutional_as_observed` 在內容與 sha256 不符時 fail closed。
++ - 新測試：禁止表優先（3 項）、observed-data 逐向量（來源、端點、版本時間、cutoff、內容雜湊；22:15 修訂值不到 17:45 決策，3 項）；`test_pit_provenance.py` 共 35 項；提交前做過三種變異檢查。
++ - 新暫時整合 `E:/aqt-integ-pit2`：PR #7 → PR #9 → PIT `b2f7b91` → PR #8，8 個手動衝突與補丁 SHA-256 記錄於 `INTEGRATION_PIT2.md`。PIT 360 passed、整合 436 passed，各以未設定／0／1／15／39 五個獨立程序執行。舊 401 項（舊 PIT）不適用。
++ - 程式 commit `b2f7b91`；review zip SHA-256 `240f851e…cc8c66`。
++ 
+  ## [未發布] — 2026-11-06 — 處理獨立審查：raw_payloads 與 data_quality_issues 的研究讀取（本機分支，風險未關閉）
+  - 狀態：PIT 防護未完成：raw_payloads／quality provenance／同程序策略信任邊界待處理（前兩項已實作待再審）。
+  - `raw_payloads`、`data_quality_issues` 移出 `RESEARCH_READ_TABLES`；直接 select 一律被 `ResearchSession` 拒絕。
+diff --cc TASKS.md
+index 7af3c6c,878e707..e4c7058
+--- a/TASKS.md
++++ b/TASKS.md
+@@@ -1,24 -1,8 +1,24 @@@
+  # TASKS（進度追蹤 — 每次收工更新）
+  
+ -最後更新：2026-11-03｜目前階段：**PHASE 1 條件式驗收候選＋缺口修正 PR 待審（未進入 PHASE 2）**｜測試：124 passed（PHASE 2 分支，本機 Docker）
+ +最後更新：2026-11-05｜目前階段：**PHASE 2 回測骨架已合併 main；部署安全修正 PR 待審；正式庫維持 0003，migration 未授權**｜測試：153 passed（本機 Docker）
+ +
+ +## 部署安全修正（`claude/deploy-safety`，待審）
+ +- [x] migration 不再由 start、compose up、重開機或服務重啟執行；版本不符時拒絕（`schema_guard.py`、`migrate.ps1`）
+ +- [x] 正式映像不可變：`aqt-backend:main-<commit>`（`build-release.ps1`），compose 正式服務無 `build:`
+ +- [x] 回復政策：有紀錄後只能從備份還原；`rollback-check` 把關；文件列出 downgrade 會遺失的稽核資料
+ +- [x] 全部資料表筆數與內容比對（`table-audit`、`table-compare`、`backup.ps1 -Verify`）
+ +- [x] 隔離沙箱演練：完整複本，migration、API、scheduler、補抓用 main `cbd07ba` 映像；防護與回復用 PR 映像（`evidence/2026-11-05_deploy_safety_rehearsal/`）
+ +- [ ] 使用者審查並合併本 PR
+ +- [ ] 合併後建立含防護的 main 映像，於沙箱重跑防護步驟
+ +- [ ] 使用者授權後才套用 0004／0005（`evidence/MIGRATION_PLAN_0004_0005.md`）
+ +- [x] 查明 job 2065 實際結果：DATA_COMPLETE（`evidence/2026-11-05_job_2065_reconciliation/`）
+ +- [x] **暫行檔案證據完成**：唯讀查核、逐列比對 8,838 列、雜湊鏈 `reconciliation_ledger.jsonl`（不會讓 integrity-check 放行）
+ +- [ ] **正式資料庫 reconciliation 尚未授權**：核准 0005a 後才寫入 job 2065 的事件（正式庫目前尚無此紀錄）
+ +- [ ] `save_issues` 每次重跑都新增相同品質問題（全庫 63 筆重複），另案處理
+ +- [ ] PR #8 的 0006 改接在 0005a 之後
+ +- [ ] 法人、融資券、估值的 `available_at` 是規則時間，修訂值可能晚於它；使用這些資料前要先處理
+  
+- ## 未關閉風險：future-data-leak（法人資料修訂時間）— 狀態：PIT 防護未完成：raw_payloads／quality provenance／同程序策略信任邊界待處理（前兩項已實作待再審，第三項為硬限制；非 production 防護；見 SOURCE_OF_TRUTH.md；修正尚未進入 PR #7、#8、#9）
++ ## 未關閉風險：future-data-leak（法人資料修訂時間）— 狀態：PIT 應用層防護已於暫時整合工作樹通過測試，等待獨立程式碼／衝突／證據審查；未部署、未套用 DB 角色、未完成程序隔離（前兩項已實作待再審，第三項為硬限制；非 production 防護；見 SOURCE_OF_TRUTH.md；修正尚未進入 PR #7、#8、#9）
+  - [x] 整合前交接：`PIT_INTEGRATION_PLAN.md`、`SOURCE_OF_TRUTH.md`、`PIT_ZIP_MANIFEST_VERIFICATION.md`（71/71 相符）
+  - [x] 審查可追溯性：`REVIEW_STATUS.md`（版本控制版快照）、`INDEPENDENT_REVIEW_REQUEST.md`（審查請求，非核准）、manifest 文件補上 `E:/aqt-integ` 基準與保留理由
+  - [x] 審查發現處理：`raw_payloads`、`data_quality_issues` 移出研究允許清單，改窄介面（`observed_payloads`、`quality_view`），+29 項測試（PIT 354 passed，五組 seed 一致）

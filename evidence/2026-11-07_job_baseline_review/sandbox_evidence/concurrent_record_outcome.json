@@ -1,0 +1,12 @@
+{
+ "results": [
+  [
+   "ok",
+   1
+  ],
+  [
+   "refused",
+   "job 5 was already reconciled by reconciliation #1 (DATA_COMP"
+  ]
+ ]
+}

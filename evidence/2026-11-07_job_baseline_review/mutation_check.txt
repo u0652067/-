@@ -1,0 +1,32 @@
+﻿# mutation check, integration HEAD 7889bbd2f52bef36ee13c82f2bfc4b2665d6e78e, compose project aqtiso-bl-mut (removed afterwards)
+# mutation: reconcile.record() skips the baseline comparison (diffs = []), applied in the working tree only, never committed
+# command: pytest -q tests/test_job_baseline.py
+E       Failed: DID NOT RAISE NotReconcilable
+tests/test_job_baseline.py:203: Failed
+E       Failed: DID NOT RAISE NotReconcilable
+tests/test_job_baseline.py:203: Failed
+E       Failed: DID NOT RAISE NotReconcilable
+tests/test_job_baseline.py:203: Failed
+E       Failed: DID NOT RAISE NotReconcilable
+tests/test_job_baseline.py:203: Failed
+E       Failed: DID NOT RAISE NotReconcilable
+tests/test_job_baseline.py:203: Failed
+E       Failed: DID NOT RAISE NotReconcilable
+tests/test_job_baseline.py:203: Failed
+E       Failed: DID NOT RAISE NotReconcilable
+tests/test_job_baseline.py:203: Failed
+E       Failed: DID NOT RAISE NotReconcilable
+tests/test_job_baseline.py:203: Failed
+E       Failed: DID NOT RAISE NotReconcilable
+tests/test_job_baseline.py:203: Failed
+FAILED tests/test_job_baseline.py::test_a_job_or_scope_changed_before_the_first_snapshot_is_refused_and_nothing_is_written[data_date_moved]
+FAILED tests/test_job_baseline.py::test_a_job_or_scope_changed_before_the_first_snapshot_is_refused_and_nothing_is_written[error_text_added]
+FAILED tests/test_job_baseline.py::test_a_job_or_scope_changed_before_the_first_snapshot_is_refused_and_nothing_is_written[params_extended]
+FAILED tests/test_job_baseline.py::test_a_job_or_scope_changed_before_the_first_snapshot_is_refused_and_nothing_is_written[result_written]
+FAILED tests/test_job_baseline.py::test_a_job_or_scope_changed_before_the_first_snapshot_is_refused_and_nothing_is_written[scope_a_dataset_lost_its_rows]
+FAILED tests/test_job_baseline.py::test_a_job_or_scope_changed_before_the_first_snapshot_is_refused_and_nothing_is_written[scope_a_quote_row_lost]
+FAILED tests/test_job_baseline.py::test_a_job_or_scope_changed_before_the_first_snapshot_is_refused_and_nothing_is_written[scope_a_stored_value_changed]
+FAILED tests/test_job_baseline.py::test_a_job_or_scope_changed_before_the_first_snapshot_is_refused_and_nothing_is_written[scope_valuation_rows_lost]
+FAILED tests/test_job_baseline.py::test_a_job_or_scope_changed_before_the_first_snapshot_is_refused_and_nothing_is_written[start_time_by_one_microsecond]
+9 failed, 12 passed in 24.27s
+# restored: git checkout -- backend/aqt/data/reconcile.py ; git status --short afterwards: []

@@ -14,6 +14,7 @@ from alembic import command  # noqa: E402
 from alembic.config import Config  # noqa: E402
 from sqlalchemy import create_engine, text  # noqa: E402
 
+from aqt import capability as cap  # noqa: E402
 from aqt.data.http import Fetcher  # noqa: E402
 from tests.fixtures.factory import Market  # noqa: E402
 
@@ -27,6 +28,19 @@ def _migrate(engine):
     cfg.set_main_option("script_location", os.path.join(BACKEND, "alembic"))
     cfg.attributes["database_url"] = TEST_DB
     command.upgrade(cfg, "head")
+
+
+cap.CAPABILITIES["TEST_HARNESS"] = frozenset(cap.RESTRICTED_TABLES)  # exists only inside the test process
+
+
+@pytest.fixture(autouse=True)
+def _harness(request):
+    """Older tests inspect these tables directly. test_observed_pit.py runs without it, as production does."""
+    if request.module.__name__.endswith("test_observed_pit"):
+        yield
+    else:
+        with cap.capability("TEST_HARNESS"):
+            yield
 
 
 @pytest.fixture()

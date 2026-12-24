@@ -1,0 +1,115 @@
+c59d3ee208309cdb8fce33943e8415eb7cf416af tmp integ-pit2 step 7: merge PIT 28d7658 (hand-resolved CHANGELOG.md, cli.py: both helper functions kept)
+
+diff --cc CHANGELOG.md
+index b927368,147646d..05d7cf4
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@@ -1,29 -1,16 +1,40 @@@
+  # CHANGELOG
+  
+ +## [0.3.4] — 2026-11-05 — 殘留工作對帳與 readiness 截止日修正（分支 `claude/job-reconciliation`，待審）
+ +- 新增 `job_reconciliations`（migration 0005a，只能新增，尚未套用到正式庫）與 `reconcile-job`。不修改 `job_runs`。
+ +- `integrity-check` 只有在該工作有 `DATA_COMPLETE` 紀錄時才放行。
+ +- 新增 `technical_ready_through`；回測依結束日判斷資格，結束日晚於已檢查視窗時拒絕。
+ +- 正式庫唯讀查核：job 2065 的 8 組資料、8,838 列與原始回應完全相符，無遺漏、無重複，結論 DATA_COMPLETE。先前寫的 9,840 列是算錯，已更正。殘留原因是 2026-11-02 22:15:34 的 `start.ps1` 部署，更正先前的 Docker Desktop 說法。
+ +- 查核輸出實際寫入範圍、重複與遺漏、查核方法；`reconciliation_ledger.jsonl` 是 migration 授權前的暫行紀錄。
+ +- 新增部署中斷、殘留 RUNNING、未對帳時回測不可用的回歸測試。
+ +- 逐列比對輸出 `job_2065_row_by_row.csv`（8,838 列）、原始回應定位與內容雜湊。
+ +- ledger 改為雜湊鏈：`entry_id`、`entry_sha256`、`method_version`、`tool_commit`、查核時間與寫入者；`reconcile-ledger-verify`。ledger 不影響 readiness。
+ +- 0005a 新增 `method`、`method_version`、`verified_at` 與 `UNIQUE (job_run_id, evidence_sha256)`。設計見 `evidence/MIGRATION_0005A_DESIGN.md`。
+ +- 暫行檔案證據已完成；正式資料庫 reconciliation 尚未授權，未寫入。
+ +- ledger 驗證補上重複 entry_id、不合法狀態與結果；新增 known_at 回歸測試。
+ +- 發現：法人資料修訂值的 `available_at` 是規則時間，目前回測未讀取，未來使用前要處理（`JOB_2065_INCIDENT.md`）。
+ +- 測試 180 passed。
+ +
+ +## [0.3.3] — 2026-11-05 — 部署安全修正（分支 `claude/deploy-safety`，待審）
+ +- PR #6 已合併，main `cbd07ba`。正式庫維持 0003，正式容器未重啟或重建。
+ +- migration 只能經 `scripts\migrate.ps1`：需要 `-IHaveApproval` 與通過驗證的備份；`migrate` 服務移到 profile；`init-db` 需 `--apply-migrations`。
+ +- `aqt/schema_guard.py`：版本不符時服務與資料庫指令拒絕啟動；CLI `schema-status`、`rollback-check`。
+ +- 不可變映像：`build-release.ps1`、`AQT_IMAGE`、revision label；移除正式服務的 `build:`；`/api/health` 顯示 commit 與 schema。
+ +- `aqt/table_audit.py`：全部資料表的筆數與內容雜湊；`backup.ps1 -Verify` 改比對全部資料表；`restore.ps1` 不再 migrate，新增 `-NoStart`。
+ +- 回復政策：有紀錄後唯一標準回復是從備份還原。
+ +- 隔離沙箱演練通過。第一輪抓到 PowerShell 吃掉 `docker inspect` 格式字串引號的錯誤，修正後重跑腳本步驟。
+ +- 測試 153 passed。
++ ## [未發布] — 2026-11-07 — 時間截止必填、隔離測試（本機分支，風險未關閉）
++ - 狀態：PIT 防護未完成：資料庫端強制與資料庫角色未成立，同程序不受信任策略不受保護（應用層的時間截止已強制並有回歸測試）。**C3 與資料庫端強制仍未成立；同程序不受信任策略仍不受保護。**
++ - `ResearchSession.raw_payload_marker(decision_at)`：必填（時區感知）；只計入與 `observed_payloads` 相同的兩個法人資料集與來源、`fetched_at <= decision_at`、200、解析成功的 payload。以前是全表最大 id。
++ - `quality_view(known_at)`：無預設值，缺值／naive 拒絕；`data_fingerprint(..., decision_at=None)`（預設視窗結束日 18:00）與 `records.data_version` 帶 cutoff：視窗結束後才知道的旗標不再改變該視窗的資料版本（受影響的已存回測由 `run_validity` 標 `NEEDS_RERUN`）。`tests/test_backtest.py` 一個斷言因此改變。
++ - 提案 `0005c_research_api.py`：三個函式缺 cutoff 一律 `RAISE`；`raw_payload_marker(p_decision_at)` 只計入白名單資料集／來源與 `fetched_at <= decision_at` 的 payload。仍是提案，未套用。
++ - 新測試 `tests/test_pit_cutoffs.py`（22 項）：早／晚／修訂 payload 與旗標、每個研究呼叫點（spy 與 AST 掃描）、缺 cutoff／naive／非白名單 fail closed、提案函式本體在拋棄式測試庫的語意比對（只代表語意）；三種變異檢查。
++ - 整合（`E:/aqt-integ-pit2`）：併入更新後的 PIT（`8055ad6`）；整合修補 3 `847a445`——PR #8 的 `test_needs_rerun_and_revised_data_are_not_evidence` 配合 cut-off 語意。
++ - zip SHA-256 `a8a86d22…2b9835`（建置 commit `300e909`）；獨立 verifier 對它全部通過（303 項 blob 相同，零 MISSING／EXTRA；隔離與正式容器檢查通過）。verifier 又兩次抓到我漏列的成員，已修正。
++ - 隔離：每個種子、每個目標用自己的 compose 專案與測試資料庫容器；事故紀錄（共用測試資料庫 deadlock、我刪掉被污染輸出的疏失）與正式容器前後快照在 `isolation/`。
++ - 測試：PIT 401 passed、整合 484 passed，各以未設定／0／1／15／39 五個獨立專案執行。第一次整合矩陣失敗（保留於 `integ_attempt1_FAILED/`）；第二次中途被中斷一次，清理後補跑。
++ 
+  ## [未發布] — 2026-11-07 — 資料庫角色 fail closed、CLI 入口直接測試（本機分支，風險未關閉）
+  - 狀態：PIT 防護未完成：資料庫角色與未測研究入口待處理。
+  - `backend/ops/research_role.sql`：研究角色對 `institutional_trades`、`margin_trades`、`valuations`、`raw_payloads`、`data_quality_issues` 完全沒有權限（移除對後兩張的 SELECT）。**套用它會讓現有研究命令 `permission denied`，因此不可套用**，直到資料庫端窄介面存在。
+diff --cc TASKS.md
+index 98a94f2,3c133fc..0c9cefc
+--- a/TASKS.md
++++ b/TASKS.md
+@@@ -1,24 -1,8 +1,24 @@@
+  # TASKS（進度追蹤 — 每次收工更新）
+  
+ -最後更新：2026-11-03｜目前階段：**PHASE 1 條件式驗收候選＋缺口修正 PR 待審（未進入 PHASE 2）**｜測試：124 passed（PHASE 2 分支，本機 Docker）
+ +最後更新：2026-11-05｜目前階段：**PHASE 2 回測骨架已合併 main；部署安全修正 PR 待審；正式庫維持 0003，migration 未授權**｜測試：153 passed（本機 Docker）
+ +
+ +## 部署安全修正（`claude/deploy-safety`，待審）
+ +- [x] migration 不再由 start、compose up、重開機或服務重啟執行；版本不符時拒絕（`schema_guard.py`、`migrate.ps1`）
+ +- [x] 正式映像不可變：`aqt-backend:main-<commit>`（`build-release.ps1`），compose 正式服務無 `build:`
+ +- [x] 回復政策：有紀錄後只能從備份還原；`rollback-check` 把關；文件列出 downgrade 會遺失的稽核資料
+ +- [x] 全部資料表筆數與內容比對（`table-audit`、`table-compare`、`backup.ps1 -Verify`）
+ +- [x] 隔離沙箱演練：完整複本，migration、API、scheduler、補抓用 main `cbd07ba` 映像；防護與回復用 PR 映像（`evidence/2026-11-05_deploy_safety_rehearsal/`）
+ +- [ ] 使用者審查並合併本 PR
+ +- [ ] 合併後建立含防護的 main 映像，於沙箱重跑防護步驟
+ +- [ ] 使用者授權後才套用 0004／0005（`evidence/MIGRATION_PLAN_0004_0005.md`）
+ +- [x] 查明 job 2065 實際結果：DATA_COMPLETE（`evidence/2026-11-05_job_2065_reconciliation/`）
+ +- [x] **暫行檔案證據完成**：唯讀查核、逐列比對 8,838 列、雜湊鏈 `reconciliation_ledger.jsonl`（不會讓 integrity-check 放行）
+ +- [ ] **正式資料庫 reconciliation 尚未授權**：核准 0005a 後才寫入 job 2065 的事件（正式庫目前尚無此紀錄）
+ +- [ ] `save_issues` 每次重跑都新增相同品質問題（全庫 63 筆重複），另案處理
+ +- [ ] PR #8 的 0006 改接在 0005a 之後
+ +- [ ] 法人、融資券、估值的 `available_at` 是規則時間，修訂值可能晚於它；使用這些資料前要先處理
+  
+- ## 未關閉風險：future-data-leak（法人資料修訂時間）— 狀態：PIT 防護未完成：資料庫角色與未測研究入口待處理（角色提案已改為對五張表 fail closed，資料庫端窄介面只有提案；C3 不成立；入口已有直接測試；詳見 REVIEW_STATUS.md）（前兩項已實作待再審，第三項為硬限制；非 production 防護；見 SOURCE_OF_TRUTH.md；修正尚未進入 PR #7、#8、#9）
++ ## 未關閉風險：future-data-leak（法人資料修訂時間）— 狀態：PIT 防護未完成：資料庫端強制與資料庫角色未成立，同程序不受信任策略不受保護（應用層的時間截止已強制並有回歸測試）（角色提案已改為對五張表 fail closed，資料庫端窄介面只有提案；C3 不成立；入口已有直接測試；詳見 REVIEW_STATUS.md）（前兩項已實作待再審，第三項為硬限制；非 production 防護；見 SOURCE_OF_TRUTH.md；修正尚未進入 PR #7、#8、#9）
+  - [x] 整合前交接：`PIT_INTEGRATION_PLAN.md`、`SOURCE_OF_TRUTH.md`、`PIT_ZIP_MANIFEST_VERIFICATION.md`（71/71 相符）
+  - [x] 審查可追溯性：`REVIEW_STATUS.md`（版本控制版快照）、`INDEPENDENT_REVIEW_REQUEST.md`（審查請求，非核准）、manifest 文件補上 `E:/aqt-integ` 基準與保留理由
+  - [x] 審查發現處理：`raw_payloads`、`data_quality_issues` 移出研究允許清單，改窄介面（`observed_payloads`、`quality_view`），+29 項測試（PIT 354 passed，五組 seed 一致）
+diff --cc backend/aqt/cli.py
+index de663c6,88fdf44..de475db
+--- a/backend/aqt/cli.py
++++ b/backend/aqt/cli.py
+@@@ -35,19 -36,19 +36,32 @@@ def _sigterm_as_exit() -> None
+      signal.signal(signal.SIGTERM, handler)
+  
+  
+ +def _require_schema_unless_offline(cmd: str) -> None:
+ +    """Every database command refuses to run on a schema this build was not made for."""
+ +    if cmd in ("health-check", "check-sources"):  # these never touch the database
+ +        return
+ +    from aqt.db import get_engine
+ +    from aqt.schema_guard import SchemaMismatch, require_schema
+ +    try:
+ +        require_schema(get_engine())
+ +    except SchemaMismatch as e:
+ +        logging.getLogger("aqt").error(str(e))
+ +        raise SystemExit(str(e)) from None
+ +
+ +
++ def _open_research_engine():
++     """The only way a research command gets its engine. Prints, on stderr, what protects the run (never 'C3 established') and
++     refuses when production-safe mode is on and no research login is configured."""
++     from aqt.db import ResearchLoginRequired, research_engine, research_protection
++     try:
++         engine = research_engine()
++     except ResearchLoginRequired as e:
++         raise SystemExit(str(e)) from None
++     p = research_protection()
++     print(f"RESEARCH PROTECTION: {p['mode']}; C3 (database role) NOT established; {p['note']}", file=sys.stderr)
++     return engine
++ 
++ 
+  def main(argv=None) -> None:
+      p = argparse.ArgumentParser(prog="aqt")
+      sub = p.add_subparsers(dest="cmd", required=True)
