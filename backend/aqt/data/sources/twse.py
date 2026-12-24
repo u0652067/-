@@ -224,7 +224,9 @@ def parse_corporate_actions(payload: dict) -> ParseResult:
 
 # ---------------------------------------------------------------- holidays
 def holidays_request(year: int) -> tuple[str, dict]:
-    return f"{BASE}/holidaySchedule/holidaySchedule", {"queryYear": str(year - 1911), "response": "json"}
+    # `date=YYYY0101` selects that year's table. `queryYear=<ROC year>` is ignored by the
+    # endpoint (checked 2026-12-25: queryYear=115 returned the 116/2027 table).
+    return f"{BASE}/holidaySchedule/holidaySchedule", {"date": f"{year}0101", "response": "json"}
 
 
 def parse_holidays(payload: dict) -> ParseResult:

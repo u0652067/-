@@ -1,12 +1,12 @@
 # TASKS（進度追蹤 — 每次收工更新）
 
-最後更新：2026-12-24｜目前階段：**PHASE 2 已收尾（PR #7、#9、#8 合併進 main）；PHASE 3 模擬交易引擎開始**｜測試：233 passed（main）
+最後更新：2026-12-25｜目前階段：**PHASE 2 已收尾（PR #7、#9、#8 合併進 main）；PHASE 3 模擬交易引擎開始**｜測試：233 passed（main）
 自動接續記事本：專案資料夾 `autopilot/記事本.md`（Claude 每 30 分鐘讀取並接續）。
 決策授權：2026-12-24 使用者表示 Claude 可自行採用建議的選項，不必每項等待回覆。正式資料庫寫入與 migration 仍先在記事本說明再做。
 
 ## ▶ 下一步
 1. [x] 合併 PR #7（部署安全）→ #9（中斷工作對帳）→ #8（研究層），migration 鏈 `0005 → 0005a → 0006`，單一 head。
-2. [ ] 正式資料庫套用 0004 → 0005 → 0005a → 0006（需在使用者電腦上操作 Docker；先備份、避開 07:40／17:45／19:30／22:15）。**套用前，新 main 映像會因 schema 版本不符拒絕啟動；正在跑的舊容器不受影響。**
+2. [x] （12/24 22:48 已在使用者電腦完成，備份 `backups\aqt_20261224_222308_pre_0006.dump`）正式資料庫套用 0004 → 0005 → 0005a → 0006（需在使用者電腦上操作 Docker；先備份、避開 07:40／17:45／19:30／22:15）。**套用前，新 main 映像會因 schema 版本不符拒絕啟動；正在跑的舊容器不受影響。**
 3. [ ] 用正式庫暫存複本重跑 `research_run`，產生權益曲線／逐筆交易證據（PR #8 新增的匯出）。
 4. [ ] 法人防護分支 `claude/pit-institutional`（本機，未推送）整理成 PR；PHASE 3 不讀法人資料，不阻擋。
 5. [~] PHASE 3-1 風控與設定 ✅；3-2 委託成交 ✅（`aqt/sim/orders.py`）；3-3 現金帳／T+2／持倉 ✅（`aqt/sim/ledger.py`）；3-4 每日流程與排程 ✅（`daily.py`、`jobs.py`，18:30）；3-5 績效與唯讀 API ✅；3-6 與回測一致性 ✅。**待做：正式環境部署（套用 migration、建新映像、開帳戶），需要使用者電腦。**PHASE 3（設計：`autopilot/PHASE3_design.md`）：風控 → 委託成交 → 現金帳/T+2/持倉 → 每日排程 → 績效/API → 與回測一致性測試。
@@ -16,7 +16,8 @@
 7. [x] PHASE 5 網站（驗收：`autopilot/PHASE5_acceptance_report.md`）：`frontend/` 7 頁＋`aqt/api/web.py`；Playwright 23 過。正式部署需使用者核准。
 8. [x] PHASE 6 自主學習：每日／每週／每月檢討、研究提案、版本循環、過度擬合檢查。
 9. [x] 回測引擎加入停損／移動停利與市場環境濾網，讓風控類研究提案也能自動檢驗（引擎 2.1.0）。
-10. [~] PHASE 7 長期穩定（驗收：`autopilot/PHASE7_acceptance_report.md`）：雲端混沌測試與 39 日連續運作測試 ✅、唯讀 `sim-audit` ✅；**正式環境連續 20 個交易日無人工介入：待部署（需使用者核准）**。
+11. [x] 修正休市日曆同步：`holidays_request` 改用 `date=YYYY0101`（`queryYear` 被證交所忽略，2026 年休市日沒寫入）；`sync_calendar` 拒收別年的表。合併後在使用者電腦重跑 `sync-calendar --year 2026`。
+10. [~] PHASE 7 長期穩定（驗收：`autopilot/PHASE7_acceptance_report.md`）：雲端混沌測試與 39 日連續運作測試 ✅、唯讀 `sim-audit` ✅；12/25 已部署（兩個模擬帳戶、網站）；**正式環境連續 20 個交易日觀察：從 2026-12-28 起**。
 
 ## 部署安全修正（`claude/deploy-safety`，待審）
 - [x] migration 不再由 start、compose up、重開機或服務重啟執行；版本不符時拒絕（`schema_guard.py`、`migrate.ps1`）
