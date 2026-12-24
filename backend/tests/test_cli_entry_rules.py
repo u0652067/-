@@ -19,9 +19,9 @@ import pytest
 
 BACKEND = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CLI = os.path.join(BACKEND, "aqt", "cli.py")
-RESEARCH = {"backtest", "evaluate", "factor-study", "research-registry"}
+RESEARCH = {"backtest", "evaluate", "factor-study", "research-registry", "evolve"}
 AUDIT = {"integrity-check", "review-quality", "reconcile-job", "reconcile-ledger-verify", "rollback-check", "schema-status",
-         "table-audit", "table-compare"}
+         "table-audit", "table-compare", "sim-audit"}
 OTHER = {"init-db", "update-daily", "backfill", "sync-securities", "sync-calendar", "sync-fundamentals", "backfill-revenue",
          "compute-indicators", "check-sources", "health-check", "backfill-full", "backfill-status", "scheduler", "api",
          # PHASE 3/4 production jobs: they write simulation / scan records; market reads inside go through DataView (guarded)

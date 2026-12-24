@@ -383,7 +383,7 @@ def main(argv=None) -> None:
         from datetime import datetime as _dt
         from aqt.data.pit import TPE as _TPE
         from aqt.review.evolve import evolve_pending
-        with session_scope(engine) as s:
+        with session_scope(_open_research_engine()) as s:  # research: the research login when configured
             out = evolve_pending(s, args.end or _dt.now(_TPE).date(), limit=args.limit)
     elif args.cmd == "sim-status":
         from aqt.sim.report import status

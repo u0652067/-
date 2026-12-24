@@ -113,9 +113,10 @@ def job_sim_daily():
 
 def job_evolve():
     """PHASE 6: Saturday morning, test one OPEN research proposal (backtests only, never an account change)."""
+    from aqt.db import research_engine
     from aqt.review.evolve import evolve_pending
     with job_run(get_engine(), "evolve") as j:
-        with session_scope(get_engine()) as s:
+        with session_scope(research_engine()) as s:  # the research login when configured, like the CLI
             j.result["proposals"] = evolve_pending(s, datetime.now(TPE).date())
 
 

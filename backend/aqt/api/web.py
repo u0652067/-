@@ -101,7 +101,7 @@ class OpenIn(SettingsIn):
 def open_account(body: OpenIn, s: Session = Depends(_db)):
     """Opens a SIMULATION account trading the score strategy; it trades only once a version of it has passed
     walk-forward review (until then it records a daily SKIP). There is no way to open anything else."""
-    from aqt.sim import daily, ledger
+    from aqt.sim import ledger, plan
     try:
         capital = Decimal(body.capital)
     except InvalidOperation:
@@ -111,7 +111,7 @@ def open_account(body: OpenIn, s: Session = Depends(_db)):
     settings = _resolve(SettingsIn(**body.model_dump(exclude_unset=True, exclude={"name", "capital"})))
     start = datetime.now(TPE).date()
     aid = ledger.open_account(s, body.name, capital, settings, datetime.combine(start, time(9), tzinfo=TPE))
-    daily.set_plan(s, aid, daily.AccountPlan("OFFICIAL", "score_rank_v1", {}, None))
+    plan.set_plan(s, aid, plan.AccountPlan("OFFICIAL", "score_rank_v1", {}, None))
     return {"note": SIM, "account_id": aid, "mode": "SIMULATION", "purpose": "OFFICIAL"}
 
 
