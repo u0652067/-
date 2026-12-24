@@ -16,7 +16,8 @@ from datetime import date, datetime, timedelta
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
-from aqt.models import DataQualityIssue, TradingRestriction
+from aqt.capability import quality_view
+from aqt.models import TradingRestriction
 
 QUALITY_BLOCK_DAYS = 120  # covers the longest indicator look-back (MA60 ≈ 90 calendar days)
 NEXT_DAY_HORIZON = 4  # calendar days: a restriction starting by the next trading day (weekend-safe)
@@ -49,11 +50,11 @@ def blocked_securities(session: Session, as_of: date, known_at: datetime,
                    TradingRestriction.start_date == as_of))).all()
     for sid, kind in rows:
         out.setdefault(sid, REASON.get(kind, kind.lower()))
-    q = (select(DataQualityIssue.security_id)
-         .where(DataQualityIssue.blocks_backtest.is_(True), DataQualityIssue.security_id.is_not(None),
-                DataQualityIssue.effective_at <= known_at,  # a later discovery never rewrites this moment
-                DataQualityIssue.trade_date <= as_of,
-                DataQualityIssue.trade_date > as_of - timedelta(days=QUALITY_BLOCK_DAYS)))
+    qi = quality_view(known_at)  # a later discovery never rewrites this moment; provenance rule inside the view
+    q = (select(qi.c.security_id)
+         .where(qi.c.blocks_backtest.is_(True), qi.c.security_id.is_not(None),
+                qi.c.trade_date <= as_of,
+                qi.c.trade_date > as_of - timedelta(days=QUALITY_BLOCK_DAYS)))
     for (sid,) in session.execute(q):
         out.setdefault(sid, "unexplained_price_anomaly")
     return out

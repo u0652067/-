@@ -1,0 +1,8 @@
+{
+ "legacy_snapshot_without_baseline": "NO_BASELINE",
+ "read_only_verification_still_works": true,
+ "record_refused": "no immutable baseline",
+ "technical_backtest_ready": false,
+ "technical_ready_through": "2024-01-04",
+ "why": "this reconciliation was recorded without an immutable baseline: its starting point is unproven, so it clears nothing"
+}

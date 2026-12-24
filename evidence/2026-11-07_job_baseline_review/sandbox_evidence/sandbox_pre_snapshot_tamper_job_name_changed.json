@@ -1,0 +1,11 @@
+{
+ "first_sight_view": {
+  "refused_by_verification_itself": "job 5 is sync_securities/RUNNING: only a stuck daily_update",
+  "verification_ran": false
+ },
+ "message": "job 5 is sync_securities/RUNNING: only a stuck daily_update",
+ "no_table_changed_by_the_attempt": true,
+ "reconciliation_rows": 0,
+ "record_refused": true,
+ "tamper_sql": "UPDATE job_runs SET job_name='sync_securities' WHERE id=:j"
+}

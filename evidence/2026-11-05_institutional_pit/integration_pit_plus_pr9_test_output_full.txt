@@ -1,0 +1,498 @@
+ Image aqt-backend:test Building 
+
+
+
+
+
+
+
+
+
+
+
+
+ Image aqt-backend:test Built 
+============================= test session starts ==============================
+collecting ... collected 248 items
+
+tests/test_api_scheduler.py::test_api_end_to_end PASSED                  [  0%]
+tests/test_api_scheduler.py::test_catch_up_after_downtime PASSED         [  0%]
+tests/test_api_scheduler.py::test_scheduler_jobs_registered PASSED       [  1%]
+tests/test_backtest.py::test_known_answer_round_trip_with_taiwan_costs PASSED [  1%]
+tests/test_backtest.py::test_slippage_tiers_move_price_against_us_and_respect_ticks PASSED [  2%]
+tests/test_backtest.py::test_limit_up_at_open_blocks_buy_and_limit_down_blocks_sell PASSED [  2%]
+tests/test_backtest.py::test_volume_participation_cap_uses_history_known_at_decision PASSED [  2%]
+tests/test_backtest.py::test_fill_day_volume_never_changes_the_open_fill PASSED [  3%]
+tests/test_backtest.py::test_restricted_or_ineligible_stocks_are_never_bought PASSED [  3%]
+tests/test_backtest.py::test_untradable_holding_is_never_exited_from_hindsight_and_run_is_unusable PASSED [  4%]
+tests/test_backtest.py::test_cash_dividend_preserves_value_through_ex_date PASSED [  4%]
+tests/test_backtest.py::test_corporate_action_published_after_the_period_cannot_change_results PASSED [  4%]
+tests/test_backtest.py::test_blocked_securities_needs_an_explicit_aware_known_at PASSED [  5%]
+tests/test_backtest.py::test_restriction_announced_after_the_open_cannot_block_that_open PASSED [  5%]
+tests/test_backtest.py::test_restriction_known_at_0800_blocks_the_open_fill[ALTERED_TRADING-altered_trading_full_delivery] PASSED [  6%]
+tests/test_backtest.py::test_restriction_known_at_0800_blocks_the_open_fill[STOP_TRADING-stop_trading] PASSED [  6%]
+tests/test_backtest.py::test_anomaly_found_after_as_of_cannot_change_that_backtest_but_flags_stored_runs PASSED [  6%]
+tests/test_backtest.py::test_rule_issue_is_effective_from_its_check_time_only PASSED [  7%]
+tests/test_backtest.py::test_dataview_never_sees_future_or_unpublished_rows PASSED [  7%]
+tests/test_backtest.py::test_future_data_cannot_change_past_results PASSED [  8%]
+tests/test_backtest.py::test_fundamentals_are_refused_in_technical_backtests PASSED [  8%]
+tests/test_backtest.py::test_engine_fails_closed_without_explicit_readiness PASSED [  8%]
+tests/test_backtest.py::test_records_are_append_only_reproducible_and_versioned PASSED [  9%]
+tests/test_backtest.py::test_data_fingerprint_changes_when_one_historical_value_changes PASSED [  9%]
+tests/test_backtest.py::test_dividend_mode_and_benchmark_are_recorded_and_never_mixed PASSED [ 10%]
+tests/test_backtest.py::test_window_boundary_does_not_move_the_rebalance_calendar[ma_trend_momentum-params0-midweek] PASSED [ 10%]
+tests/test_backtest.py::test_window_boundary_does_not_move_the_rebalance_calendar[ew_liquid_baseline-params1-midmonth] PASSED [ 10%]
+tests/test_backtest.py::test_benchmark_is_compared_only_inside_its_market_scope PASSED [ 11%]
+tests/test_backtest.py::test_market_scope_filters_the_universe PASSED    [ 11%]
+tests/test_backtest.py::test_chronological_split_and_walk_forward_windows_never_look_back PASSED [ 12%]
+tests/test_backtest.py::test_walk_forward_and_oos_end_to_end PASSED      [ 12%]
+tests/test_backtest.py::test_metrics_known_values_and_losers_counted PASSED [ 12%]
+tests/test_backtest.py::test_baselines_run_and_cash_baseline_is_flat PASSED [ 13%]
+tests/test_db_audit.py::test_simulation_only_constraint PASSED           [ 13%]
+tests/test_db_audit.py::test_decisions_are_append_only_and_hash_chained PASSED [ 14%]
+tests/test_db_audit.py::test_hash_chain_detects_tampering PASSED         [ 14%]
+tests/test_db_audit.py::test_orders_keep_reason_but_allow_status PASSED  [ 14%]
+tests/test_db_audit.py::test_strategy_versions_immutable PASSED          [ 15%]
+tests/test_db_audit.py::test_raw_payload_content_immutable PASSED        [ 15%]
+tests/test_gap_fixes.py::test_corporate_event_parsers_real_payloads PASSED [ 16%]
+tests/test_gap_fixes.py::test_restriction_parsers_real_payloads PASSED   [ 16%]
+tests/test_gap_fixes.py::test_mops_history_parsers_real_payloads PASSED  [ 16%]
+tests/test_gap_fixes.py::test_tpex_ex_rights_fixes_prev_close_adjustment_and_anomaly PASSED [ 17%]
+tests/test_gap_fixes.py::test_capital_reduction_and_par_change_events_adjust_history PASSED [ 17%]
+tests/test_gap_fixes.py::test_ex_date_on_closed_day_applies_to_next_trading_day PASSED [ 18%]
+tests/test_gap_fixes.py::test_restrictions_exclude_from_universe_point_in_time PASSED [ 18%]
+tests/test_gap_fixes.py::test_financial_history_publication_time_gates_backtest_access PASSED [ 18%]
+tests/test_gap_fixes.py::test_unexplained_move_becomes_blocking_error_new_listing_does_not PASSED [ 19%]
+tests/test_gap_fixes.py::test_integrity_reports_coverage_and_quality_separately PASSED [ 19%]
+tests/test_gap_fixes.py::test_technical_ready_never_implies_fundamental_ready PASSED [ 20%]
+tests/test_indicators.py::test_rsi_matches_reference PASSED              [ 20%]
+tests/test_indicators.py::test_rsi_edge_cases PASSED                     [ 20%]
+tests/test_indicators.py::test_sma_and_bollinger_vs_numpy PASSED         [ 21%]
+tests/test_indicators.py::test_kd_vs_loop PASSED                         [ 21%]
+tests/test_indicators.py::test_macd_vs_loop PASSED                       [ 22%]
+tests/test_indicators.py::test_atr_positive_and_wilder PASSED            [ 22%]
+tests/test_indicators.py::test_indicators_are_causal PASSED              [ 22%]
+tests/test_indicators.py::test_volume_ratio_excludes_today PASSED        [ 23%]
+tests/test_local_ops.py::test_full_backfill_completes_and_persists_progress PASSED [ 23%]
+tests/test_local_ops.py::test_full_backfill_resumes_only_missing_and_skips_done_months PASSED [ 24%]
+tests/test_local_ops.py::test_interrupted_run_is_marked_and_resumes PASSED [ 24%]
+tests/test_local_ops.py::test_security_notice_pauses_and_retries_the_day PASSED [ 25%]
+tests/test_local_ops.py::test_raw_mirror_writes_gzip_copy PASSED         [ 25%]
+tests/test_local_ops.py::test_health_check_classifies_verdicts PASSED    [ 25%]
+tests/test_local_ops.py::test_integrity_report_counts_and_gaps PASSED    [ 26%]
+tests/test_local_ops.py::test_revenue_phase_marks_months_and_retries_few PASSED [ 26%]
+tests/test_local_ops.py::test_latest_published_revenue_month PASSED      [ 27%]
+tests/test_observed_pit.py::test_same_day_decision_sees_only_what_was_observed[t0-expected0] PASSED [ 27%]
+tests/test_observed_pit.py::test_same_day_decision_sees_only_what_was_observed[t1-expected1] PASSED [ 27%]
+tests/test_observed_pit.py::test_same_day_decision_sees_only_what_was_observed[t2-first] PASSED [ 28%]
+tests/test_observed_pit.py::test_same_day_decision_sees_only_what_was_observed[t3-first] PASSED [ 28%]
+tests/test_observed_pit.py::test_same_day_decision_sees_only_what_was_observed[t4-first] PASSED [ 29%]
+tests/test_observed_pit.py::test_same_day_decision_sees_only_what_was_observed[t5-second] PASSED [ 29%]
+tests/test_observed_pit.py::test_next_day_sees_the_revision_only_after_it_was_observed PASSED [ 29%]
+tests/test_observed_pit.py::test_stored_table_would_have_leaked_the_revision PASSED [ 30%]
+tests/test_observed_pit.py::test_history_fetched_later_is_empty_for_past_decisions PASSED [ 30%]
+tests/test_observed_pit.py::test_naive_decision_time_is_refused PASSED   [ 31%]
+tests/test_observed_pit.py::test_restricted_tables_are_not_read_by_any_research_or_selection_code PASSED [ 31%]
+tests/test_observed_pit.py::test_technical_views_are_unchanged PASSED    [ 31%]
+tests/test_observed_pit.py::test_proposed_migration_applies_and_reverts_without_touching_the_chain PASSED [ 32%]
+tests/test_observed_pit.py::test_backtest_entry_refuses[institutional_trades] PASSED [ 32%]
+tests/test_observed_pit.py::test_backtest_entry_refuses[margin_trades] PASSED [ 33%]
+tests/test_observed_pit.py::test_backtest_entry_refuses[valuations] PASSED [ 33%]
+tests/test_observed_pit.py::test_evaluation_entries_refuse[out_of_sample-institutional_trades] PASSED [ 33%]
+tests/test_observed_pit.py::test_evaluation_entries_refuse[out_of_sample-margin_trades] PASSED [ 34%]
+tests/test_observed_pit.py::test_evaluation_entries_refuse[out_of_sample-valuations] PASSED [ 34%]
+tests/test_observed_pit.py::test_evaluation_entries_refuse[walk_forward-institutional_trades] PASSED [ 35%]
+tests/test_observed_pit.py::test_evaluation_entries_refuse[walk_forward-margin_trades] PASSED [ 35%]
+tests/test_observed_pit.py::test_evaluation_entries_refuse[walk_forward-valuations] PASSED [ 35%]
+tests/test_observed_pit.py::test_selection_entry_refuses[institutional_trades] PASSED [ 36%]
+tests/test_observed_pit.py::test_selection_entry_refuses[margin_trades] PASSED [ 36%]
+tests/test_observed_pit.py::test_selection_entry_refuses[valuations] PASSED [ 37%]
+tests/test_observed_pit.py::test_dataview_refuses_direct_and_indirect_reads[institutional_trades] FAILED [ 37%]
+tests/test_observed_pit.py::test_dataview_refuses_direct_and_indirect_reads[margin_trades] FAILED [ 37%]
+tests/test_observed_pit.py::test_dataview_refuses_direct_and_indirect_reads[valuations] FAILED [ 38%]
+tests/test_observed_pit.py::test_every_entry_point_is_guarded[Backtester.run] PASSED [ 38%]
+tests/test_observed_pit.py::test_every_entry_point_is_guarded[run_and_save] PASSED [ 39%]
+tests/test_observed_pit.py::test_every_entry_point_is_guarded[out_of_sample] PASSED [ 39%]
+tests/test_observed_pit.py::test_every_entry_point_is_guarded[walk_forward] PASSED [ 39%]
+tests/test_observed_pit.py::test_every_entry_point_is_guarded[build_universe] PASSED [ 40%]
+tests/test_observed_pit.py::test_every_entry_point_is_guarded[latest_statements_as_of] PASSED [ 40%]
+tests/test_observed_pit.py::test_every_entry_point_is_guarded[main] PASSED [ 41%]
+tests/test_observed_pit.py::test_every_entry_point_is_guarded[DataView.universe] PASSED [ 41%]
+tests/test_observed_pit.py::test_every_entry_point_is_guarded[DataView.history] PASSED [ 41%]
+tests/test_observed_pit.py::test_every_entry_point_is_guarded[DataView.indicators] PASSED [ 42%]
+tests/test_observed_pit.py::test_every_entry_point_is_guarded[DataView.institutional_observed] PASSED [ 42%]
+tests/test_observed_pit.py::test_every_entry_point_is_guarded[DataView.index_close] PASSED [ 43%]
+tests/test_observed_pit.py::test_every_entry_point_is_guarded[DataView.security_types] PASSED [ 43%]
+tests/test_observed_pit.py::test_every_entry_point_is_guarded[DataView.fundamentals] PASSED [ 43%]
+tests/test_observed_pit.py::test_every_public_dataview_read_is_guarded PASSED [ 44%]
+tests/test_observed_pit.py::test_no_scanner_exists_yet_outside_the_guard PASSED [ 44%]
+tests/test_observed_pit.py::test_any_query_without_a_capability_refuses[institutional_trades] PASSED [ 45%]
+tests/test_observed_pit.py::test_any_query_without_a_capability_refuses[margin_trades] PASSED [ 45%]
+tests/test_observed_pit.py::test_any_query_without_a_capability_refuses[valuations] PASSED [ 45%]
+tests/test_observed_pit.py::test_research_refuses_even_with_a_capability[institutional_trades] PASSED [ 46%]
+tests/test_observed_pit.py::test_research_refuses_even_with_a_capability[margin_trades] PASSED [ 46%]
+tests/test_observed_pit.py::test_research_refuses_even_with_a_capability[valuations] PASSED [ 47%]
+tests/test_observed_pit.py::test_a_capability_opens_only_its_own_tables[DISPLAY-margin_trades] PASSED [ 47%]
+tests/test_observed_pit.py::test_a_capability_opens_only_its_own_tables[DISPLAY-valuations] PASSED [ 47%]
+tests/test_observed_pit.py::test_a_capability_opens_only_its_own_tables[DATA_QUALITY-margin_trades] PASSED [ 48%]
+tests/test_observed_pit.py::test_a_capability_opens_only_its_own_tables[OPERATIONS_METADATA-valuations] PASSED [ 48%]
+tests/test_observed_pit.py::test_unknown_capability_grants_nothing PASSED [ 49%]
+tests/test_observed_pit.py::test_repository_direct_write_refuses[institutional] PASSED [ 49%]
+tests/test_observed_pit.py::test_repository_direct_write_refuses[margin] PASSED [ 50%]
+tests/test_observed_pit.py::test_repository_direct_write_refuses[valuation] PASSED [ 50%]
+tests/test_observed_pit.py::test_quality_direct_call_refuses PASSED      [ 50%]
+tests/test_observed_pit.py::test_integrity_direct_call_refuses PASSED    [ 51%]
+tests/test_observed_pit.py::test_api_institutional_refuses_by_default_and_labels_display PASSED [ 51%]
+tests/test_observed_pit.py::test_api_coverage_exposes_only_range_and_count PASSED [ 52%]
+tests/test_observed_pit.py::test_operations_keep_working_through_their_capability PASSED [ 52%]
+tests/test_observed_pit.py::test_pure_technical_backtest_still_runs PASSED [ 52%]
+tests/test_observed_pit.py::test_only_the_named_operational_modules_mention_the_tables FAILED [ 53%]
+tests/test_observed_pit.py::test_missing_version_never_falls_back_to_current_value_or_rule_time PASSED [ 53%]
+tests/test_observed_pit.py::test_gap_day_is_not_filled_from_a_neighbouring_version PASSED [ 54%]
+tests/test_observed_pit.py::test_unusable_response_is_not_a_version PASSED [ 54%]
+tests/test_pipeline.py::test_single_day_update PASSED                    [ 54%]
+tests/test_pipeline.py::test_raw_payloads_archived_verbatim PASSED       [ 55%]
+tests/test_pipeline.py::test_non_trading_day_is_skipped PASSED           [ 55%]
+tests/test_pipeline.py::test_rerun_is_idempotent PASSED                  [ 56%]
+tests/test_pipeline.py::test_backfill_indicators_limits_adjustment_universe PASSED [ 56%]
+tests/test_pipeline.py::test_universe_has_no_lookahead PASSED            [ 56%]
+tests/test_pipeline.py::test_quote_failure_enters_safe_mode_then_recovers PASSED [ 57%]
+tests/test_pipeline.py::test_payload_for_wrong_date_is_rejected PASSED   [ 57%]
+tests/test_pipeline.py::test_partial_data_triggers_row_count_drop PASSED [ 58%]
+tests/test_pipeline.py::test_bad_ohlc_flagged_and_excluded PASSED        [ 58%]
+tests/test_pipeline.py::test_delisted_stock_kept_in_history PASSED       [ 58%]
+tests/test_pipeline.py::test_backfill_resume_only_fetches_missing PASSED [ 59%]
+tests/test_real_payloads.py::test_twse_mi_index_real PASSED              [ 59%]
+tests/test_real_payloads.py::test_tpex_otc_real PASSED                   [ 60%]
+tests/test_real_payloads.py::test_tpex_otc_empty_on_holiday PASSED       [ 60%]
+tests/test_real_payloads.py::test_twse_t86_real PASSED                   [ 60%]
+tests/test_real_payloads.py::test_tpex_insti_real PASSED                 [ 61%]
+tests/test_real_payloads.py::test_twse_margin_real PASSED                [ 61%]
+tests/test_real_payloads.py::test_tpex_margin_real PASSED                [ 62%]
+tests/test_real_payloads.py::test_valuations_real PASSED                 [ 62%]
+tests/test_real_payloads.py::test_company_registry_real PASSED           [ 62%]
+tests/test_real_payloads.py::test_isin_security_notice_is_an_error PASSED [ 63%]
+tests/test_real_payloads.py::test_sync_securities_falls_back_to_company_list PASSED [ 63%]
+tests/test_real_payloads.py::test_tpex_financials_real_mixed_keys PASSED [ 64%]
+tests/test_reconciliation.py::test_killed_job_blocks_the_window_until_reconciled_and_job_runs_is_never_changed PASSED [ 64%]
+tests/test_reconciliation.py::test_evidence_lists_every_dataset_and_is_read_only PASSED [ 64%]
+tests/test_reconciliation.py::test_a_changed_row_makes_the_outcome_incomplete_and_does_not_clear_the_day FAILED [ 65%]
+tests/test_reconciliation.py::test_a_missing_payload_is_incomplete PASSED [ 65%]
+tests/test_reconciliation.py::test_reconciliation_is_append_only PASSED  [ 66%]
+tests/test_reconciliation.py::test_only_stale_stuck_daily_updates_can_be_reconciled PASSED [ 66%]
+tests/test_reconciliation.py::test_a_new_stuck_job_on_a_reconciled_day_is_a_gap_again PASSED [ 66%]
+tests/test_reconciliation.py::test_ready_through_stops_before_the_first_problem_day PASSED [ 67%]
+tests/test_reconciliation.py::test_moving_the_check_forward_does_not_take_readiness_from_an_earlier_window PASSED [ 67%]
+tests/test_reconciliation.py::test_readiness_stays_fail_closed_past_the_checked_window PASSED [ 68%]
+tests/test_reconciliation.py::test_deployment_interrupted_job_keeps_backtests_unavailable_until_reconciled PASSED [ 68%]
+tests/test_reconciliation.py::test_scope_duplicates_and_omissions_are_reported PASSED [ 68%]
+tests/test_reconciliation.py::test_row_results_cover_every_row_with_hashes PASSED [ 69%]
+tests/test_reconciliation.py::test_ledger_is_hash_chained_and_detects_edits_removal_and_reordering PASSED [ 69%]
+tests/test_reconciliation.py::test_ledger_alone_never_makes_a_date_usable PASSED [ 70%]
+tests/test_reconciliation.py::test_same_evidence_cannot_be_recorded_twice PASSED [ 70%]
+tests/test_reconciliation.py::test_incomplete_evidence_cannot_release_the_date PASSED [ 70%]
+tests/test_reconciliation.py::test_ledger_rejects_a_modified_middle_entry PASSED [ 71%]
+tests/test_reconciliation.py::test_ledger_rejects_a_deleted_entry PASSED [ 71%]
+tests/test_reconciliation.py::test_ledger_rejects_a_wrong_previous_hash PASSED [ 72%]
+tests/test_reconciliation.py::test_ledger_rejects_a_duplicate_entry_id PASSED [ 72%]
+tests/test_reconciliation.py::test_ledger_rejects_an_illegal_status[DATABASE_RECONCILED] PASSED [ 72%]
+tests/test_reconciliation.py::test_ledger_rejects_an_illegal_status[APPROVED] PASSED [ 73%]
+tests/test_reconciliation.py::test_ledger_rejects_an_illegal_status[] PASSED [ 73%]
+tests/test_reconciliation.py::test_ledger_rejects_an_illegal_status[None] PASSED [ 74%]
+tests/test_reconciliation.py::test_ledger_rejects_an_illegal_outcome_and_a_legacy_entry_after_the_first_line PASSED [ 74%]
+tests/test_reconciliation.py::test_reconciliation_never_lets_data_in_before_it_was_known FAILED [ 75%]
+tests/test_rules_parsing_pit.py::test_to_decimal[1,234.50-expected0] PASSED [ 75%]
+tests/test_rules_parsing_pit.py::test_to_decimal[---None] PASSED         [ 75%]
+tests/test_rules_parsing_pit.py::test_to_decimal[-None] PASSED           [ 76%]
+tests/test_rules_parsing_pit.py::test_to_decimal[ 12 -expected3] PASSED  [ 76%]
+tests/test_rules_parsing_pit.py::test_to_decimal[-3.5-expected4] PASSED  [ 77%]
+tests/test_rules_parsing_pit.py::test_to_decimal[<p style= color:red>+</p>-None] PASSED [ 77%]
+tests/test_rules_parsing_pit.py::test_to_decimal[0.00-expected6] PASSED  [ 77%]
+tests/test_rules_parsing_pit.py::test_to_decimal[None-None] PASSED       [ 78%]
+tests/test_rules_parsing_pit.py::test_to_decimal[5-expected8] PASSED     [ 78%]
+tests/test_rules_parsing_pit.py::test_to_decimal[X-None] PASSED          [ 79%]
+tests/test_rules_parsing_pit.py::test_to_int_and_change_sign PASSED      [ 79%]
+tests/test_rules_parsing_pit.py::test_roc_dates PASSED                   [ 79%]
+tests/test_rules_parsing_pit.py::test_find_col PASSED                    [ 80%]
+tests/test_rules_parsing_pit.py::test_tick_size[9.99-0.01] PASSED        [ 80%]
+tests/test_rules_parsing_pit.py::test_tick_size[10-0.05] PASSED          [ 81%]
+tests/test_rules_parsing_pit.py::test_tick_size[49.95-0.05] PASSED       [ 81%]
+tests/test_rules_parsing_pit.py::test_tick_size[50-0.1] PASSED           [ 81%]
+tests/test_rules_parsing_pit.py::test_tick_size[99.9-0.1] PASSED         [ 82%]
+tests/test_rules_parsing_pit.py::test_tick_size[100-0.5] PASSED          [ 82%]
+tests/test_rules_parsing_pit.py::test_tick_size[499.5-0.5] PASSED        [ 83%]
+tests/test_rules_parsing_pit.py::test_tick_size[500-1] PASSED            [ 83%]
+tests/test_rules_parsing_pit.py::test_tick_size[999-1] PASSED            [ 83%]
+tests/test_rules_parsing_pit.py::test_tick_size[1000-5] PASSED           [ 84%]
+tests/test_rules_parsing_pit.py::test_tick_size[3000-5] PASSED           [ 84%]
+tests/test_rules_parsing_pit.py::test_etf_tick PASSED                    [ 85%]
+tests/test_rules_parsing_pit.py::test_price_limits[100-110-90] PASSED    [ 85%]
+tests/test_rules_parsing_pit.py::test_price_limits[9.5-10.45-8.55] PASSED [ 85%]
+tests/test_rules_parsing_pit.py::test_price_limits[47.3-52.0-42.6] PASSED [ 86%]
+tests/test_rules_parsing_pit.py::test_price_limits[580-638-522] PASSED   [ 86%]
+tests/test_rules_parsing_pit.py::test_price_limits[1000-1100-900] PASSED [ 87%]
+tests/test_rules_parsing_pit.py::test_price_limits[12.35-13.55-11.15] PASSED [ 87%]
+tests/test_rules_parsing_pit.py::test_fees_and_tax PASSED                [ 87%]
+tests/test_rules_parsing_pit.py::test_pit_daily_and_revenue PASSED       [ 88%]
+tests/test_rules_parsing_pit.py::test_pit_financials[1-expected0] PASSED [ 88%]
+tests/test_rules_parsing_pit.py::test_pit_financials[2-expected1] PASSED [ 89%]
+tests/test_rules_parsing_pit.py::test_pit_financials[3-expected2] PASSED [ 89%]
+tests/test_rules_parsing_pit.py::test_pit_financials[4-expected3] PASSED [ 89%]
+tests/test_schema_guard.py::test_matching_schema_passes_and_status_reports_the_build PASSED [ 90%]
+tests/test_schema_guard.py::test_mismatch_refuses_with_a_clear_message_and_changes_nothing[0003] PASSED [ 90%]
+tests/test_schema_guard.py::test_mismatch_refuses_with_a_clear_message_and_changes_nothing[0004] PASSED [ 91%]
+tests/test_schema_guard.py::test_empty_database_is_a_mismatch PASSED     [ 91%]
+tests/test_schema_guard.py::test_commands_refuse_to_start_on_a_stale_schema[cmd0] PASSED [ 91%]
+tests/test_schema_guard.py::test_commands_refuse_to_start_on_a_stale_schema[cmd1] PASSED [ 92%]
+tests/test_schema_guard.py::test_commands_refuse_to_start_on_a_stale_schema[cmd2] PASSED [ 92%]
+tests/test_schema_guard.py::test_commands_refuse_to_start_on_a_stale_schema[cmd3] PASSED [ 93%]
+tests/test_schema_guard.py::test_commands_refuse_to_start_on_a_stale_schema[cmd4] PASSED [ 93%]
+tests/test_schema_guard.py::test_init_db_needs_the_explicit_flag PASSED  [ 93%]
+tests/test_schema_guard.py::test_rollback_is_allowed_only_before_any_audit_record PASSED [ 94%]
+tests/test_schema_guard.py::test_rollback_blocked_by_a_backtest_record PASSED [ 94%]
+tests/test_schema_guard.py::test_table_audit_covers_every_table_and_detects_one_changed_value PASSED [ 95%]
+tests/test_schema_guard.py::test_table_audit_compares_old_columns_after_a_migration_added_some PASSED [ 95%]
+tests/test_schema_guard.py::test_health_reports_build_and_schema PASSED  [ 95%]
+tests/test_sources.py::test_twse_quotes_current_layout PASSED            [ 96%]
+tests/test_sources.py::test_twse_quotes_legacy_layout_and_no_data PASSED [ 96%]
+tests/test_sources.py::test_twse_institutional_margin_valuation PASSED   [ 97%]
+tests/test_sources.py::test_twse_corporate_actions_and_holidays PASSED   [ 97%]
+tests/test_sources.py::test_tpex_quotes_current_and_legacy PASSED        [ 97%]
+tests/test_sources.py::test_tpex_institutional_margin_pe PASSED          [ 98%]
+tests/test_sources.py::test_isin_parse_big5 PASSED                       [ 98%]
+tests/test_sources.py::test_mops_revenue_income_balance PASSED           [ 99%]
+tests/test_sources.py::test_mops_revenue_history_html PASSED             [ 99%]
+tests/test_sources.py::test_mis_intraday_delay_is_measured PASSED        [100%]
+
+=================================== FAILURES ===================================
+____ test_dataview_refuses_direct_and_indirect_reads[institutional_trades] _____
+
+engine = Engine(postgresql+psycopg://postgres:***@testdb:5432/aqt_test)
+market = <tests.fixtures.factory.Market object at 0x7984458c2d20>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x798445b21310>
+table = 'institutional_trades'
+
+    @pytest.mark.parametrize("table", TABLES)
+    def test_dataview_refuses_direct_and_indirect_reads(engine, market, monkeypatch, table):
+        with session_scope(engine) as s:
+            view = DataView(s, market.dates[3])
+            _refused(lambda: view.stored_dataset(table), table)
+            monkeypatch.setattr(DataView, "_pit_factors", lambda self, *a: _probe(s, table))
+>           _refused(lambda: view.history([1], 5), table)
+
+tests/test_observed_pit.py:226: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+fn = <function test_dataview_refuses_direct_and_indirect_reads.<locals>.<lambda> at 0x79844616ba60>
+table = 'institutional_trades'
+
+    def _refused(fn, table):
+>       with pytest.raises(observed.DatasetNotAllowed) as e:
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE DatasetNotAllowed
+
+tests/test_observed_pit.py:163: Failed
+---------------------------- Captured stderr setup -----------------------------
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> 0001, initial schema
+INFO  [alembic.runtime.migration] Running upgrade 0001 -> 0002, audit triggers: append-only + hash-chained ledgers, immutable strategy versions
+INFO  [alembic.runtime.migration] Running upgrade 0002 -> 0003, PHASE 1 gap fixes: trading restrictions, financial-statement publication time, quality review
+INFO  [alembic.runtime.migration] Running upgrade 0003 -> 0004, PHASE 2: reproducible, append-only backtest records
+INFO  [alembic.runtime.migration] Running upgrade 0004 -> 0005, Point-in-time audit of data-quality exclusions; flags for backtests affected by later discoveries
+INFO  [alembic.runtime.migration] Running upgrade 0005 -> 0005a, Append-only reconciliation records for jobs that never reported an end state
+________ test_dataview_refuses_direct_and_indirect_reads[margin_trades] ________
+
+engine = Engine(postgresql+psycopg://postgres:***@testdb:5432/aqt_test)
+market = <tests.fixtures.factory.Market object at 0x798446183a40>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x798445c13890>
+table = 'margin_trades'
+
+    @pytest.mark.parametrize("table", TABLES)
+    def test_dataview_refuses_direct_and_indirect_reads(engine, market, monkeypatch, table):
+        with session_scope(engine) as s:
+            view = DataView(s, market.dates[3])
+            _refused(lambda: view.stored_dataset(table), table)
+            monkeypatch.setattr(DataView, "_pit_factors", lambda self, *a: _probe(s, table))
+>           _refused(lambda: view.history([1], 5), table)
+
+tests/test_observed_pit.py:226: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+fn = <function test_dataview_refuses_direct_and_indirect_reads.<locals>.<lambda> at 0x79844569d9e0>
+table = 'margin_trades'
+
+    def _refused(fn, table):
+>       with pytest.raises(observed.DatasetNotAllowed) as e:
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE DatasetNotAllowed
+
+tests/test_observed_pit.py:163: Failed
+---------------------------- Captured stderr setup -----------------------------
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> 0001, initial schema
+INFO  [alembic.runtime.migration] Running upgrade 0001 -> 0002, audit triggers: append-only + hash-chained ledgers, immutable strategy versions
+INFO  [alembic.runtime.migration] Running upgrade 0002 -> 0003, PHASE 1 gap fixes: trading restrictions, financial-statement publication time, quality review
+INFO  [alembic.runtime.migration] Running upgrade 0003 -> 0004, PHASE 2: reproducible, append-only backtest records
+INFO  [alembic.runtime.migration] Running upgrade 0004 -> 0005, Point-in-time audit of data-quality exclusions; flags for backtests affected by later discoveries
+INFO  [alembic.runtime.migration] Running upgrade 0005 -> 0005a, Append-only reconciliation records for jobs that never reported an end state
+_________ test_dataview_refuses_direct_and_indirect_reads[valuations] __________
+
+engine = Engine(postgresql+psycopg://postgres:***@testdb:5432/aqt_test)
+market = <tests.fixtures.factory.Market object at 0x798445b828d0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7984456b9070>
+table = 'valuations'
+
+    @pytest.mark.parametrize("table", TABLES)
+    def test_dataview_refuses_direct_and_indirect_reads(engine, market, monkeypatch, table):
+        with session_scope(engine) as s:
+            view = DataView(s, market.dates[3])
+            _refused(lambda: view.stored_dataset(table), table)
+            monkeypatch.setattr(DataView, "_pit_factors", lambda self, *a: _probe(s, table))
+>           _refused(lambda: view.history([1], 5), table)
+
+tests/test_observed_pit.py:226: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+fn = <function test_dataview_refuses_direct_and_indirect_reads.<locals>.<lambda> at 0x7984456cea20>
+table = 'valuations'
+
+    def _refused(fn, table):
+>       with pytest.raises(observed.DatasetNotAllowed) as e:
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE DatasetNotAllowed
+
+tests/test_observed_pit.py:163: Failed
+---------------------------- Captured stderr setup -----------------------------
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> 0001, initial schema
+INFO  [alembic.runtime.migration] Running upgrade 0001 -> 0002, audit triggers: append-only + hash-chained ledgers, immutable strategy versions
+INFO  [alembic.runtime.migration] Running upgrade 0002 -> 0003, PHASE 1 gap fixes: trading restrictions, financial-statement publication time, quality review
+INFO  [alembic.runtime.migration] Running upgrade 0003 -> 0004, PHASE 2: reproducible, append-only backtest records
+INFO  [alembic.runtime.migration] Running upgrade 0004 -> 0005, Point-in-time audit of data-quality exclusions; flags for backtests affected by later discoveries
+INFO  [alembic.runtime.migration] Running upgrade 0005 -> 0005a, Append-only reconciliation records for jobs that never reported an end state
+__________ test_only_the_named_operational_modules_mention_the_tables __________
+
+    def test_only_the_named_operational_modules_mention_the_tables():
+        """Anything new that touches these tables has to be added here on purpose, with a capability."""
+        allowed = {"api/main.py", "data/pipeline.py", "data/repository.py", "data/quality.py", "data/integrity.py",
+                   "data/pit.py", "capability.py"}
+        names = re.compile(r"\b(InstitutionalTrade|MarginTrade|Valuation|institutional_trades|margin_trades|valuations)\b")
+        hits = set()
+        for r, _, fs in os.walk(os.path.join(BACKEND, "aqt")):
+            for f in fs:
+                p = os.path.join(r, f)
+                rel = os.path.relpath(p, os.path.join(BACKEND, "aqt")).replace(os.sep, "/")
+                if f.endswith(".py") and not rel.startswith("models/") and names.search(open(p, encoding="utf-8").read()):
+                    hits.add(rel)
+>       assert hits - allowed == set()
+E       AssertionError: assert {'data/reconcile.py'} == set()
+E         
+E         Extra items in the left set:
+E         'data/reconcile.py'
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E         - set()
+E         + {
+E         +     'data/reconcile.py',
+E         + }
+
+tests/test_observed_pit.py:349: AssertionError
+__ test_a_changed_row_makes_the_outcome_incomplete_and_does_not_clear_the_day __
+
+engine = Engine(postgresql+psycopg://postgres:***@testdb:5432/aqt_test)
+stuck = (5, <tests.fixtures.factory.Market object at 0x798444490d40>)
+tmp_path = PosixPath('/tmp/pytest-of-aqt/pytest-0/test_a_changed_row_makes_the_o0')
+
+    def test_a_changed_row_makes_the_outcome_incomplete_and_does_not_clear_the_day(engine, stuck, tmp_path):
+        job, m = stuck
+        with engine.begin() as c:
+            c.execute(text("UPDATE daily_prices SET close = close + 1 WHERE trade_date=:d "
+                           "AND security_id=(SELECT min(security_id) FROM daily_prices)"), {"d": m.dates[3]})
+        ev = reconcile.verify_daily_job(engine, job)
+>       assert ev["outcome"] == "DATA_INCOMPLETE" and sum(d["value_mismatches"] for d in ev["datasets"]) == 1
+E       AssertionError: assert ('DATA_COMPLETE' == 'DATA_INCOMPLETE'
+E         
+E         - DATA_INCOMPLETE
+E         ?      --
+E         + DATA_COMPLETE)
+
+tests/test_reconciliation.py:85: AssertionError
+---------------------------- Captured stderr setup -----------------------------
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> 0001, initial schema
+INFO  [alembic.runtime.migration] Running upgrade 0001 -> 0002, audit triggers: append-only + hash-chained ledgers, immutable strategy versions
+INFO  [alembic.runtime.migration] Running upgrade 0002 -> 0003, PHASE 1 gap fixes: trading restrictions, financial-statement publication time, quality review
+INFO  [alembic.runtime.migration] Running upgrade 0003 -> 0004, PHASE 2: reproducible, append-only backtest records
+INFO  [alembic.runtime.migration] Running upgrade 0004 -> 0005, Point-in-time audit of data-quality exclusions; flags for backtests affected by later discoveries
+INFO  [alembic.runtime.migration] Running upgrade 0005 -> 0005a, Append-only reconciliation records for jobs that never reported an end state
+__________ test_reconciliation_never_lets_data_in_before_it_was_known __________
+
+engine = Engine(postgresql+psycopg://postgres:***@testdb:5432/aqt_test)
+stuck = (5, <tests.fixtures.factory.Market object at 0x7984480009b0>)
+
+    def test_reconciliation_never_lets_data_in_before_it_was_known(engine, stuck):
+        """Readiness says whether a run may start. What a run can read is still limited by available_at / known_at."""
+        from datetime import time
+    
+        from aqt.data.pit import at_tpe
+        from aqt.data.tradability import blocked_securities
+        from aqt.models import DataQualityIssue, Security
+        from aqt.research.dataview import DataView
+        job, m = stuck
+        day = m.dates[3]
+        q = ("SELECT count(*), max(available_at) FROM {t} WHERE trade_date=:d")
+        tables = ("daily_prices", "institutional_trades", "margin_trades", "valuations")
+    
+        def stamps():
+            with engine.connect() as c:
+                return [tuple(c.execute(text(q.format(t=t)), {"d": day}).one()) for t in tables] + [
+                    tuple(c.execute(text("SELECT count(*), max(known_at), max(effective_at) FROM data_quality_issues")).one())]
+        before = stamps()
+        with session_scope(engine) as s:
+            sid = s.query(Security.id).first()[0]
+            s.add(DataQualityIssue(check_name="manual", severity="ERROR", dataset="daily_prices", security_id=sid,
+                                   trade_date=day, detail={}, blocks_backtest=True, classification="X",
+                                   known_at=at_tpe(day, time(20, 0)), effective_at=at_tpe(day, time(20, 0)),
+                                   detection_method="POST_HOC_MANUAL"))
+        before = stamps()
+        reconcile.record(engine, job, "checked", "tester")
+        assert stamps() == before  # recording changes no availability stamp
+        with engine.begin() as c:
+            c.execute(text("UPDATE daily_prices SET available_at=:t WHERE trade_date=:d"),
+                      {"t": at_tpe(day, time(19, 0)), "d": day})
+        with session_scope(engine) as s:
+            early = DataView(s, day, time(18, 0))
+            assert day not in set(early.history([sid], 5)["d"])  # 18:00 decision cannot see a 19:00 price
+>           assert day in set(DataView(s, day, time(19, 0)).history([sid], 5)["d"])
+E           assert datetime.date(2024, 1, 5) in set()
+E            +  where set() = set(Series([], Name: d, dtype: object))
+
+tests/test_reconciliation.py:388: AssertionError
+---------------------------- Captured stderr setup -----------------------------
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> 0001, initial schema
+INFO  [alembic.runtime.migration] Running upgrade 0001 -> 0002, audit triggers: append-only + hash-chained ledgers, immutable strategy versions
+INFO  [alembic.runtime.migration] Running upgrade 0002 -> 0003, PHASE 1 gap fixes: trading restrictions, financial-statement publication time, quality review
+INFO  [alembic.runtime.migration] Running upgrade 0003 -> 0004, PHASE 2: reproducible, append-only backtest records
+INFO  [alembic.runtime.migration] Running upgrade 0004 -> 0005, Point-in-time audit of data-quality exclusions; flags for backtests affected by later discoveries
+INFO  [alembic.runtime.migration] Running upgrade 0005 -> 0005a, Append-only reconciliation records for jobs that never reported an end state
+=============================== warnings summary ===============================
+../usr/local/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /usr/local/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_observed_pit.py::test_dataview_refuses_direct_and_indirect_reads[institutional_trades]
+FAILED tests/test_observed_pit.py::test_dataview_refuses_direct_and_indirect_reads[margin_trades]
+FAILED tests/test_observed_pit.py::test_dataview_refuses_direct_and_indirect_reads[valuations]
+FAILED tests/test_observed_pit.py::test_only_the_named_operational_modules_mention_the_tables
+FAILED tests/test_reconciliation.py::test_a_changed_row_makes_the_outcome_incomplete_and_does_not_clear_the_day
+FAILED tests/test_reconciliation.py::test_reconciliation_never_lets_data_in_before_it_was_known
+============= 6 failed, 242 passed, 1 warning in 161.16s (0:02:41) =============
+

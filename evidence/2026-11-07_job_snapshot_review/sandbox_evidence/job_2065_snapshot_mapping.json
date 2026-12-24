@@ -1,0 +1,69 @@
+{
+ "dataset_scope": [
+  {
+   "dataset": "tpex_institutional",
+   "payload_sha256": "0c5f25ed0395d188a4e6fa40dea23b00c3b94282d211ff9bcba8cca9bb38cd5e",
+   "raw_payload_id": 15736
+  },
+  {
+   "dataset": "tpex_margin",
+   "payload_sha256": "da87c62ba86d4b2c04d37dae38114b7260f41f2fa2e3903868b8010c301fee49",
+   "raw_payload_id": 15737
+  },
+  {
+   "dataset": "tpex_quotes",
+   "payload_sha256": "9254488946fd477a231c804594c6cee48b3b03df5496248e034951726d3efb90",
+   "raw_payload_id": 15732
+  },
+  {
+   "dataset": "tpex_valuation",
+   "payload_sha256": "0280dfba31838ff21a99606a79decaba87d8184aa127705b81ff398496eeda26",
+   "raw_payload_id": 15738
+  },
+  {
+   "dataset": "twse_institutional",
+   "payload_sha256": "e106ef295d33cf0f267bb9076547baa2bfd08f1cf0de8e93230b6ad15c045f7e",
+   "raw_payload_id": 15733
+  },
+  {
+   "dataset": "twse_margin",
+   "payload_sha256": "7c020dfb4d264a9d17eed326b21e9c7a9069c31be9603885ec49f3b1fb7c4747",
+   "raw_payload_id": 15734
+  },
+  {
+   "dataset": "twse_quotes",
+   "payload_sha256": "cbc2b3de76acfd089d340709c3c347fb818776591806919722a93e9abcd9607d",
+   "raw_payload_id": 15731
+  },
+  {
+   "dataset": "twse_valuation",
+   "payload_sha256": "f71d4b04263639090afe35fbb27f0fbd54bc2aab24d3dceeed297ff4bb8d694e",
+   "raw_payload_id": 15735
+  }
+ ],
+ "fields_NOT_in_the_stored_evidence (never invented, never hashed from it)": [
+  "error",
+  "finished_at",
+  "job_name",
+  "params",
+  "schedule_identifier"
+ ],
+ "fields_derivable_from_the_stored_evidence": {
+  "data_date": "2026-11-02",
+  "end_state": "UNFINISHED",
+  "job_run_id": 2065,
+  "result": {},
+  "started_at": "2026-11-02T14:15:00.198818Z",
+  "status": "RUNNING"
+ },
+ "identity_checks": {
+  "all_eight_verified": true,
+  "dataset_names": true,
+  "eight_datasets_each_with_a_payload_id_and_sha256": true,
+  "one_row_with_this_id_and_it_is_the_only_running_daily_update_that_day": true,
+  "started_at_is_timezone_aware_with_microseconds": true
+ },
+ "partial_identity_sha256_NOT_the_snapshot_hash": "4b8f79fb901f662b07ea1d52a36258c20eccbd50e7130396af3da9edff4a78f9",
+ "schedule_identifier": "job_runs has no such column; job_name + params + started_at (microseconds) are the identifiers that exist",
+ "the_real_snapshot": "built from the live job_runs row (job_name, params, result, error included) at record time, then stored in job_reconciliations.evidence"
+}

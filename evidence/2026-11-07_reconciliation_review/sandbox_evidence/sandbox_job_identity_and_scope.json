@@ -1,0 +1,125 @@
+{
+ "checks": {
+  "earlier_success_on_the_same_day": true,
+  "every_dataset_matches_its_payload": true,
+  "indicators_exist": true,
+  "prices_unchanged_since_that_success": true,
+  "quality_issues_classified": true
+ },
+ "data_date": "2024-01-05",
+ "datasets": [
+  {
+   "dataset": "twse_quotes",
+   "ok": true,
+   "payload_records": 7,
+   "raw_payload_id": 93,
+   "sha256": "4d2519a2d47f2ead2a0aba84204b898d4a6c3902fefe89686d0c6f785a237d56",
+   "sha256_verified": true,
+   "stored_rows": 7,
+   "value_mismatches": 0
+  },
+  {
+   "dataset": "tpex_quotes",
+   "ok": true,
+   "payload_records": 3,
+   "raw_payload_id": 94,
+   "sha256": "68c632638ca97f96eb5a80e51d9970acb30c63587c93c5b6f8fa82327019080e",
+   "sha256_verified": true,
+   "stored_rows": 3,
+   "value_mismatches": 0
+  },
+  {
+   "dataset": "twse_institutional",
+   "ok": true,
+   "payload_records": 6,
+   "raw_payload_id": 95,
+   "sha256": "20e8a1a23ccfbca85842ee6d6788670046a68f81211625eed76fbf0e0fdbcbef",
+   "sha256_verified": true,
+   "stored_rows": 6,
+   "value_mismatches": 0
+  },
+  {
+   "dataset": "tpex_institutional",
+   "ok": true,
+   "payload_records": 3,
+   "raw_payload_id": 98,
+   "sha256": "0a48632687fb72aa33087e8c6fa99f6160830f78d0b2ca450a0d291a8247dc4a",
+   "sha256_verified": true,
+   "stored_rows": 3,
+   "value_mismatches": 0
+  },
+  {
+   "dataset": "twse_margin",
+   "ok": true,
+   "payload_records": 6,
+   "raw_payload_id": 96,
+   "sha256": "8bd44142d2ea53a7cca9b5bde544e6c8bb30b94855c3cb7a2e4267ee8d87bdd2",
+   "sha256_verified": true,
+   "stored_rows": 6,
+   "value_mismatches": 0
+  },
+  {
+   "dataset": "tpex_margin",
+   "ok": true,
+   "payload_records": 3,
+   "raw_payload_id": 99,
+   "sha256": "abd1845dfa5980b7d9f5ffbc1ef0b4e67168ab963e6c437cc02bb4a0b7a0f5b5",
+   "sha256_verified": true,
+   "stored_rows": 3,
+   "value_mismatches": 0
+  },
+  {
+   "dataset": "twse_valuation",
+   "ok": true,
+   "payload_records": 6,
+   "raw_payload_id": 97,
+   "sha256": "754bd697c272d7e5265f3a4894ea7005d3cca036923f5219210803144eb0d5b0",
+   "sha256_verified": true,
+   "stored_rows": 6,
+   "value_mismatches": 0
+  },
+  {
+   "dataset": "tpex_valuation",
+   "ok": true,
+   "payload_records": 3,
+   "raw_payload_id": 100,
+   "sha256": "c846124d56ca12d715b180b79bd46c1cece0e2ad1197460df6c83726438d0977",
+   "sha256_verified": true,
+   "stored_rows": 3,
+   "value_mismatches": 0
+  }
+ ],
+ "job_name": "daily_update",
+ "job_run_id": 5,
+ "outcome": "DATA_COMPLETE",
+ "result_in_job_runs": {},
+ "rows_compared": 37,
+ "rows_sha256": "5a7bc4237a98765a6957ee7c5e7bd1366133fee882ba2dea73b6e5a618bfcd5a",
+ "same_day_jobs": [
+  {
+   "finished_at": "2026-11-07 08:58:04.190009+00:00",
+   "id": 4,
+   "started_at": "2026-11-07 08:58:03.993360+00:00",
+   "status": "SUCCESS"
+  },
+  {
+   "finished_at": "None",
+   "id": 5,
+   "started_at": "2026-11-07 08:58:04.191161+00:00",
+   "status": "RUNNING"
+  }
+ ],
+ "started_at": "2026-11-07 08:58:04.191161+00:00",
+ "status_in_job_runs": "RUNNING",
+ "written_scope_rows_by_table": {
+  "corporate_actions": 0,
+  "daily_prices": 10,
+  "financial_statements": 0,
+  "institutional_trades": 9,
+  "margin_trades": 9,
+  "market_indices": 2,
+  "monthly_revenues": 0,
+  "trading_restrictions": 0,
+  "valuations": 9
+ }
+}

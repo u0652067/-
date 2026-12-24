@@ -1,0 +1,84 @@
+Job-run snapshot review package verifier (independent, read-only)
+zip SHA-256 : 41f6497565b3ecc527a0a390e7f6e8968d3071a40333ca8aca21efe7ee8aeb33   size 655838
+integration : cf9aa656ab2098ae1adcbd77bbc29a5e14e2ab8c   review branch: 9a5258be9cb5d445a13ae0f7eaf0533c5459fd3b
+python      : 3.12.10 isolated=1
+
+[PASS] zip CRC
+[PASS] no duplicate member names  -- 77 members
+[PASS] SHA256SUMS.txt equals the recomputed hash of every member  -- []
+[PASS] no MISSING members (claimed, absent)  -- []
+[PASS] no EXTRA members (present, claimed by nothing)  -- []
+[PASS] 76 members are byte-identical to their git blob  -- differ=[]
+
+== earlier evidence is kept
+[PASS] data/reports/PIT_institutional_review.zip still exists with SHA-256 87d152182a0b4357...  -- 87d152182a0b4357
+[PASS] data/reports/RECONCILIATION_review.zip still exists with SHA-256 21a99990fb1975b0...  -- 21a99990fb1975b0
+[PASS] the previous reconciliation package still has its 61 members
+[PASS] evidence/2026-11-07_reconciliation_review/RECONCILIATION_REVIEW.md is still in the review branch
+[PASS] evidence/2026-11-07_reconciliation_review/verifier_output/verifier_output.txt is still in the review branch
+[PASS] evidence/2026-11-05_institutional_pit/isolation/INCIDENT_SHARED_TESTDB_DEADLOCK.md is still in the review branch
+[PASS] the earlier failed / interrupted matrix evidence is still in the review branch
+
+== snapshot contract
+[PASS] golden vector: the body stored by the test equals the body written in this verifier, and its SHA-256 is recomputed here
+[PASS] golden vector: 22:15:00.198818+08:00 is 14:15:00.198818Z (UTC, microseconds), unfinished job has no finished_at and no null
+[PASS] a real (sandbox) reconciliation snapshot: canonical body and SHA-256 recomputed here; the stored body is the canonical one
+[PASS] that snapshot contains no null anywhere, its times are UTC with microseconds, and it is the RUNNING / UNFINISHED job without finished_at
+[PASS] eight datasets, sorted by name, each with an integer payload id and a 64-hex sha256, none without payload
+[PASS] key order and re-serialisation do not change the hash
+
+== job 2065 (stored read-only production evidence of 2026-11-05; nothing was queried again)
+[PASS] the stored evidence identifies job 2065: RUNNING, data date 2026-11-02, started 22:15:00.198818 +08:00, the only RUNNING daily_update of that day
+[PASS] the eight dataset scopes in the mapping are recomputed from the stored evidence (ids, sha256; eight distinct payloads)
+[PASS] the fields derivable from the stored evidence are right (UTC microsecond start time, UNFINISHED, result {})
+[PASS] job_name, params, finished_at, error and a schedule identifier are NOT in the stored evidence, and the mapping says so (nothing invented)
+[PASS] the partial identity hash is recomputed here and is labelled as NOT the snapshot hash
+
+== code of the integration commit
+[PASS] job_snapshot.py: its SQL is SELECT only (no INSERT, UPDATE, DELETE, TRUNCATE, ALTER, DROP, CREATE)
+[PASS] reconcile.py: still exactly one INSERT (into job_reconciliations) and no UPDATE, DELETE, TRUNCATE, ALTER, DROP, CREATE
+[PASS] integrity.py: no UPDATE, DELETE, TRUNCATE, ALTER, DROP statement of its own
+[PASS] integrity.py calls the snapshot audit before any reconciliation can clear a day, and the cleared days require a usable snapshot
+[PASS] the verdict gives an untrusted DATA_COMPLETE reconciliation a dated gap (so technical_ready_through retreats to the day before)
+[PASS] reconcile.py: METHOD_VERSION is 2026-11-07.3 and the evidence carries job_run_snapshot and its sha256; an unsnapshottable job is NotReconcilable
+[PASS] the contract in the code: sorted keys, (',', ':') separators, ASCII, allow_nan=False, UTC microsecond format, naive time refused
+[PASS] only aqt/cli.py imports the reconciliation module; only reconcile.py and integrity.py import the snapshot module  -- {'reconcile': {'backend/aqt/cli.py'}, 'job_snapshot': {'backend/aqt/data/integrity.py', 'backend/aqt/data/reconcile.py'}}
+[PASS] the diff against the previous integration commit in the package equals one regenerated from git
+[PASS] the previous integration commit is an ancestor (history was not rewritten)
+
+== tamper evidence (expectations written here, independent of the tests)
+[PASS] the four kinds of tamper the review asked for are all covered (status, time, scope, data date)
+   data_date_moved_earlier            accepted=True state=MISMATCH ready=False through=2024-01-03 fields=['data_date', 'params']
+   end_time_added                     accepted=True state=MISMATCH ready=False through=2024-01-04 fields=['end_state', 'finished_at']
+   error_text_added                   accepted=True state=MISMATCH ready=False through=2024-01-04 fields=['error_sha256']
+   job_name                           accepted=True state=MISMATCH ready=False through=2024-01-04 fields=['job_name']
+   result_written                     accepted=True state=MISMATCH ready=False through=2024-01-04 fields=['result']
+   scope_params_extended              accepted=True state=MISMATCH ready=False through=2024-01-04 fields=['params']
+   start_time_by_one_microsecond      accepted=True state=MISMATCH ready=False through=2024-01-04 fields=['started_at']
+   status_and_end_time                accepted=True state=MISMATCH ready=False through=2024-01-04 fields=['end_state', 'finished_at', 'status']
+   status_only                        accepted=True state=MISMATCH ready=False through=2024-01-04 fields=None
+[PASS] nine tampers: the database accepted each UPDATE; each one was detected (MISMATCH, not usable), readiness false, ready-through retreats to the day before the job's data date (two days before when the data date itself was moved), no later end date is usable; only job_runs changed by the tamper and only system_state by the check; reconciliation rows identical; the check issued no UPDATE or DELETE
+[PASS] control: the unchanged job is MATCH, usable, ready through the last date, and the check wrote only system_state
+[PASS] deleting the job row is rejected by the database (foreign key), and the note says the same protection does not exist for UPDATE
+[PASS] a reconciliation without a snapshot is NO_SNAPSHOT and clears nothing
+[PASS] an edited snapshot body is SNAPSHOT_INVALID, a missing hash is NO_SNAPSHOT, a vanished job is JOB_MISSING
+[PASS] the proposed DB-side lock: NOT applied (no trigger, no function, no reconciliation row left); the real lifecycle was allowed; nine other cases refused by the database
+[PASS] the proposal file says PROPOSED / NOT APPLIED, is not an Alembic revision, and has a rollback section
+[PASS] the proposal document covers state transitions, when to lock, upgrade, backup, rollback and existing RUNNING jobs, and says it is not applied
+
+== test outputs and isolation
+[PASS] targeted run: 105 passed, nothing failed or skipped, own compose project that left no container behind
+[PASS] 40 tests of test_job_snapshot.py and the proposal test passed in that run (incl. nine tamper cases, golden vector, key order, timezone, missing field)
+[PASS] mutation check recorded: with the detection switched off, the nine tamper tests and the no-snapshot test fail (10 failed), and the file was restored
+[PASS] the matrix: five seeds, five different compose projects and database containers, all exit 0, none left behind, tested the integration commit  -- ['unset', '0', '1', '15', '39']
+[PASS] integration matrix seed=unset: 585 passed, 0 failed, exactly 1 skipped (the job 2065 evidence test: its evidence directory is not in the image; it passed in the targeted run)  -- 585 passed, 1 skipped, 1 warning in 600.32s (0:10:00)
+[PASS] integration matrix seed=0: 585 passed, 0 failed, exactly 1 skipped (the job 2065 evidence test: its evidence directory is not in the image; it passed in the targeted run)  -- 585 passed, 1 skipped, 1 warning in 620.27s (0:10:20)
+[PASS] integration matrix seed=1: 585 passed, 0 failed, exactly 1 skipped (the job 2065 evidence test: its evidence directory is not in the image; it passed in the targeted run)  -- 585 passed, 1 skipped, 1 warning in 628.19s (0:10:28)
+[PASS] integration matrix seed=15: 585 passed, 0 failed, exactly 1 skipped (the job 2065 evidence test: its evidence directory is not in the image; it passed in the targeted run)  -- 585 passed, 1 skipped, 1 warning in 613.62s (0:10:13)
+[PASS] integration matrix seed=39: 585 passed, 0 failed, exactly 1 skipped (the job 2065 evidence test: its evidence directory is not in the image; it passed in the targeted run)  -- 585 passed, 1 skipped, 1 warning in 582.91s (0:09:42)
+[PASS] the five seeds ran the same tests, including 39 of the 40 snapshot tests and the proposal test
+[PASS] production containers: id, start time, restart count, image, status identical in the snapshot before, the snapshot after, and a docker inspect now
+   read-only: git show/diff/ls-tree/rev-parse/merge-base and docker inspect only
+[PASS] the integration worktree is clean and at the integration commit
+
+SUMMARY: ALL CHECKS PASSED

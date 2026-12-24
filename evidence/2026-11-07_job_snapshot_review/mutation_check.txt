@@ -1,0 +1,15 @@
+﻿# mutation check, integration HEAD cf9aa656ab2098ae1adcbd77bbc29a5e14e2ab8c, compose project aqtiso-snap-mut (removed afterwards)
+# mutation: integrity._untrusted() returns [] and every reconciliation counts as trusted (detection switched off), applied in the working tree only, never committed
+# command: pytest -q tests/test_job_snapshot.py   (the job 2065 test is skipped here: its evidence directory is not mounted)
+FAILED tests/test_job_snapshot.py::test_changing_the_job_row_after_the_reconciliation_is_always_detected_and_fails_closed[data_date_moved_earlier]
+FAILED tests/test_job_snapshot.py::test_changing_the_job_row_after_the_reconciliation_is_always_detected_and_fails_closed[end_time_added]
+FAILED tests/test_job_snapshot.py::test_changing_the_job_row_after_the_reconciliation_is_always_detected_and_fails_closed[error_text_added]
+FAILED tests/test_job_snapshot.py::test_changing_the_job_row_after_the_reconciliation_is_always_detected_and_fails_closed[job_name]
+FAILED tests/test_job_snapshot.py::test_changing_the_job_row_after_the_reconciliation_is_always_detected_and_fails_closed[result_written]
+FAILED tests/test_job_snapshot.py::test_changing_the_job_row_after_the_reconciliation_is_always_detected_and_fails_closed[scope_params_extended]
+FAILED tests/test_job_snapshot.py::test_changing_the_job_row_after_the_reconciliation_is_always_detected_and_fails_closed[start_time_by_one_microsecond]
+FAILED tests/test_job_snapshot.py::test_changing_the_job_row_after_the_reconciliation_is_always_detected_and_fails_closed[status_and_end_time]
+FAILED tests/test_job_snapshot.py::test_changing_the_job_row_after_the_reconciliation_is_always_detected_and_fails_closed[status_only]
+FAILED tests/test_job_snapshot.py::test_a_reconciliation_without_a_snapshot_clears_nothing
+10 failed, 29 passed, 1 skipped in 26.35s
+# restored: git checkout -- backend/aqt/data/integrity.py ; git status --short afterwards: []

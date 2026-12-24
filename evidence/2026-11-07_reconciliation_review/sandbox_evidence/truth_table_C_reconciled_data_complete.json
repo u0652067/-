@@ -1,0 +1,14 @@
+{
+ "quality_status": "CLEAN",
+ "scenario": "C_reconciled_data_complete",
+ "state": "the same job, then a DATA_COMPLETE reconciliation",
+ "technical_backtest_ready": true,
+ "technical_ready_through": "2024-01-08",
+ "usable_end_dates": {
+  "2024-01-02": true,
+  "2024-01-04": true,
+  "2024-01-05": true,
+  "2024-01-08": true,
+  "2024-01-09": false
+ }
+}

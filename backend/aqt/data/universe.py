@@ -6,10 +6,12 @@ import pandas as pd
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from aqt.config import get_settings
+from aqt.capability import guarded
+from aqt.data.universe_rules import MIN_AVG_TURNOVER_TWD, MIN_PRICE_TWD
 from aqt.data.pit import DECISION_TIME, at_tpe
 from aqt.data.tradability import blocked_securities
-from aqt.models import DailyPrice, DataQualityIssue, Security
+from aqt.capability import quality_view
+from aqt.models import DailyPrice, Security
 
 MIN_HISTORY_DAYS = 60
 LOOKBACK = 20
@@ -29,20 +31,19 @@ class Universe:
 
 
 def universe_thresholds() -> dict:
-    """The liquidity thresholds build_universe() uses when none are given (from the environment settings).
+    """The liquidity thresholds build_universe() uses when none are given (code constants, never the environment).
     Backtests copy them into their config so a run records, hashes and replays the exact rule it used."""
-    s = get_settings()
-    return {"min_avg_turnover_twd": float(s.min_avg_turnover_twd), "min_price_twd": float(s.min_price_twd)}
+    return {"min_avg_turnover_twd": float(MIN_AVG_TURNOVER_TWD), "min_price_twd": float(MIN_PRICE_TWD)}
 
 
+@guarded
 def build_universe(session: Session, as_of: date, min_turnover: float | None = None,
                    min_price: float | None = None, known_at: datetime | None = None) -> Universe:
     """Uses only rows with trade_date <= as_of known at `known_at` (default: as_of 18:00, the decision
     time). Includes later-delisted stocks."""
-    s = get_settings()
     known_at = known_at or at_tpe(as_of, DECISION_TIME)
-    min_turnover = s.min_avg_turnover_twd if min_turnover is None else min_turnover
-    min_price = s.min_price_twd if min_price is None else min_price
+    min_turnover = MIN_AVG_TURNOVER_TWD if min_turnover is None else min_turnover  # code constants, not env: research
+    min_price = MIN_PRICE_TWD if min_price is None else min_price  # parameters must not change with a .env file
 
     q = (select(DailyPrice.security_id, DailyPrice.trade_date, DailyPrice.close, DailyPrice.turnover,
                 DailyPrice.volume, Security.security_type)
@@ -54,11 +55,10 @@ def build_universe(session: Session, as_of: date, min_turnover: float | None = N
     u = Universe(as_of)
     if df.empty:
         return u
+    qi = quality_view(known_at)  # provenance + known_at/effective_at rule applied inside the view
     bad = {sid for (sid,) in session.execute(
-        select(DataQualityIssue.security_id).where(DataQualityIssue.trade_date == as_of,
-                                                   DataQualityIssue.severity == "ERROR",
-                                                   DataQualityIssue.effective_at <= known_at,
-                                                   DataQualityIssue.security_id.is_not(None)))}
+        select(qi.c.security_id).where(qi.c.trade_date == as_of, qi.c.severity == "ERROR",
+                                       qi.c.security_id.is_not(None)))}
     restricted = blocked_securities(session, as_of, known_at)
     for sid, g in df.groupby("sid"):
         g = g.sort_values("d")

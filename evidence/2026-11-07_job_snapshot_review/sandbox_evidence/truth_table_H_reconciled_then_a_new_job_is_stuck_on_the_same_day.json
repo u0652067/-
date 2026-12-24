@@ -1,0 +1,13 @@
+{
+ "quality_status": "CLEAN",
+ "scenario": "H_reconciled_then_a_new_job_is_stuck_on_the_same_day",
+ "state": "DATA_COMPLETE recorded, then another run of that day is killed",
+ "technical_backtest_ready": false,
+ "technical_ready_through": "2024-01-04",
+ "usable_end_dates": {
+  "2024-01-02": true,
+  "2024-01-04": true,
+  "2024-01-05": false,
+  "2024-01-08": false
+ }
+}

@@ -15,6 +15,7 @@ from datetime import datetime, timezone
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from aqt.capability import guarded
 from aqt.research import DISCLAIMER
 from aqt.models import MarketIndex
 from aqt.research.engine import BENCHMARKS, BacktestConfig, BacktestResult, PortfolioState, run_backtest
@@ -38,6 +39,7 @@ def _score(r: BacktestResult) -> float:
     return s if s is not None else float("-inf")
 
 
+@guarded
 def run_and_save(session: Session, code: str, params: dict, cfg: BacktestConfig, kind: str,
                  extra: dict | None = None, initial_state: PortfolioState | None = None
                  ) -> tuple[int | None, BacktestResult]:
@@ -63,6 +65,7 @@ def _select(session, code, grid, cfg) -> tuple[dict, list]:
     return best["params"], tried
 
 
+@guarded
 def out_of_sample(session: Session, code: str, grid: list[dict], base: BacktestConfig, train: float = 0.6,
                   validation: float = 0.2) -> dict:
     base = replace(base, universe_cache={} if base.universe_cache is None else base.universe_cache)
@@ -103,6 +106,7 @@ def walk_forward_benchmark(session: Session, base: BacktestConfig, start, end) -
             "curve": [[str(d), float(c)] for d, c in rows if c is not None]}
 
 
+@guarded
 def walk_forward(session: Session, code: str, grid: list[dict], base: BacktestConfig, train_days: int,
                  test_days: int, step: int | None = None, anchored: bool = False) -> dict:
     base = replace(base, universe_cache={} if base.universe_cache is None else base.universe_cache)

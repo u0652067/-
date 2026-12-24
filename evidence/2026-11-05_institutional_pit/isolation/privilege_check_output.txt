@@ -1,0 +1,112 @@
+PRIVILEGE CHECK OF THE PROPOSED RESEARCH ROLE AND DATABASE-SIDE INTERFACE (disposable PostgreSQL)
+This does NOT establish C3. Nothing is applied to any real database.
+project  : aqtiso-priv-1794039328-90c585   started 2026-11-07 16:15:28 +0800
+production containers before (read-only docker inspect):
+   /aqt-api-1 id=c7cef370fd09467f3e62a7090f6ff5cd9a2d52769f7b7230126ffa2a849e1da6 started_at=2026-11-05T13:35:03.279427524Z restart_count=0 image=sha256:68aa0369952eca0a055938ae2ec2bc689fa68b1d88604ce61432cb824af9a760 status=running
+   /aqt-db-1 id=2cda37fed3429b6bd4cdd16730a9796cdb2c6a3f90b5992b5e97908d265f8f82 started_at=2026-11-05T13:35:03.281010252Z restart_count=0 image=sha256:5db6dac2ef5dcff512f4f00a009c3c332b9f2f28f24277175bf3e4a3d02ef83a status=running
+   /aqt-scheduler-1 id=5626348f1d2f9747661f4d02c399138dc3d144ce9e3c3b6f1d6c59b069cfaccb started_at=2026-11-05T13:35:03.282919588Z restart_count=0 image=sha256:68aa0369952eca0a055938ae2ec2bc689fa68b1d88604ce61432cb824af9a760 status=running
+[PASS] a new compose project with one postgres container started  -- rc=0 
+database container of this project: aqtiso-priv-1794039328-90c585-pg-1  id=8ec19161f67e
+[PASS] minimal schema (five restricted or derived tables + stubs) and synthetic data created without Alembic  -- 18 stub tables, 9 payloads, 6 quality rows
+[PASS] ops/research_role.sql applied as it is
+[PASS] the proposal's DDL and grants applied as they are; the throw-away aqt_owner owns the three functions
+
+== has_table_privilege('aqt_research', <table>, <privilege>) for the five restricted or derived tables
+   institutional_trades   SELECT=f INSERT=f UPDATE=f DELETE=f TRUNCATE=f REFERENCES=f TRIGGER=f
+   margin_trades          SELECT=f INSERT=f UPDATE=f DELETE=f TRUNCATE=f REFERENCES=f TRIGGER=f
+   valuations             SELECT=f INSERT=f UPDATE=f DELETE=f TRUNCATE=f REFERENCES=f TRIGGER=f
+   raw_payloads           SELECT=f INSERT=f UPDATE=f DELETE=f TRUNCATE=f REFERENCES=f TRIGGER=f
+   data_quality_issues    SELECT=f INSERT=f UPDATE=f DELETE=f TRUNCATE=f REFERENCES=f TRIGGER=f
+[PASS] aqt_research has NO privilege of any kind on any of the five tables  -- []
+
+== the tables aqt_research may use (from research_role.sql)
+   SELECT on 18 tables, INSERT (never UPDATE/DELETE) on 8 tables
+[PASS] aqt_research reads the allowlist tables, inserts into its own record tables, and can neither update nor delete  -- []
+
+== function and schema privileges
+   research_api.observed_payloads(text, date, date, timestamptz): aqt_research EXECUTE=t  aqt_outsider EXECUTE=f  acl={aqt_owner=X/aqt_owner,aqt_research=X/aqt_owner}
+   research_api.raw_payload_marker(date, date, timestamptz): aqt_research EXECUTE=t  aqt_outsider EXECUTE=f  acl={aqt_owner=X/aqt_owner,aqt_research=X/aqt_owner}
+   research_api.quality_issues(timestamptz): aqt_research EXECUTE=t  aqt_outsider EXECUTE=f  acl={aqt_owner=X/aqt_owner,aqt_research=X/aqt_owner}
+[PASS] aqt_research can EXECUTE the three functions; an unprivileged login and PUBLIC cannot  -- []
+   schema research_api: USAGE,CREATE for aqt_research = t|f
+[PASS] aqt_research has USAGE but not CREATE on research_api  -- t|f
+   SECURITY DEFINER / owner: observed_payloads=true:aqt_owner, quality_issues=true:aqt_owner, raw_payload_marker=true:aqt_owner
+[PASS] the three functions are SECURITY DEFINER and owned by the throw-away owner, not by a superuser  -- observed_payloads=true:aqt_owner, quality_issues=true:aqt_owner, raw_payload_marker=true:aqt_owner
+
+== connected AS aqt_research: the real refusals
+   current_user|session_user = aqt_research|aqt_research
+[PASS] the connection is really aqt_research  -- aqt_research|aqt_research
+   SELECT institutional_trades   rc=1 -> ERROR:  permission denied for table institutional_trades
+   INSERT institutional_trades   rc=1 -> ERROR:  permission denied for table institutional_trades
+   UPDATE institutional_trades   rc=1 -> ERROR:  permission denied for table institutional_trades
+   DELETE institutional_trades   rc=1 -> ERROR:  permission denied for table institutional_trades
+   SELECT margin_trades          rc=1 -> ERROR:  permission denied for table margin_trades
+   INSERT margin_trades          rc=1 -> ERROR:  permission denied for table margin_trades
+   UPDATE margin_trades          rc=1 -> ERROR:  permission denied for table margin_trades
+   DELETE margin_trades          rc=1 -> ERROR:  permission denied for table margin_trades
+   SELECT valuations             rc=1 -> ERROR:  permission denied for table valuations
+   INSERT valuations             rc=1 -> ERROR:  permission denied for table valuations
+   UPDATE valuations             rc=1 -> ERROR:  permission denied for table valuations
+   DELETE valuations             rc=1 -> ERROR:  permission denied for table valuations
+   SELECT raw_payloads           rc=1 -> ERROR:  permission denied for table raw_payloads
+   INSERT raw_payloads           rc=1 -> ERROR:  permission denied for table raw_payloads
+   UPDATE raw_payloads           rc=1 -> ERROR:  permission denied for table raw_payloads
+   DELETE raw_payloads           rc=1 -> ERROR:  permission denied for table raw_payloads
+   SELECT data_quality_issues    rc=1 -> ERROR:  permission denied for table data_quality_issues
+   INSERT data_quality_issues    rc=1 -> ERROR:  permission denied for table data_quality_issues
+   UPDATE data_quality_issues    rc=1 -> ERROR:  permission denied for table data_quality_issues
+   DELETE data_quality_issues    rc=1 -> ERROR:  permission denied for table data_quality_issues
+[PASS] SELECT, INSERT, UPDATE and DELETE on each of the five tables are refused by the database (permission denied)
+   creating a function in research_api: rc=1 -> ERROR:  permission denied for schema research_api
+[PASS] as aqt_research, creating a function in research_api is refused  -- ERROR:  permission denied for schema research_api
+   dropping research_api: rc=1 -> ERROR:  must be owner of schema research_api
+[PASS] as aqt_research, dropping research_api is refused  -- ERROR:  must be owner of schema research_api
+   taking the owner role: rc=1 -> ERROR:  permission denied to set role "aqt_owner"
+[PASS] as aqt_research, taking the owner role is refused  -- ERROR:  permission denied to set role "aqt_owner"
+   creating a table in public: rc=1 -> ERROR:  permission denied for schema public
+[PASS] as aqt_research, creating a table in public is refused  -- ERROR:  permission denied for schema public
+   changing a function's owner: rc=1 -> ERROR:  must be owner of function raw_payload_marker
+[PASS] as aqt_research, changing a function's owner is refused  -- ERROR:  must be owner of function raw_payload_marker
+   granting itself SELECT on raw_payloads: rc=1 -> ERROR:  permission denied for table raw_payloads
+[PASS] after trying to grant itself SELECT on raw_payloads, aqt_research still cannot read it  -- has_table_privilege=f
+
+== connected AS aqt_research: the three functions (window 2026-10-01 < data_date <= 2026-11-03)
+[PASS] function result: observed_payloads at 2026-11-02 18:00  -- got=['1'] want=['1']
+[PASS] function result: observed_payloads at 2026-11-02 22:15 (the revision)  -- got=['2'] want=['2']
+[PASS] function result: observed_payloads at 2026-11-03 10:00  -- got=['2', '3'] want=['2', '3']
+[PASS] function result: observed_payloads before anything was fetched  -- got=[] want=[]
+[PASS] function result: raw_payload_marker at 18:00 (outside-window rows 4 and 5, wrong source/dataset/status rows 6-9 do not count)  -- got=['1'] want=['1']
+[PASS] function result: raw_payload_marker at 22:15  -- got=['2'] want=['2']
+[PASS] function result: raw_payload_marker at 2026-11-03 10:00  -- got=['3'] want=['3']
+[PASS] function result: raw_payload_marker with a window that excludes the day  -- got=[] want=[]
+[PASS] function result: quality_issues at 2026-11-02 18:00 (declared datasets, known and in effect)  -- got=['1', '5'] want=['1', '5']
+[PASS] function result: quality_issues at 2026-11-02 23:30  -- got=['1', '2', '5', '6'] want=['1', '2', '5', '6']
+[PASS] function refusal: observed_payloads without a cutoff  -- ERROR:  observed_payloads needs decision_at (PIT revision-time risk)
+[PASS] function refusal: observed_payloads without since  -- ERROR:  observed_payloads needs since < as_of (PIT revision-time risk)
+[PASS] function refusal: observed_payloads with a reversed range  -- ERROR:  observed_payloads needs since < as_of (PIT revision-time risk)
+[PASS] function refusal: observed_payloads for a dataset outside the whitelist  -- ERROR:  dataset twse_margin is not readable by research (PIT revision-time risk)
+[PASS] function refusal: observed_payloads for the table name itself  -- ERROR:  dataset raw_payloads is not readable by research (PIT revision-time risk)
+[PASS] function refusal: raw_payload_marker without a cutoff  -- ERROR:  raw_payload_marker needs decision_at (PIT revision-time risk)
+[PASS] function refusal: raw_payload_marker without as_of  -- ERROR:  raw_payload_marker needs since < as_of (PIT revision-time risk)
+[PASS] function refusal: raw_payload_marker with an empty range  -- ERROR:  raw_payload_marker needs since < as_of (PIT revision-time risk)
+[PASS] function refusal: quality_issues without a cutoff  -- ERROR:  quality_issues needs known_at (PIT revision-time risk)
+
+== what the throw-away database returned to the research login through the functions never contains the restricted rows
+[PASS] the rows that are out of window, from another source or dataset, failed or unparsed are never returned  -- 0
+[PASS] quality_issues never returns a flag about a restricted or undeclared dataset  -- 0
+
+== teardown (project-scoped `down -v`) and verification
+[PASS] the project was removed with its volume  -- o-priv-1794039328-90c585-pg-1 Removed 
+ Network aqtiso-priv-1794039328-90c585_default Removing 
+ Network aqtiso-priv-1794039328-90c585_default Removed
+[PASS] no containers of the project are left
+[PASS] no volumes of the project are left
+[PASS] no networks of the project are left
+production containers after (read-only docker inspect):
+   /aqt-api-1 id=c7cef370fd09467f3e62a7090f6ff5cd9a2d52769f7b7230126ffa2a849e1da6 started_at=2026-11-05T13:35:03.279427524Z restart_count=0 image=sha256:68aa0369952eca0a055938ae2ec2bc689fa68b1d88604ce61432cb824af9a760 status=running
+   /aqt-db-1 id=2cda37fed3429b6bd4cdd16730a9796cdb2c6a3f90b5992b5e97908d265f8f82 started_at=2026-11-05T13:35:03.281010252Z restart_count=0 image=sha256:5db6dac2ef5dcff512f4f00a009c3c332b9f2f28f24277175bf3e4a3d02ef83a status=running
+   /aqt-scheduler-1 id=5626348f1d2f9747661f4d02c399138dc3d144ce9e3c3b6f1d6c59b069cfaccb started_at=2026-11-05T13:35:03.282919588Z restart_count=0 image=sha256:68aa0369952eca0a055938ae2ec2bc689fa68b1d88604ce61432cb824af9a760 status=running
+[PASS] the production containers (id, start time, restart count, image, status) are identical before and after
+
+SUMMARY: ALL 43 CHECKS PASSED
+This shows the proposal is feasible and behaves as designed in a disposable database. It does NOT establish C3.

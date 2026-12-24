@@ -15,11 +15,13 @@ import pandas as pd
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from aqt.capability import RESTRICTED_TABLES, DatasetNotAllowed, as_research_session, guarded, refusal
+from aqt.data.observed import institutional_as_observed
 from aqt.data.pit import DECISION_TIME, TPE
 from aqt.data.universe import Universe, build_universe, universe_thresholds
 from aqt.models import CorporateAction, DailyPrice, MarketIndex, Security
 
-DEFAULT_DECISION_TIME = DECISION_TIME  # after quotes (14:30), institutional (16:30), valuations (17:30)
+DEFAULT_DECISION_TIME = DECISION_TIME  # after the quotes (14:30)
 ALL_MARKETS = ("TWSE", "TPEX")
 
 
@@ -32,7 +34,7 @@ class DataView:
                  allow_fundamentals: bool = False, markets: tuple[str, ...] = ALL_MARKETS,
                  universe_cache: dict | None = None, min_turnover: float | None = None,
                  min_price: float | None = None):
-        self._s = session
+        self._s = as_research_session(session)
         if min_turnover is None or min_price is None:  # None: the environment's value, resolved now so cache keys match
             env = universe_thresholds()
             min_turnover = env["min_avg_turnover_twd"] if min_turnover is None else min_turnover
@@ -46,6 +48,7 @@ class DataView:
         self._universe: Universe | None = None
 
     # ------------------------------------------------------------------ universe
+    @guarded
     def universe(self) -> Universe:
         """The only source of tradable candidates (restrictions, quality blocks, liquidity, history)."""
         if self._universe is None:
@@ -78,6 +81,7 @@ class DataView:
                 out.setdefault(sid, []).append((ex, float(ref / pc)))
         return out
 
+    @guarded
     def history(self, security_ids: list[int], lookback_days: int = 90) -> pd.DataFrame:
         """Columns: sid, d, close (raw), adj_close (point-in-time, on the as_of scale), volume, turnover."""
         cols = ["sid", "d", "close", "adj_close", "volume", "turnover"]
@@ -103,6 +107,7 @@ class DataView:
         df = df.groupby("sid", group_keys=False).tail(lookback_days)
         return df[cols].reset_index(drop=True)
 
+    @guarded
     def indicators(self, security_ids: list[int], windows: tuple[int, ...] = (20, 60)) -> pd.DataFrame:
         """For `as_of`: adj_close, ma{n} of the point-in-time adjusted close, turnover_ma20 (raw TWD).
         Securities without a bar on `as_of` or with too little history get NaN."""
@@ -121,6 +126,19 @@ class DataView:
             rows.append(r)
         return pd.DataFrame(rows, columns=out_cols)
 
+    def stored_dataset(self, table: str):
+        """There is no read path for rule-timed tables: the call exists so the refusal states the reason."""
+        if table in RESTRICTED_TABLES:
+            raise DatasetNotAllowed(refusal(table))
+        raise ValueError(f"unknown dataset {table}")
+
+    @guarded
+    def institutional_observed(self, security_ids: list[int], lookback_days: int = 20) -> pd.DataFrame:
+        """Institutional data as really received by decision time, from raw responses. Rule-timed stored
+        rows can hide a later revision, so they are not used. Empty when nothing had been observed."""
+        return institutional_as_observed(self._s, security_ids, self.as_of, self.decision_at, lookback_days)
+
+    @guarded
     def index_close(self, index_code: str, lookback_days: int = 260) -> pd.Series:
         q = (select(MarketIndex.trade_date, MarketIndex.close)
              .where(MarketIndex.index_code == index_code, MarketIndex.trade_date <= self.as_of,
@@ -129,11 +147,13 @@ class DataView:
         rows = self._s.execute(q).all()[::-1]
         return pd.Series([float(c) for _, c in rows], index=[d for d, _ in rows], dtype=float)
 
+    @guarded
     def security_types(self, security_ids: list[int]) -> dict[int, str]:
         return dict(self._s.execute(select(Security.id, Security.security_type)
                                     .where(Security.id.in_(security_ids))).all())
 
     # ------------------------------------------------------------------ fundamentals (gated)
+    @guarded
     def fundamentals(self, security_ids: list[int]):
         if not self._allow_fundamentals:
             raise FundamentalsNotAllowed(

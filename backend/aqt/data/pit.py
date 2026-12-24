@@ -28,6 +28,8 @@ def at_tpe(d: date, t: time) -> datetime:
 
 
 def daily_dataset_available_at(dataset: str, trade_date: date) -> datetime:
+    """Rule time, not an observation. Good enough for prices; see aqt.data.observed for the datasets that
+    are not allowed in research because of it."""
     return at_tpe(trade_date, DATASET_PUBLISH_TIME[dataset])
 
 

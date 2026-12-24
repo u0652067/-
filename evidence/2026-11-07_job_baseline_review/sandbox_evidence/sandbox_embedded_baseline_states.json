@@ -1,0 +1,7 @@
+{
+ "baseline_removed": "NO_BASELINE",
+ "edited_manifest": "BASELINE_INVALID",
+ "job_2065_other_baseline": "BASELINE_NOT_PINNED",
+ "other_job": "BASELINE_INVALID",
+ "swapped_consistent_manifest": "BASELINE_MISMATCH"
+}

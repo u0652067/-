@@ -1,0 +1,20 @@
+{
+ "audit": {
+  "current_sha256": "671a3e77e4adef19806d90d04967dd0b8e401ef0d489f2370c2fc3b0bc9285fd",
+  "data_date": "2024-01-05",
+  "expected_sha256": "671a3e77e4adef19806d90d04967dd0b8e401ef0d489f2370c2fc3b0bc9285fd",
+  "job_run_id": 5,
+  "latest_for_job": true,
+  "outcome": "DATA_COMPLETE",
+  "reconciliation_id": 1,
+  "state": "MATCH",
+  "usable": true
+ },
+ "tables_changed_by_the_check": [
+  "system_state"
+ ],
+ "verdict": {
+  "ready": true,
+  "through": "2024-01-08"
+ }
+}

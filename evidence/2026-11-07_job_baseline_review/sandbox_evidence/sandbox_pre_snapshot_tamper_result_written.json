@@ -1,0 +1,12 @@
+{
+ "first_sight_view": {
+  "outcome": "DATA_COMPLETE",
+  "snapshot_sha256": "877ca5528110d90a",
+  "verification_ran": true
+ },
+ "message": "job 5 or its data scope is not what the immutable baseline says; nothing was written. Differs in: job.result",
+ "no_table_changed_by_the_attempt": true,
+ "reconciliation_rows": 0,
+ "record_refused": true,
+ "tamper_sql": "UPDATE job_runs SET result = '{\"inserted\": 1}'::jsonb WHERE id=:j"
+}

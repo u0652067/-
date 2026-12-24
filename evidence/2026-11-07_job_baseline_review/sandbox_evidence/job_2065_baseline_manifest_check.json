@@ -1,0 +1,143 @@
+{
+ "fields": {
+  "capture": {
+   "captured_at": "2026-11-05T09:12:15.152331Z",
+   "environment": "production database, read-only, 2026-11-05",
+   "tool": "python -m aqt.cli reconcile-job --job-id 2065 (read-only transaction)",
+   "tool_method_version": "2026-11-05.2"
+  },
+  "datasets": [
+   {
+    "dataset": "tpex_institutional",
+    "fetched_at": "2026-11-02T14:15:22.777939Z",
+    "payload_records": 884,
+    "payload_sha256": "0c5f25ed0395d188a4e6fa40dea23b00c3b94282d211ff9bcba8cca9bb38cd5e",
+    "raw_payload_id": 15736,
+    "stored_rows": 884
+   },
+   {
+    "dataset": "tpex_margin",
+    "fetched_at": "2026-11-02T14:15:26.602285Z",
+    "payload_records": 919,
+    "payload_sha256": "da87c62ba86d4b2c04d37dae38114b7260f41f2fa2e3903868b8010c301fee49",
+    "raw_payload_id": 15737,
+    "stored_rows": 919
+   },
+   {
+    "dataset": "tpex_quotes",
+    "fetched_at": "2026-11-02T14:15:08.430783Z",
+    "payload_records": 1018,
+    "payload_sha256": "9254488946fd477a231c804594c6cee48b3b03df5496248e034951726d3efb90",
+    "raw_payload_id": 15732,
+    "stored_rows": 1018
+   },
+   {
+    "dataset": "tpex_valuation",
+    "fetched_at": "2026-11-02T14:15:30.799472Z",
+    "payload_records": 892,
+    "payload_sha256": "0280dfba31838ff21a99606a79decaba87d8184aa127705b81ff398496eeda26",
+    "raw_payload_id": 15738,
+    "stored_rows": 892
+   },
+   {
+    "dataset": "twse_institutional",
+    "fetched_at": "2026-11-02T14:15:10.225719Z",
+    "payload_records": 1343,
+    "payload_sha256": "e106ef295d33cf0f267bb9076547baa2bfd08f1cf0de8e93230b6ad15c045f7e",
+    "raw_payload_id": 15733,
+    "stored_rows": 1343
+   },
+   {
+    "dataset": "twse_margin",
+    "fetched_at": "2026-11-02T14:15:15.225213Z",
+    "payload_records": 1305,
+    "payload_sha256": "7c020dfb4d264a9d17eed326b21e9c7a9069c31be9603885ec49f3b1fb7c4747",
+    "raw_payload_id": 15734,
+    "stored_rows": 1305
+   },
+   {
+    "dataset": "twse_quotes",
+    "fetched_at": "2026-11-02T14:15:05.237592Z",
+    "payload_records": 1389,
+    "payload_sha256": "cbc2b3de76acfd089d340709c3c347fb818776591806919722a93e9abcd9607d",
+    "raw_payload_id": 15731,
+    "stored_rows": 1389
+   },
+   {
+    "dataset": "twse_valuation",
+    "fetched_at": "2026-11-02T14:15:20.241093Z",
+    "payload_records": 1088,
+    "payload_sha256": "f71d4b04263639090afe35fbb27f0fbd54bc2aab24d3dceeed297ff4bb8d694e",
+    "raw_payload_id": 15735,
+    "stored_rows": 1088
+   }
+  ],
+  "derivations": {
+   "end_state": "same_day_jobs shows finished_at None for this job; status RUNNING; result {}",
+   "job_name": "implied by same_day_jobs, which the tool selects with job_name='daily_update'",
+   "params": "{'date': data_date}: daily_update is only ever started as job_run(engine, 'daily_update', {'date': d}) (aqt/data/pipeline.py)"
+  },
+  "job": {
+   "data_date": "2026-11-02",
+   "end_state": "UNFINISHED",
+   "job_name": "daily_update",
+   "job_run_id": 2065,
+   "params": {
+    "date": "2026-11-02"
+   },
+   "result": {},
+   "started_at": "2026-11-02T14:15:00.198818Z",
+   "status": "RUNNING"
+  },
+  "sources": [
+   {
+    "file": "JOB_2065_INCIDENT.md",
+    "sha256": "db3982042391ffa3ca4a69be36d297746163949aa7a7dc45a0be479030b04a6f"
+   },
+   {
+    "file": "job_2065_row_by_row.csv",
+    "sha256": "5343d76a5fbb9ae6585ef000f9c3ecee9f3707209cc61e0fc021edda8bc789bc"
+   },
+   {
+    "file": "raw_disk_mirror_sha256.txt",
+    "sha256": "1067d9b97a68ceba6062f903f06b3910530e2db41d1e88b7584aa8e3abd3684b"
+   },
+   {
+    "file": "verify_job_2065_production_readonly.json",
+    "sha256": "14f770350423c8bed9da7ad352c0ad35b4af12431328d430d0bd13438ccc17bc"
+   }
+  ],
+  "totals": {
+   "rows_compared": 8838,
+   "rows_matching": 8838,
+   "rows_sha256": "890b9b68803813978da5f7d1bdce5886860cc4ca9b7536d975fb807cb0e573b8"
+  },
+  "written_scope": {
+   "payload_ids": [
+    15730,
+    15731,
+    15732,
+    15733,
+    15734,
+    15735,
+    15736,
+    15737,
+    15738
+   ],
+   "rows_by_table": {
+    "corporate_actions": 1,
+    "daily_prices": 2407,
+    "financial_statements": 0,
+    "institutional_trades": 2227,
+    "margin_trades": 2224,
+    "market_indices": 267,
+    "monthly_revenues": 0,
+    "trading_restrictions": 0,
+    "valuations": 1980
+   }
+  }
+ },
+ "manifest_file_sha256_with_trailing_newline": "4ddb6ac51d64dcd5c4c87939d3f1bd0601d53e618d1567f80c487d72561c7030",
+ "manifest_sha256": "9db3dbb91496ba80d2d819eedc5b4c905cd07545305332cd1b4c9b9d8770c03d",
+ "pinned_in_code": "9db3dbb91496ba80d2d819eedc5b4c905cd07545305332cd1b4c9b9d8770c03d"
+}

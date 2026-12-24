@@ -1,0 +1,13 @@
+{
+ "quality_status": "CLEAN",
+ "scenario": "I_two_stuck_jobs_only_the_later_day_reconciled",
+ "state": "stuck on day 2 and day 3; only day 3 reconciled",
+ "technical_backtest_ready": false,
+ "technical_ready_through": "2024-01-03",
+ "usable_end_dates": {
+  "2024-01-02": true,
+  "2024-01-04": false,
+  "2024-01-05": false,
+  "2024-01-08": false
+ }
+}

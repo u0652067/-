@@ -1,0 +1,386 @@
+diff --git a/backend/aqt/cli.py b/backend/aqt/cli.py
+index 5a24620..9874678 100644
+--- a/backend/aqt/cli.py
++++ b/backend/aqt/cli.py
+@@ -76,6 +76,8 @@ def main(argv=None) -> None:
+     rj.add_argument("--job-id", type=int, required=True)
+     rj.add_argument("--out", help="write the evidence JSON here")
+     rj.add_argument("--record", action="store_true", help="append to job_reconciliations (needs the schema)")
++    rj.add_argument("--baseline", help="--record only: the immutable baseline manifest file of this job (the 2026-11-05 read-only evidence for job 2065)")
++    rj.add_argument("--baseline-sha256", help="--record only: the pinned SHA-256 of that manifest (job 2065 is pinned in code)")
+     rj.add_argument("--reason", default="")
+     rj.add_argument("--by", default="")
+     rj.add_argument("--rows-out", help="write the row-by-row comparison as CSV")
+@@ -307,9 +309,15 @@ def main(argv=None) -> None:
+             out["saved_to"] = path
+     elif args.cmd == "reconcile-job":
+         from aqt.data.reconcile import NotReconcilable, record
++        from aqt.data import job_baseline
+         try:
+-            out = record(engine, args.job_id, args.reason, args.by)
+-        except NotReconcilable as e:  # explicit refusal (already reconciled, not stuck, no reason ...): exit code 2, nothing written
++            pin = job_baseline.pin_for(args.job_id, args.baseline_sha256)
++            base = None
++            if args.baseline:
++                with open(args.baseline, "rb") as fh:  # a missing file is a refusal, not a traceback
++                    base, _ = job_baseline.load(fh.read(), pin)
++            out = record(engine, args.job_id, args.reason, args.by, baseline=base, baseline_sha256=pin)
++        except (NotReconcilable, job_baseline.BaselineError, OSError) as e:  # explicit refusal (already reconciled, not stuck, no reason ...): exit code 2, nothing written
+             raise SystemExit(f"reconcile-job refused: {e}") from None
+     elif args.cmd == "factor-study":
+         from aqt.research import DISCLAIMER
+diff --git a/backend/aqt/data/job_baseline.py b/backend/aqt/data/job_baseline.py
+new file mode 100644
+index 0000000..8219b0e
+--- /dev/null
++++ b/backend/aqt/data/job_baseline.py
+@@ -0,0 +1,276 @@
++"""Immutable EXTERNAL baseline for a stuck job: what makes a reconciliation more than "the row looked like this when I first saw it".
++
++The job_snapshot only detects a change made AFTER a reconciliation was recorded. It cannot tell that someone changed the job row BEFORE
++the first snapshot and the changed state was then written down as the new baseline. A baseline manifest closes that gap for jobs that
++have one: it is built from evidence captured earlier, outside the database (for job 2065: the read-only production run of 2026-11-05,
++its row-by-row CSV and the raw-file mirror listing, all committed in git), and its SHA-256 is pinned independently (PINNED_BASELINES in
++code review, or an operator-supplied value that must come from the reviewed commit). `record` refuses to create a reconciliation unless
++the live job row and the live data scope are field-for-field and hash-for-hash identical to the baseline.
++
++A job WITHOUT such a baseline cannot be verified by looking at its current row: "first sight" proves nothing. `record` refuses it.
++This module is NOT a database protection. It narrows the window to what existed before the baseline was captured.
++
++Manifest (schema `aqt.job_baseline_manifest/1`), canonical JSON exactly as job_snapshot.canonical; manifest_sha256 = sha256(canonical body):
++  job            the job_snapshot job fields (job_run_id, job_name, status, started_at UTC, end_state, data_date, params, result, ...)
++  datasets       one per dataset, sorted: dataset, source, url, raw_payload_id, payload_sha256, payload_gz_bytes, fetched_at (UTC), http_status,
++                 parse_status, payload_records, stored_rows, stored_rows_from_this_payload, value_mismatches, ok
++  totals         rows_compared, rows_matching, rows_sha256 (hash of the row-by-row listing)
++  written_scope  payload_ids (sorted) and rows_by_table
++  sources        [{file, sha256}] sorted by file: the raw captured files the manifest was derived from
++  capture        captured_at (UTC), tool, tool_method_version, environment
++  derivations    where a field is not in the captured files but implied by them or by the code (never silently invented)
++No field may be missing, NULL, a naive or non-UTC time. Unknown schema or unknown tool version is refused.
++"""
++import csv
++import hashlib
++import io
++import json
++import re
++from datetime import datetime
++
++from aqt.data import job_snapshot as js
++
++SCHEMA = "aqt.job_baseline_manifest/1"
++KNOWN_TOOL_VERSIONS = ("2026-11-05.2", "2026-11-07.3")
++DATASETS = tuple(f"{m}_{d}" for m in ("twse", "tpex") for d in ("quotes", "institutional", "margin", "valuation"))
++# sha256 of the committed manifest of job 2065 (evidence/2026-11-05_job_2065_reconciliation/job_2065_baseline_manifest.json)
++PINNED_BASELINES = {2065: "9db3dbb91496ba80d2d819eedc5b4c905cd07545305332cd1b4c9b9d8770c03d"}
++_UTC = re.compile(r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{6}Z$")
++_SHA = re.compile(r"^[0-9a-f]{64}$")
++_DS_FIELDS = ("dataset", "source", "url", "raw_payload_id", "payload_sha256", "payload_gz_bytes", "fetched_at", "http_status", "parse_status",
++              "payload_records", "stored_rows", "stored_rows_from_this_payload", "value_mismatches", "ok")
++
++
++class BaselineError(ValueError):
++    """The baseline is missing, malformed, unknown, or does not hash to what it should: fail closed."""
++
++
++def canonical(m: dict) -> str:
++    return js.canonical(m)
++
++
++def sha256_of(m: dict) -> str:
++    return js.sha256_of(m)
++
++
++def _utc(value, field: str) -> str:
++    if isinstance(value, datetime):
++        return js.utc_text(value, field)
++    if isinstance(value, str):
++        try:
++            return js.utc_text(datetime.fromisoformat(value), field)
++        except (ValueError, js.SnapshotError) as e:
++            raise BaselineError(f"{field}: {e}")
++    raise BaselineError(f"{field} is missing or not a time")
++
++
++def _no_null(o, path="manifest"):
++    if o is None:
++        raise BaselineError(f"{path} is NULL: a null never enters a baseline")
++    if isinstance(o, dict):
++        for k, v in o.items():
++            _no_null(v, f"{path}.{k}")
++    elif isinstance(o, list):
++        for i, v in enumerate(o):
++            _no_null(v, f"{path}[{i}]")
++
++
++def validate(m) -> dict:
++    """Structure, schema, tool version, completeness (8 datasets), canonical UTC times, no null. Returns m."""
++    if not isinstance(m, dict):
++        raise BaselineError("the baseline is not a JSON object")
++    if m.get("schema") != SCHEMA:
++        raise BaselineError(f"unknown baseline schema {m.get('schema')!r}")
++    for k in ("job", "datasets", "totals", "written_scope", "sources", "capture", "derivations"):
++        if k not in m:
++            raise BaselineError(f"the baseline has no {k!r}")
++    _no_null(m)
++    cap = m["capture"]
++    for k in ("captured_at", "tool", "tool_method_version", "environment"):
++        if k not in cap:
++            raise BaselineError(f"capture.{k} is missing")
++    if cap["tool_method_version"] not in KNOWN_TOOL_VERSIONS:
++        raise BaselineError(f"unknown tool version {cap['tool_method_version']!r}")
++    if not _UTC.match(cap["captured_at"]):
++        raise BaselineError("capture.captured_at is not a canonical UTC time")
++    job = m["job"]
++    for k in ("job_run_id", "job_name", "status", "started_at", "end_state", "data_date", "params", "result"):
++        if k not in job:
++            raise BaselineError(f"job.{k} is missing")
++    if not _UTC.match(job["started_at"]) or ("finished_at" in job and not _UTC.match(job["finished_at"])):
++        raise BaselineError("job times must be canonical UTC with microseconds (a zone difference is refused, not converted)")
++    ds = m["datasets"]
++    if not isinstance(ds, list) or sorted(d.get("dataset", "") for d in ds) != sorted(DATASETS):
++        raise BaselineError(f"the baseline must list exactly the eight datasets once each ({sorted(d.get('dataset') for d in ds)})")
++    for d in ds:
++        for k in _DS_FIELDS:
++            if k not in d:
++                raise BaselineError(f"dataset {d.get('dataset')}: {k} is missing")
++        if not _UTC.match(d["fetched_at"]) or not _SHA.match(d["payload_sha256"]) or isinstance(d["raw_payload_id"], bool) or not isinstance(d["raw_payload_id"], int):
++            raise BaselineError(f"dataset {d['dataset']}: fetched_at/payload_sha256/raw_payload_id are not canonical")
++    if [d["dataset"] for d in ds] != sorted(d["dataset"] for d in ds):
++        raise BaselineError("datasets must be sorted by name")
++    for k in ("rows_compared", "rows_matching", "rows_sha256"):
++        if k not in m["totals"]:
++            raise BaselineError(f"totals.{k} is missing")
++    if not _SHA.match(m["totals"]["rows_sha256"]):
++        raise BaselineError("totals.rows_sha256 is not a sha256")
++    if not m["sources"] or any(not _SHA.match(s.get("sha256", "")) or not s.get("file") for s in m["sources"]):
++        raise BaselineError("sources must list the captured files with their sha256")
++    return m
++
++
++def load(text: str | bytes, expected_sha256: str | None) -> tuple[dict, str]:
++    """Parse + validate a baseline file. The SHA-256 is of the CANONICAL manifest, so key order and whitespace of the file do not matter;
++    expected_sha256 is the independent pin and is mandatory."""
++    if not expected_sha256 or not _SHA.match(expected_sha256):
++        raise BaselineError("no pinned SHA-256 for this baseline: a baseline that vouches for itself is not a baseline")
++    try:
++        m = json.loads(text)
++    except (ValueError, TypeError) as e:
++        raise BaselineError(f"the baseline is not valid JSON: {e}")
++    validate(m)
++    got = sha256_of(m)
++    if got != expected_sha256:
++        raise BaselineError(f"baseline SHA-256 {got[:16]}... is not the pinned {expected_sha256[:16]}...")
++    return m, got
++
++
++def pin_for(job_id: int, given: str | None) -> str | None:
++    pinned = PINNED_BASELINES.get(job_id)
++    if pinned and given and pinned != given:
++        raise BaselineError(f"job {job_id} has a pinned baseline {pinned[:16]}...; a different pin was supplied")
++    return pinned or given
++
++
++# ------------------------------------------------------------------ building a manifest
++def _dataset_entry(d: dict) -> dict:
++    return {"dataset": d["dataset"], "source": d["source"], "url": d["url"], "raw_payload_id": d["raw_payload_id"], "payload_sha256": d["sha256"],
++            "payload_gz_bytes": d["gz_bytes"], "fetched_at": _utc(d["fetched_at"], f"{d['dataset']}.fetched_at"), "http_status": d["http_status"],
++            "parse_status": d["parse_status"], "payload_records": d["payload_records"], "stored_rows": d["stored_rows"],
++            "stored_rows_from_this_payload": d["stored_rows_from_this_payload"], "value_mismatches": d["value_mismatches"], "ok": d["ok"]}
++
++
++def _scope(e: dict) -> dict:
++    ws = e.get("written_scope") or {}  # {} when the job stored no payload at all: that is a difference, not a crash
++    return {"payload_ids": sorted(ws.get("payload_ids", [])), "rows_by_table": dict(sorted((ws.get("rows_by_table") or {}).items()))}
++
++
++def manifest_from_verification(e: dict, sources: list[dict], captured_at, tool: str, tool_method_version: str, environment: str,
++                               derivations: dict | None = None) -> dict:
++    """e: the evidence of `reconcile.verify_daily_job` (or a stored copy of it). `sources`: [{file, sha256}] of the captured files."""
++    snap = e.get("job_run_snapshot")
++    if not isinstance(snap, dict):
++        raise BaselineError("the verification carries no job-run snapshot to take the job fields from")
++    job = {k: v for k, v in snap.items() if k not in ("schema", "dataset_scope", "datasets_without_payload")}
++    if snap["datasets_without_payload"]:
++        raise BaselineError(f"a baseline needs all eight datasets; without payload: {snap['datasets_without_payload']}")
++    m = {"schema": SCHEMA, "job": job, "datasets": sorted((_dataset_entry(d) for d in e["datasets"]), key=lambda x: x["dataset"]),
++         "totals": {"rows_compared": e["rows_compared"], "rows_matching": e["rows_matching"], "rows_sha256": e["rows_sha256"]},
++         "written_scope": _scope(e), "sources": sorted(sources, key=lambda s: s["file"]),
++         "capture": {"captured_at": _utc(captured_at, "captured_at"), "tool": tool, "tool_method_version": tool_method_version, "environment": environment},
++         "derivations": derivations or {"none": "every job field is in the captured evidence"}}
++    return validate(m)
++
++
++def manifest_from_stored_files(files: dict[str, bytes], job_id: int) -> dict:
++    """Job 2065: derive the baseline from the committed 2026-11-05 read-only production evidence. `files`: file name -> bytes, must contain
++    verify_job_2065_production_readonly.json, job_2065_row_by_row.csv, raw_disk_mirror_sha256.txt and JOB_2065_INCIDENT.md."""
++    need = ("verify_job_2065_production_readonly.json", "job_2065_row_by_row.csv", "raw_disk_mirror_sha256.txt", "JOB_2065_INCIDENT.md")
++    for n in need:
++        if n not in files:
++            raise BaselineError(f"source file {n} is missing")
++    ev = json.loads(files[need[0]])
++    if ev["job_run_id"] != job_id or ev["job_status_in_job_runs"] != "RUNNING":
++        raise BaselineError("the stored evidence is not about this stuck job")
++    rows = [{"dataset": r["dataset"], "code": r["code"], "raw_payload_id": int(r["raw_payload_id"]),
++             "stored_raw_payload_id": int(r["stored_raw_payload_id"]) if r["stored_raw_payload_id"] else None, "fields": int(r["fields"]),
++             "payload_sha256": r["payload_sha256"] or None, "stored_sha256": r["stored_sha256"] or None, "match": r["match"] == "True"}
++            for r in csv.DictReader(io.StringIO(files[need[1]].decode("utf-8")))]
++    if hashlib.sha256(json.dumps(rows, sort_keys=True).encode()).hexdigest() != ev["rows_sha256"] or len(rows) != ev["rows_compared"]:
++        raise BaselineError("the row-by-row CSV does not reproduce rows_sha256 of the stored evidence")
++    if ev["method_version"] not in KNOWN_TOOL_VERSIONS:
++        raise BaselineError(f"unknown tool version {ev['method_version']!r}")
++    # the stored evidence has no job_name / params / finished_at column of the job row. What it does say:
++    #  - same_day_jobs lists job 2065 and is produced by `... WHERE job_name='daily_update' AND params->>'date'=:d`  -> job_name, params.date
++    #  - finished_at of the listed job is the text "None"                                                              -> UNFINISHED
++    mine = [j for j in ev["same_day_jobs"] if j["id"] == job_id]
++    if len(mine) != 1 or mine[0]["finished_at"] != "None" or mine[0]["status"] != "RUNNING":
++        raise BaselineError("same_day_jobs does not show the job as the one unfinished run")
++    job = {"job_run_id": job_id, "job_name": "daily_update", "status": "RUNNING", "started_at": _utc(ev["started_at"], "started_at"), "end_state": "UNFINISHED",
++           "data_date": ev["data_date"], "params": {"date": ev["data_date"]}, "result": ev["job_result_in_job_runs"]}
++    e = {"job_run_snapshot": job | {"datasets_without_payload": []}, "datasets": ev["datasets"], "rows_compared": ev["rows_compared"],
++         "rows_matching": ev["rows_matching"], "rows_sha256": ev["rows_sha256"], "written_scope": ev["written_scope"]}
++    sources = [{"file": n, "sha256": hashlib.sha256(files[n]).hexdigest()} for n in need]
++    return manifest_from_verification(
++        e, sources, ev["verified_at"], "python -m aqt.cli reconcile-job --job-id 2065 (read-only transaction)", ev["method_version"],
++        "production database, read-only, 2026-11-05",
++        {"job_name": "implied by same_day_jobs, which the tool selects with job_name='daily_update'",
++         "params": "{'date': data_date}: daily_update is only ever started as job_run(engine, 'daily_update', {'date': d}) (aqt/data/pipeline.py)",
++         "end_state": "same_day_jobs shows finished_at None for this job; status RUNNING; result {}"})
++
++
++# ------------------------------------------------------------------ comparing the live state with the baseline
++def compare(m: dict, live: dict) -> list[str]:
++    """Differences between the baseline and a live `verify_daily_job` evidence. Empty list = identical on every compared field and hash."""
++    diffs: list[str] = []
++    snap = live["job_run_snapshot"]
++    live_job = {k: v for k, v in snap.items() if k not in ("schema", "dataset_scope", "datasets_without_payload")}
++    for k in sorted(set(m["job"]) | set(live_job)):
++        if js.canonical(m["job"].get(k, "<absent>")) != js.canonical(live_job.get(k, "<absent>")):
++            diffs.append(f"job.{k}")
++    if snap["datasets_without_payload"]:
++        diffs.append(f"datasets_without_payload={snap['datasets_without_payload']}")
++    live_ds = {d["dataset"]: _dataset_entry(d) for d in live["datasets"] if d.get("raw_payload_id") is not None}
++    base_ds = {d["dataset"]: d for d in m["datasets"]}
++    for name in sorted(set(base_ds) | set(live_ds)):
++        if name not in live_ds or name not in base_ds:
++            diffs.append(f"datasets.{name} ({'missing now' if name not in live_ds else 'not in the baseline'})")
++            continue
++        for k in _DS_FIELDS:
++            if js.canonical(base_ds[name][k]) != js.canonical(live_ds[name][k]):
++                diffs.append(f"datasets.{name}.{k}")
++    for k in ("rows_compared", "rows_matching", "rows_sha256"):
++        if m["totals"][k] != live[k]:
++            diffs.append(f"totals.{k}")
++    ls = _scope(live)
++    if ls["payload_ids"] != m["written_scope"]["payload_ids"]:
++        diffs.append("written_scope.payload_ids")
++    for t in sorted(set(ls["rows_by_table"]) | set(m["written_scope"]["rows_by_table"])):
++        if ls["rows_by_table"].get(t, 0) != m["written_scope"]["rows_by_table"].get(t, 0):
++            diffs.append(f"written_scope.rows_by_table.{t}")
++    return diffs
++
++
++def fields_compared(m: dict) -> int:
++    return len(m["job"]) + len(m["datasets"]) * len(_DS_FIELDS) + len(m["totals"]) + 1 + len(m["written_scope"]["rows_by_table"])
++
++
++def embed(m: dict, sha: str, fields_compared: int) -> dict:
++    return {"manifest": m, "manifest_sha256": sha, "comparison": "IDENTICAL", "fields_compared": fields_compared,
++            "pinned_in_code": sha == PINNED_BASELINES.get(m["job"]["job_run_id"])}
++
++
++def check_embedded(ev: dict, job_id: int) -> tuple[str, str] | None:
++    """Used by the integrity check. None = the reconciliation's evidence rests on a valid baseline; else (state, why)."""
++    b = ev.get("baseline")
++    if not isinstance(b, dict) or "manifest" not in b or "manifest_sha256" not in b:
++        return "NO_BASELINE", "this reconciliation was recorded without an immutable baseline: its starting point is unproven, so it clears nothing"
++    try:
++        validate(b["manifest"])
++    except BaselineError as e:
++        return "BASELINE_INVALID", f"the embedded baseline is not valid ({e})"
++    got = sha256_of(b["manifest"])
++    if got != b["manifest_sha256"]:
++        return "BASELINE_INVALID", "the embedded baseline does not hash to its recorded SHA-256"
++    if b["manifest"]["job"]["job_run_id"] != job_id:
++        return "BASELINE_INVALID", "the embedded baseline is about another job"
++    pinned = PINNED_BASELINES.get(job_id)
++    if pinned and pinned != got:
++        return "BASELINE_NOT_PINNED", f"job {job_id} has a pinned baseline ({pinned[:16]}...) and this is not it"
++    snap = ev.get("job_run_snapshot") or {}
++    job = {k: v for k, v in snap.items() if k not in ("schema", "dataset_scope", "datasets_without_payload")}
++    scope = [{"dataset": d["dataset"], "raw_payload_id": d["raw_payload_id"], "payload_sha256": d["payload_sha256"]} for d in b["manifest"]["datasets"]]
++    if js.canonical(job) != js.canonical(b["manifest"]["job"]) or js.canonical(snap.get("dataset_scope")) != js.canonical(scope):
++        return "BASELINE_MISMATCH", "the snapshot the reconciliation recorded is not the baseline's job and dataset scope"
++    return None
+diff --git a/backend/aqt/data/job_snapshot.py b/backend/aqt/data/job_snapshot.py
+index 8b9fa03..ebf3c4a 100644
+--- a/backend/aqt/data/job_snapshot.py
++++ b/backend/aqt/data/job_snapshot.py
+@@ -152,6 +152,10 @@ def check(c, record: dict) -> dict:
+     except SnapshotError as e:
+         return base | {"state": "MISMATCH", "usable": False, "expected_sha256": stored_sha,
+                        "why": f"the live job row cannot be turned into a snapshot ({e})"}
++    from aqt.data import job_baseline  # lazy: job_baseline imports this module
++    bad = job_baseline.check_embedded(ev, record["job_run_id"])
++    if bad:
++        return base | {"state": bad[0], "usable": False, "expected_sha256": stored_sha, "why": bad[1]}
+     cur = sha256_of(now)
+     if cur != stored_sha:
+         return base | {"state": "MISMATCH", "usable": False, "expected_sha256": stored_sha, "current_sha256": cur,
+diff --git a/backend/aqt/data/reconcile.py b/backend/aqt/data/reconcile.py
+index 8b3744c..1d42d0e 100644
+--- a/backend/aqt/data/reconcile.py
++++ b/backend/aqt/data/reconcile.py
+@@ -21,7 +21,7 @@ from sqlalchemy import text
+ from sqlalchemy.engine import Connection, Engine
+ 
+ from aqt.capability import audit_only
+-from aqt.data import job_snapshot
++from aqt.data import job_baseline, job_snapshot
+ from aqt.data.pipeline import DAILY
+ 
+ STALE_AFTER = timedelta(hours=2)
+@@ -29,7 +29,7 @@ SAME_RUN_WINDOW = timedelta(minutes=30)
+ TABLES = {"quotes": "daily_prices", "institutional": "institutional_trades", "margin": "margin_trades",
+           "valuation": "valuations"}
+ NOT_COMPARED = {"code", "name", "market", "trade_date", "source", "note"}
+-METHOD_VERSION = "2026-11-07.3"  # .3: the evidence carries the job-run snapshot and its SHA-256 (tamper-detectable)
++METHOD_VERSION = "2026-11-07.3"  # .3: snapshot + SHA-256 in the evidence; record() also needs a pinned external baseline (job_baseline.py)
+ LEDGER_FORMAT = 2
+ LEDGER_STATUS = "INTERIM_FILE_EVIDENCE_NOT_A_DATABASE_RECONCILIATION"  # the only state a file entry can claim
+ METHOD = ("Read-only transaction. For each of the 8 daily datasets: take the payload this job stored, check its "
+@@ -195,7 +195,7 @@ def _already(job_id: int, prior) -> NotReconcilable:
+ 
+ 
+ @audit_only
+-def record(engine: Engine, job_id: int, reason: str, executed_by: str) -> dict:
++def record(engine: Engine, job_id: int, reason: str, executed_by: str, baseline: dict | None = None, baseline_sha256: str | None = None) -> dict:
+     """Append the reconciliation. job_runs is not touched. One record per job: the evidence carries the verification time, so a
+     second run would never be 'the same' evidence and would append a second, possibly contradicting, row (the latest row wins in
+     integrity-check). It is refused instead: explicit, no write. (The unique key on job + evidence hash stays as a backstop.)"""
+@@ -205,7 +205,26 @@ def record(engine: Engine, job_id: int, reason: str, executed_by: str) -> dict:
+         prior = _prior(c, job_id)
+     if prior:
+         raise _already(job_id, prior)
++    # The immutable external baseline comes BEFORE the live look. A job row seen for the first time proves nothing: someone may have changed
++    # it before this moment and "what is there now" would become the new truth. Without a pinned baseline nothing is written.
++    try:
++        pin = job_baseline.pin_for(job_id, baseline_sha256)
++        if baseline is None or pin is None:
++            raise NotReconcilable(f"job {job_id} has no immutable baseline (captured outside the database and pinned): its current row cannot be "
++                                  "verified by looking at it, so no DATA_COMPLETE / DATA_INCOMPLETE reconciliation is recorded")
++        job_baseline.validate(baseline)
++        if job_baseline.sha256_of(baseline) != pin:
++            raise NotReconcilable(f"the baseline does not hash to the pinned SHA-256 {pin[:16]}...: refused")
++        if baseline["job"]["job_run_id"] != job_id:
++            raise NotReconcilable(f"the baseline is about job {baseline['job']['job_run_id']}, not job {job_id}")
++    except job_baseline.BaselineError as e:
++        raise NotReconcilable(f"baseline refused: {e}")
+     evidence = verify_daily_job(engine, job_id)
++    diffs = job_baseline.compare(baseline, evidence)
++    if diffs:
++        raise NotReconcilable(f"job {job_id} or its data scope is not what the immutable baseline says; nothing was written. Differs in: "
++                              + ", ".join(diffs[:12]) + (" ..." if len(diffs) > 12 else ""))
++    evidence["baseline"] = job_baseline.embed(baseline, pin, job_baseline.fields_compared(baseline))
+     evidence.pop("rows")  # rows_sha256 stays; the row list itself is a reviewer file
+     body = json.dumps(evidence, ensure_ascii=False, sort_keys=True, default=str)
+     sha = hashlib.sha256(body.encode()).hexdigest()

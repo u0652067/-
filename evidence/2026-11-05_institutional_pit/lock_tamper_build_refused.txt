@@ -1,0 +1,9 @@
+Dockerfile:6
+--------------------
+   4 |     WORKDIR /app
+   5 |     COPY pyproject.toml requirements.lock ./
+   6 | >>> RUN pip install --no-cache-dir --require-hashes -r requirements.lock
+   7 |     COPY . .
+   8 |     RUN useradd -m -u 1000 aqt && mkdir -p /data/raw /data/logs /data/reports && chown -R aqt /app /data
+--------------------
+ERROR: failed to build: failed to solve: process "/bin/sh -c pip install --no-cache-dir --require-hashes -r requirements.lock" did not complete successfully: exit code: 1

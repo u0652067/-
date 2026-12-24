@@ -1,0 +1,297 @@
+{
+ "artifacts": [
+  {
+   "bytes": 3253270,
+   "crc_ok": true,
+   "internal_sha256sums": {
+    "listed": 390,
+    "mismatch": [],
+    "ok": true
+   },
+   "match": true,
+   "members": 391,
+   "path": "data/reports/PIT_institutional_review.zip",
+   "sha256": "87d152182a0b435771ec6d99d169f6139d0698e3c6dfe09fc249f3262ee77844",
+   "sha256_in_manifest": "87d152182a0b435771ec6d99d169f6139d0698e3c6dfe09fc249f3262ee77844"
+  },
+  {
+   "bytes": 47108,
+   "crc_ok": true,
+   "internal_sha256sums": null,
+   "match": true,
+   "members": 3,
+   "path": "data/reports/PR5_review_for_chatgpt.zip",
+   "sha256": "fed785ad7ae41ed1b3ad583df8fabce032ed2cc12f5a40c7042c19c1f455da64",
+   "sha256_in_manifest": "fed785ad7ae41ed1b3ad583df8fabce032ed2cc12f5a40c7042c19c1f455da64"
+  },
+  {
+   "bytes": 78934,
+   "crc_ok": true,
+   "internal_sha256sums": null,
+   "match": true,
+   "members": 4,
+   "path": "data/reports/PR6_review_for_chatgpt.zip",
+   "sha256": "b3ec9ba730f4dfb5002533b6308fc734f9c48ba0e5265666595c692643f72d31",
+   "sha256_in_manifest": "b3ec9ba730f4dfb5002533b6308fc734f9c48ba0e5265666595c692643f72d31"
+  },
+  {
+   "bytes": 595243,
+   "crc_ok": true,
+   "internal_sha256sums": {
+    "listed": 46,
+    "mismatch": [],
+    "ok": true
+   },
+   "match": true,
+   "members": 47,
+   "path": "data/reports/PR7_deploy_safety_review.zip",
+   "sha256": "777fa904f217380a7fd2049ee2ded4f5bc4930f80bceda58d207a9975d93d302",
+   "sha256_in_manifest": "777fa904f217380a7fd2049ee2ded4f5bc4930f80bceda58d207a9975d93d302"
+  },
+  {
+   "bytes": 50734,
+   "crc_ok": true,
+   "internal_sha256sums": null,
+   "match": true,
+   "members": 9,
+   "path": "data/reports/PR7_review_for_chatgpt.zip",
+   "sha256": "6676716a3518a55d8d38d618fe47e2ac2db3f18f9c5766fec67ef778ecb18079",
+   "sha256_in_manifest": "6676716a3518a55d8d38d618fe47e2ac2db3f18f9c5766fec67ef778ecb18079"
+  },
+  {
+   "bytes": 1715863,
+   "crc_ok": true,
+   "internal_sha256sums": {
+    "listed": 31,
+    "mismatch": [],
+    "ok": true
+   },
+   "match": true,
+   "members": 32,
+   "path": "data/reports/PR8_phase2_research_review.zip",
+   "sha256": "fa2dd5f1a4eef5769947ca97f4e6b8b2f483029c6966c1bc31cf7b2fa53f5b62",
+   "sha256_in_manifest": "fa2dd5f1a4eef5769947ca97f4e6b8b2f483029c6966c1bc31cf7b2fa53f5b62"
+  },
+  {
+   "bytes": 77542,
+   "crc_ok": true,
+   "internal_sha256sums": null,
+   "match": true,
+   "members": 5,
+   "path": "data/reports/PR8_review_for_chatgpt.zip",
+   "sha256": "8f8e6794ed9cd76d8a2e53258455f3a5845462fc17c4dfa5ba19f376213cc526",
+   "sha256_in_manifest": "8f8e6794ed9cd76d8a2e53258455f3a5845462fc17c4dfa5ba19f376213cc526"
+  },
+  {
+   "bytes": 1340041,
+   "crc_ok": true,
+   "internal_sha256sums": {
+    "listed": 38,
+    "mismatch": [],
+    "ok": true
+   },
+   "match": true,
+   "members": 39,
+   "path": "data/reports/PR9_job_reconciliation_review.zip",
+   "sha256": "8748c4b8ae4c41c310ac593169a36f1d850e0425b9d1605619ef58ad5c5a6bd8",
+   "sha256_in_manifest": "8748c4b8ae4c41c310ac593169a36f1d850e0425b9d1605619ef58ad5c5a6bd8"
+  },
+  {
+   "bytes": 706368,
+   "crc_ok": true,
+   "internal_sha256sums": {
+    "listed": 101,
+    "mismatch": [],
+    "ok": true
+   },
+   "match": true,
+   "members": 102,
+   "path": "data/reports/RECONCILIATION_BASELINE_review.zip",
+   "sha256": "44ced44ae5df53a53f955aa17f89f61c790645cdbdce76b17865495237df62a6",
+   "sha256_in_manifest": "44ced44ae5df53a53f955aa17f89f61c790645cdbdce76b17865495237df62a6"
+  },
+  {
+   "bytes": 655838,
+   "crc_ok": true,
+   "internal_sha256sums": {
+    "listed": 76,
+    "mismatch": [],
+    "ok": true
+   },
+   "match": true,
+   "members": 77,
+   "path": "data/reports/RECONCILIATION_SNAPSHOT_review.zip",
+   "sha256": "41f6497565b3ecc527a0a390e7f6e8968d3071a40333ca8aca21efe7ee8aeb33",
+   "sha256_in_manifest": "41f6497565b3ecc527a0a390e7f6e8968d3071a40333ca8aca21efe7ee8aeb33"
+  },
+  {
+   "bytes": 623234,
+   "crc_ok": true,
+   "internal_sha256sums": {
+    "listed": 60,
+    "mismatch": [],
+    "ok": true
+   },
+   "match": true,
+   "members": 61,
+   "path": "data/reports/RECONCILIATION_review.zip",
+   "sha256": "21a99990fb1975b044b5964941ef1d2a0952e22c8c0b4f4d6a4a6239e7d41c8d",
+   "sha256_in_manifest": "21a99990fb1975b044b5964941ef1d2a0952e22c8c0b4f4d6a4a6239e7d41c8d"
+  }
+ ],
+ "baseline": {
+  "all_equal": true,
+  "canonical_sha256_recomputed": "9db3dbb91496ba80d2d819eedc5b4c905cd07545305332cd1b4c9b9d8770c03d",
+  "file_sha256_equals_manifest_value": true,
+  "file_sha256_with_trailing_newline": "4ddb6ac51d64dcd5c4c87939d3f1bd0601d53e618d1567f80c487d72561c7030",
+  "pin_in_code_copy": "9db3dbb91496ba80d2d819eedc5b4c905cd07545305332cd1b4c9b9d8770c03d",
+  "release_manifest_value": "9db3dbb91496ba80d2d819eedc5b4c905cd07545305332cd1b4c9b9d8770c03d",
+  "sources_sha256_recomputed": {
+   "JOB_2065_INCIDENT.md": true,
+   "job_2065_row_by_row.csv": true,
+   "raw_disk_mirror_sha256.txt": true,
+   "verify_job_2065_production_readonly.json": true
+  }
+ },
+ "fresh_directory": "C:\\Users\\ak870\\AppData\\Local\\Temp\\relreview_fresh_zyn4g61_",
+ "isolated": true,
+ "python": "3.12.10",
+ "verifiers": [
+  {
+   "as_expected": false,
+   "exit_code": 1,
+   "expected": "ALL CHECKS PASSED, exit 0",
+   "failed_checks": [
+    "[FAIL] integration HEAD is 24b54d0f6da029dad8a09c86d47005e64f4dd101  -- 7889bbd2f52bef36ee13c82f2bfc4b2665d6e78e",
+    "[FAIL] step 8 merge (the integration HEAD) has parents 067a3e6 and PIT 96f0c06  -- ['067a3e6', '96f0c06']"
+   ],
+   "n_failed_checks": 2,
+   "output_file": "C:\\Users\\ak870\\AppData\\Local\\Temp\\relreview_fresh_zyn4g61_/out/PIT_original.txt",
+   "output_sha256": "52de6e2cf0085a9e031cc18036a32b0df8c93a3c5b0441e0259512b5b67bf600",
+   "summary": "SUMMARY: 2 CHECK(S) FAILED",
+   "variant": "original copy",
+   "verifier": "PIT"
+  },
+  {
+   "as_expected": true,
+   "exit_code": 1,
+   "expected": "detected: non-zero exit and a failed check (or a refusal), zip manifest not trusted",
+   "failed_checks": [
+    "[FAIL] 386 members are byte-identical to their git blob  -- differing=['02_changed_files/CHANGELOG.md']",
+    "[FAIL] integration HEAD is 24b54d0f6da029dad8a09c86d47005e64f4dd101  -- 7889bbd2f52bef36ee13c82f2bfc4b2665d6e78e",
+    "[FAIL] step 8 merge (the integration HEAD) has parents 067a3e6 and PIT 96f0c06  -- ['067a3e6', '96f0c06']"
+   ],
+   "n_failed_checks": 3,
+   "output_file": "C:\\Users\\ak870\\AppData\\Local\\Temp\\relreview_fresh_zyn4g61_/out/PIT_member_changed_sums_rewritten.txt",
+   "output_sha256": "2349b7e60582244a917b2e6386003eeda806dbccbca3f53e1c5ef52111738d7d",
+   "summary": "SUMMARY: 3 CHECK(S) FAILED",
+   "variant": "deliberate difference: member_changed_sums_rewritten (02_changed_files/CHANGELOG.md)",
+   "verifier": "PIT"
+  },
+  {
+   "as_expected": true,
+   "exit_code": 0,
+   "expected": "ALL CHECKS PASSED, exit 0",
+   "failed_checks": [],
+   "n_failed_checks": 0,
+   "output_file": "C:\\Users\\ak870\\AppData\\Local\\Temp\\relreview_fresh_zyn4g61_/out/RECONCILIATION_original.txt",
+   "output_sha256": "77083098f2536aee753d43ca208d35d19d6fa40c288eebc871b00afd431643a2",
+   "summary": "SUMMARY: ALL CHECKS PASSED",
+   "variant": "original copy",
+   "verifier": "RECONCILIATION"
+  },
+  {
+   "as_expected": true,
+   "exit_code": 1,
+   "expected": "detected: non-zero exit and a failed check (or a refusal), zip manifest not trusted",
+   "failed_checks": [
+    "[FAIL] 59 members are byte-identical to their git blob  -- differ=['READINESS_TRUTH_TABLE.md']"
+   ],
+   "n_failed_checks": 1,
+   "output_file": "C:\\Users\\ak870\\AppData\\Local\\Temp\\relreview_fresh_zyn4g61_/out/RECONCILIATION_member_changed_sums_rewritten.txt",
+   "output_sha256": "7d8498553c71fcc4f716fe73b0d7aa77d49c43d9ccfd97a1aa8e8acc87fe7719",
+   "summary": "SUMMARY: 1 CHECK(S) FAILED",
+   "variant": "deliberate difference: member_changed_sums_rewritten (READINESS_TRUTH_TABLE.md)",
+   "verifier": "RECONCILIATION"
+  },
+  {
+   "as_expected": false,
+   "exit_code": 1,
+   "expected": "ALL CHECKS PASSED, exit 0",
+   "failed_checks": [
+    "[FAIL] the integration worktree is clean and at the integration commit"
+   ],
+   "n_failed_checks": 1,
+   "output_file": "C:\\Users\\ak870\\AppData\\Local\\Temp\\relreview_fresh_zyn4g61_/out/SNAPSHOT_original.txt",
+   "output_sha256": "f5363c584ccfd15c94012538635d48adb4a2cdd46b292d9b1a323d58164a6800",
+   "summary": "SUMMARY: 1 CHECK(S) FAILED",
+   "variant": "original copy",
+   "verifier": "SNAPSHOT"
+  },
+  {
+   "as_expected": true,
+   "exit_code": 1,
+   "expected": "detected: non-zero exit and a failed check (or a refusal), zip manifest not trusted",
+   "failed_checks": [
+    "[FAIL] 75 members are byte-identical to their git blob  -- differ=['REVIEW_STATUS.md']",
+    "[FAIL] the integration worktree is clean and at the integration commit"
+   ],
+   "n_failed_checks": 2,
+   "output_file": "C:\\Users\\ak870\\AppData\\Local\\Temp\\relreview_fresh_zyn4g61_/out/SNAPSHOT_member_changed_sums_rewritten.txt",
+   "output_sha256": "57c531b15123f60c8957b143abf6978dd817266406167734182af1c79fbc3946",
+   "summary": "SUMMARY: 2 CHECK(S) FAILED",
+   "variant": "deliberate difference: member_changed_sums_rewritten (REVIEW_STATUS.md)",
+   "verifier": "SNAPSHOT"
+  },
+  {
+   "as_expected": true,
+   "exit_code": 1,
+   "expected": "detected: non-zero exit and a failed check (or a refusal), zip manifest not trusted",
+   "failed_checks": [],
+   "n_failed_checks": 0,
+   "output_file": "C:\\Users\\ak870\\AppData\\Local\\Temp\\relreview_fresh_zyn4g61_/out/SNAPSHOT_sums_removed.txt",
+   "output_sha256": "a6af305bcf7694cb927f507473bedcccc835f858a55e7a21cea935142cf9e9a2",
+   "summary": "(no SUMMARY; KeyError: 'SHA256SUMS.txt')",
+   "variant": "deliberate difference: sums_removed (SHA256SUMS.txt removed)",
+   "verifier": "SNAPSHOT"
+  },
+  {
+   "as_expected": true,
+   "exit_code": 0,
+   "expected": "ALL CHECKS PASSED, exit 0",
+   "failed_checks": [],
+   "n_failed_checks": 0,
+   "output_file": "C:\\Users\\ak870\\AppData\\Local\\Temp\\relreview_fresh_zyn4g61_/out/BASELINE_original.txt",
+   "output_sha256": "b9407a7a3a650f2c21be915f6af310b2a97cccde8f0c316508cfa894c6e309be",
+   "summary": "SUMMARY: ALL CHECKS PASSED",
+   "variant": "original copy",
+   "verifier": "BASELINE"
+  },
+  {
+   "as_expected": true,
+   "exit_code": 1,
+   "expected": "detected: non-zero exit and a failed check (or a refusal), zip manifest not trusted",
+   "failed_checks": [
+    "[FAIL] 100 members are byte-identical to their git blob  -- differ=['BASELINE_REVIEW.md']"
+   ],
+   "n_failed_checks": 1,
+   "output_file": "C:\\Users\\ak870\\AppData\\Local\\Temp\\relreview_fresh_zyn4g61_/out/BASELINE_member_changed_sums_rewritten.txt",
+   "output_sha256": "1d3034f85f6a6d3754c3169c723b0877d4f8a0388ec503f1a3f8d24314dc6a72",
+   "summary": "SUMMARY: 1 CHECK(S) FAILED",
+   "variant": "deliberate difference: member_changed_sums_rewritten (BASELINE_REVIEW.md)",
+   "verifier": "BASELINE"
+  },
+  {
+   "as_expected": true,
+   "exit_code": 1,
+   "expected": "detected: non-zero exit and a failed check (or a refusal), zip manifest not trusted",
+   "failed_checks": [],
+   "n_failed_checks": 0,
+   "output_file": "C:\\Users\\ak870\\AppData\\Local\\Temp\\relreview_fresh_zyn4g61_/out/BASELINE_sums_removed.txt",
+   "output_sha256": "bb4b0e7aa135fb96130b7f323eeaf464b1767792fac98379281c5d9fdaa91400",
+   "summary": "(no SUMMARY; KeyError: 'SHA256SUMS.txt')",
+   "variant": "deliberate difference: sums_removed (SHA256SUMS.txt removed)",
+   "verifier": "BASELINE"
+  }
+ ]
+}
