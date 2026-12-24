@@ -336,9 +336,15 @@ def sync_calendar(engine: Engine, year: int, fetcher: Fetcher | None = None) -> 
         url, params = twse.holidays_request(year)
         res = fetcher.get(twse.SOURCE, "holidays", url, params)
         parsed = twse.parse_holidays(res.json())
+        recs = [r for r in parsed.records if r.cal_date.year == year]
+        if parsed.records and not recs:
+            got = sorted({r.cal_date.year for r in parsed.records})
+            mark_parsed(engine, res.raw_id, "ERROR", f"wrong year: asked {year}, got {got}")
+            record_source(engine, twse.SOURCE, "holidays", False, f"asked {year}, got {got}")
+            raise ValueError(f"holiday schedule for {year} requested but source returned {got}")
         with session_scope(engine) as s:
-            n = repo.upsert_holidays(s, parsed.records)
-        mark_parsed(engine, res.raw_id, "OK" if parsed.records else "EMPTY")
+            n = repo.upsert_holidays(s, recs)
+        mark_parsed(engine, res.raw_id, "OK" if recs else "EMPTY")
         record_source(engine, twse.SOURCE, "holidays", True)
         return n
     finally:
